@@ -1,0 +1,74 @@
+name: Test and deploy INTEX
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: intex-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm run bundle
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: us-east-2
+      AWS_PAGER: ''
+      EB_APPLICATION: INTEX
+      EB_ENVIRONMENT: intex-web
+      ARTIFACT_BUCKET: elasticbeanstalk-intex-246504784148-us-east-2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run bundle
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::246504784148:role/intex-github-deploy
+          aws-region: us-east-2
+          role-session-name: intex-${{ github.run_id }}
+      - name: Verify the environment is running
+        run: |
+          status=$(aws elasticbeanstalk describe-environments --application-name "$EB_APPLICATION" --environment-names "$EB_ENVIRONMENT" --query 'Environments[0].Status' --output text)
+          if [ "$status" != Ready ]; then
+            echo "::error::INTEX is $status. Restore/start intex-web before deploying. This workflow never creates paid infrastructure."
+            exit 1
+          fi
+      - name: Upload and deploy this commit
+        run: |
+          version="git-${GITHUB_SHA:0:12}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          key="releases/$version.zip"
+          aws s3 cp dist/intex.zip "s3://$ARTIFACT_BUCKET/$key" --only-show-errors
+          aws elasticbeanstalk create-application-version --application-name "$EB_APPLICATION" --version-label "$version" --source-bundle "S3Bucket=$ARTIFACT_BUCKET,S3Key=$key" --description "GitHub commit $GITHUB_SHA"
+          aws elasticbeanstalk update-environment --environment-name "$EB_ENVIRONMENT" --version-label "$version"
+          aws elasticbeanstalk wait environment-updated --environment-names "$EB_ENVIRONMENT"
+          deployed=$(aws elasticbeanstalk describe-environments --environment-names "$EB_ENVIRONMENT" --query 'Environments[0].VersionLabel' --output text)
+          test "$deployed" = "$version"
+          hostname=$(aws elasticbeanstalk describe-environments --environment-names "$EB_ENVIRONMENT" --query 'Environments[0].CNAME' --output text)
+          curl --fail --silent --show-error --retry 12 --retry-all-errors --retry-delay 10 "http://$hostname/health/live"
+          echo "Deployed $version to http://$hostname" >> "$GITHUB_STEP_SUMMARY"

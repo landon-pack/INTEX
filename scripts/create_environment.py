@@ -3,7 +3,6 @@
 This explicitly creates paid infrastructure. CI intentionally cannot run it.
 """
 import json
-import subprocess
 from pathlib import Path
 import boto3
 
@@ -29,7 +28,7 @@ key = 'releases/' + version + '.zip'
 s3.upload_file(str(bundle), out['ArtifactBucket'], key)
 if not eb.describe_application_versions(ApplicationName='INTEX', VersionLabels=[version])['ApplicationVersions']:
     eb.create_application_version(ApplicationName='INTEX', VersionLabel=version,
-        SourceBundle={'S3Bucket': out['ArtifactBucket'], 'S3Key': key}, Process=True)
+        SourceBundle={'S3Bucket': out['ArtifactBucket'], 'S3Key': key})
 options = []
 def option(namespace, name, value):
     options.append({'Namespace': namespace, 'OptionName': name, 'Value': str(value)})

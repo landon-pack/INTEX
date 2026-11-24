@@ -2,6 +2,10 @@
 
 Node.js 24 and Express starter for AWS Elastic Beanstalk in **us-east-2 (Ohio)**.
 
+Deployment URL: http://intex-web.eba-vpcjiskp.us-east-2.elasticbeanstalk.com
+
+Provisioned VPC: `vpc-0e54772f53d5d7724`. Beanstalk environment ID: `e-px9qjcrhrq`.
+
 ## Develop
 
 ```sh
