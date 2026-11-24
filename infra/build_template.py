@@ -86,7 +86,7 @@ deploy = add('GitHubDeployRole', 'IAM::Role', RoleName='intex-github-deploy',
     AssumeRolePolicyDocument={'Version': '2012-10-17', 'Statement': [{
         'Effect': 'Allow', 'Principal': {'Federated': provider}, 'Action': 'sts:AssumeRoleWithWebIdentity',
         'Condition': {'StringEquals': {'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
-                                     'token.actions.githubusercontent.com:sub': 'repo:landon-pack/INTEX:ref:refs/heads/main'}}}]},
+                                     'token.actions.githubusercontent.com:sub': 'repo:landon-pack@144623398/INTEX@1470457180:ref:refs/heads/main'}}}]},
     Policies=[{'PolicyName': 'DeployOnlyINTEX', 'PolicyDocument': {'Version': '2012-10-17', 'Statement': [
         {'Effect': 'Allow', 'Action': ['s3:PutObject', 's3:GetObject'], 'Resource': sub('${ArtifactBucket.Arn}/releases/*')},
         {'Effect': 'Allow', 'Action': ['s3:ListBucket', 's3:GetBucketLocation'], 'Resource': att('ArtifactBucket', 'Arn')},

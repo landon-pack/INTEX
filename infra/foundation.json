@@ -660,7 +660,7 @@
               "Condition": {
                 "StringEquals": {
                   "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-                  "token.actions.githubusercontent.com:sub": "repo:landon-pack/INTEX:ref:refs/heads/main"
+                  "token.actions.githubusercontent.com:sub": "repo:landon-pack@144623398/INTEX@1470457180:ref:refs/heads/main"
                 }
               }
             }

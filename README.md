@@ -23,6 +23,9 @@ Pull requests run tests only. GitHub Actions uses OIDC and the `intex-github-dep
 role; there are no AWS access keys in GitHub. Only this repository's `main` branch
 can assume the role. See `.github/workflows/deploy.yml`.
 
+The OIDC trust subject includes GitHub's immutable owner/repository IDs:
+`repo:landon-pack@144623398/INTEX@1470457180:ref:refs/heads/main`.
+
 `npm run bundle` creates `dist/intex.zip`. The bundler includes only runtime files
 and approved runtime directories; extend `ALLOWED_FILES`/`ALLOWED_DIRS` in
 `scripts/bundle.py` when adding a new application directory. Never commit secrets.
