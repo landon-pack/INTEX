@@ -708,6 +708,16 @@
                 {
                   "Effect": "Allow",
                   "Action": [
+                    "s3:GetObject",
+                    "s3:PutObject"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:s3:::elasticbeanstalk-${AWS::Region}-${AWS::AccountId}/resources/environments/e-px9qjcrhrq/*"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
                     "elasticbeanstalk:CreateApplicationVersion"
                   ],
                   "Resource": [

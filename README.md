@@ -68,7 +68,7 @@ AWS credits may offset charges; do not assume the deployment is free.
 
 ## Terminate now, restore Monday
 
-1. In Elastic Beanstalk, select **INTEX > intex-web** and save its configuration.
+1. The configuration is already saved as **intex-ready** under the INTEX application.
 2. Terminate **only intex-web**. Keep the INTEX application, application versions,
    artifact bucket, foundation stack, VPC, and roles.
 3. Confirm the environment's EC2 instance, ALB, and Auto Scaling group disappear.
@@ -86,6 +86,9 @@ project directory in authenticated Ohio CloudShell after installing dependencies
 and bundling. It checks the account and foundation, refuses to replace a live
 environment, and uses the foundation outputs to create a replacement. The
 recorded platform version must still be supported when recreating it.
+If recreation produces a different environment ID, update the GitHub role's
+regional S3 environment-folder permission in `infra/build_template.py` and deploy
+the foundation template before running CI.
 
 The custom domain and HTTPS are pending. Use only the test starter until HTTPS
 is configured before collecting credentials or other sensitive application data.
