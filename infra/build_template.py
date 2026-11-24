@@ -90,6 +90,8 @@ deploy = add('GitHubDeployRole', 'IAM::Role', RoleName='intex-github-deploy',
     Policies=[{'PolicyName': 'DeployOnlyINTEX', 'PolicyDocument': {'Version': '2012-10-17', 'Statement': [
         {'Effect': 'Allow', 'Action': ['s3:PutObject', 's3:GetObject'], 'Resource': sub('${ArtifactBucket.Arn}/releases/*')},
         {'Effect': 'Allow', 'Action': ['s3:ListBucket', 's3:GetBucketLocation'], 'Resource': att('ArtifactBucket', 'Arn')},
+        {'Effect': 'Allow', 'Action': ['s3:CreateBucket', 's3:GetBucketLocation'],
+         'Resource': sub('arn:${AWS::Partition}:s3:::elasticbeanstalk-${AWS::Region}-${AWS::AccountId}')},
         {'Effect': 'Allow', 'Action': ['elasticbeanstalk:CreateApplicationVersion'],
          'Resource': [sub('arn:${AWS::Partition}:elasticbeanstalk:${AWS::Region}:${AWS::AccountId}:application/INTEX'),
                       sub('arn:${AWS::Partition}:elasticbeanstalk:${AWS::Region}:${AWS::AccountId}:applicationversion/INTEX/*')]},

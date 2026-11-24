@@ -698,6 +698,16 @@
                 {
                   "Effect": "Allow",
                   "Action": [
+                    "s3:CreateBucket",
+                    "s3:GetBucketLocation"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:s3:::elasticbeanstalk-${AWS::Region}-${AWS::AccountId}"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
                     "elasticbeanstalk:CreateApplicationVersion"
                   ],
                   "Resource": [
