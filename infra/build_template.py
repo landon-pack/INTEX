@@ -107,6 +107,8 @@ deploy = add('GitHubDeployRole', 'IAM::Role', RoleName='intex-github-deploy',
                       sub('arn:${AWS::Partition}:elasticbeanstalk:${AWS::Region}:${AWS::AccountId}:applicationversion/INTEX/*')]},
         {'Effect': 'Allow', 'Action': ['elasticbeanstalk:UpdateEnvironment'],
          'Resource': sub('arn:${AWS::Partition}:elasticbeanstalk:${AWS::Region}:${AWS::AccountId}:environment/INTEX/intex-web')},
+        {'Effect': 'Allow', 'Action': ['cloudformation:GetTemplate', 'cloudformation:DescribeStacks', 'cloudformation:DescribeStackResources'],
+         'Resource': sub('arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/awseb-e-px9qjcrhrq-stack/*')},
         {'Effect': 'Allow', 'Action': ['elasticbeanstalk:DescribeEnvironments', 'elasticbeanstalk:DescribeEvents',
                                      'elasticbeanstalk:DescribeApplicationVersions', 'elasticbeanstalk:DescribeEnvironmentHealth'], 'Resource': '*'}
     ]}}])

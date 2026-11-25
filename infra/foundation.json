@@ -799,6 +799,17 @@
                 {
                   "Effect": "Allow",
                   "Action": [
+                    "cloudformation:GetTemplate",
+                    "cloudformation:DescribeStacks",
+                    "cloudformation:DescribeStackResources"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/awseb-e-px9qjcrhrq-stack/*"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
                     "elasticbeanstalk:DescribeEnvironments",
                     "elasticbeanstalk:DescribeEvents",
                     "elasticbeanstalk:DescribeApplicationVersions",
