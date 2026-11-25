@@ -676,7 +676,8 @@
                   "Effect": "Allow",
                   "Action": [
                     "s3:PutObject",
-                    "s3:GetObject"
+                    "s3:GetObject",
+                    "s3:GetObjectAcl"
                   ],
                   "Resource": {
                     "Fn::Sub": "${ArtifactBucket.Arn}/releases/*"
@@ -795,7 +796,8 @@
                     "ec2:DescribeVpcs",
                     "ec2:DescribeSecurityGroups",
                     "ec2:DescribeInstances",
-                    "ec2:DescribeAvailabilityZones"
+                    "ec2:DescribeAvailabilityZones",
+                    "ec2:DescribeImages"
                   ],
                   "Resource": "*"
                 },
