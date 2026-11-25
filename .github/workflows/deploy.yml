@@ -59,6 +59,15 @@ jobs:
             echo "::error::INTEX is $status. Restore/start intex-web before deploying. This workflow never creates paid infrastructure."
             exit 1
           fi
+      - name: Diagnose INTEX runtime storage
+        run: |
+          bucket=elasticbeanstalk-us-east-2-246504784148
+          prefix=resources/environments/e-px9qjcrhrq
+          key="$prefix/ci-storage-check-$GITHUB_RUN_ID"
+          aws s3api head-object --bucket "$bucket" --key "$key" || true
+          echo 'INTEX deployment storage check' > /tmp/intex-storage-check.txt
+          aws s3api put-object --bucket "$bucket" --key "$key" --body /tmp/intex-storage-check.txt --acl bucket-owner-full-control
+          aws s3api head-object --bucket "$bucket" --key "$key"
       - name: Upload and deploy this commit
         run: |
           version="git-${GITHUB_SHA:0:12}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
