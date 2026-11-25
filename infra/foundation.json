@@ -806,7 +806,10 @@
                   "Action": [
                     "cloudformation:GetTemplate",
                     "cloudformation:DescribeStacks",
-                    "cloudformation:DescribeStackResources"
+                    "cloudformation:DescribeStackResources",
+                    "cloudformation:DescribeStackResource",
+                    "cloudformation:DescribeStackEvents",
+                    "cloudformation:ListStackResources"
                   ],
                   "Resource": {
                     "Fn::Sub": "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/awseb-e-px9qjcrhrq-stack/*"

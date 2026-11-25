@@ -108,7 +108,7 @@ deploy = add('GitHubDeployRole', 'IAM::Role', RoleName='intex-github-deploy',
         {'Effect': 'Allow', 'Action': ['elasticbeanstalk:UpdateEnvironment'],
          'Resource': sub('arn:${AWS::Partition}:elasticbeanstalk:${AWS::Region}:${AWS::AccountId}:environment/INTEX/intex-web')},
         {'Effect': 'Allow', 'Action': ['ec2:DescribeSubnets', 'ec2:DescribeVpcs', 'ec2:DescribeSecurityGroups', 'ec2:DescribeInstances', 'ec2:DescribeAvailabilityZones', 'ec2:DescribeImages'], 'Resource': '*'},
-        {'Effect': 'Allow', 'Action': ['cloudformation:GetTemplate', 'cloudformation:DescribeStacks', 'cloudformation:DescribeStackResources'],
+        {'Effect': 'Allow', 'Action': ['cloudformation:GetTemplate', 'cloudformation:DescribeStacks', 'cloudformation:DescribeStackResources', 'cloudformation:DescribeStackResource', 'cloudformation:DescribeStackEvents', 'cloudformation:ListStackResources'],
          'Resource': sub('arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/awseb-e-px9qjcrhrq-stack/*')},
         {'Effect': 'Allow', 'Action': ['elasticbeanstalk:DescribeEnvironments', 'elasticbeanstalk:DescribeEvents',
                                      'elasticbeanstalk:DescribeApplicationVersions', 'elasticbeanstalk:DescribeEnvironmentHealth'], 'Resource': '*'}
