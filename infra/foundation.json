@@ -711,18 +711,28 @@
                     "s3:GetObject",
                     "s3:PutObject"
                   ],
-                  "Resource": {
-                    "Fn::Sub": "arn:${AWS::Partition}:s3:::elasticbeanstalk-${AWS::Region}-${AWS::AccountId}/resources/environments/e-px9qjcrhrq/*"
-                  }
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:s3:::elasticbeanstalk-${AWS::Region}-${AWS::AccountId}/resources/environments/e-px9qjcrhrq/*"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:s3:::elasticbeanstalk-${AWS::Region}-${AWS::AccountId}/resources/_runtime/_embedded_extensions/INTEX/*"
+                    }
+                  ]
                 },
                 {
                   "Effect": "Allow",
                   "Action": [
                     "s3:GetObjectAcl"
                   ],
-                  "Resource": {
-                    "Fn::Sub": "arn:${AWS::Partition}:s3:::elasticbeanstalk-${AWS::Region}-${AWS::AccountId}/resources/environments/e-px9qjcrhrq/*"
-                  }
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:s3:::elasticbeanstalk-${AWS::Region}-${AWS::AccountId}/resources/environments/e-px9qjcrhrq/*"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:s3:::elasticbeanstalk-${AWS::Region}-${AWS::AccountId}/resources/_runtime/_embedded_extensions/INTEX/*"
+                    }
+                  ]
                 },
                 {
                   "Effect": "Allow",
@@ -735,7 +745,8 @@
                   "Condition": {
                     "StringLike": {
                       "s3:prefix": [
-                        "resources/environments/e-px9qjcrhrq/*"
+                        "resources/environments/e-px9qjcrhrq/*",
+                        "resources/_runtime/_embedded_extensions/INTEX/*"
                       ]
                     }
                   }
@@ -745,9 +756,14 @@
                   "Action": [
                     "s3:PutObjectAcl"
                   ],
-                  "Resource": {
-                    "Fn::Sub": "arn:${AWS::Partition}:s3:::elasticbeanstalk-${AWS::Region}-${AWS::AccountId}/resources/environments/e-px9qjcrhrq/*"
-                  },
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:s3:::elasticbeanstalk-${AWS::Region}-${AWS::AccountId}/resources/environments/e-px9qjcrhrq/*"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:s3:::elasticbeanstalk-${AWS::Region}-${AWS::AccountId}/resources/_runtime/_embedded_extensions/INTEX/*"
+                    }
+                  ],
                   "Condition": {
                     "StringEquals": {
                       "s3:x-amz-acl": [
