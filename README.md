@@ -32,7 +32,11 @@ and approved runtime directories; extend `ALLOWED_FILES`/`ALLOWED_DIRS` in
 
 ## Independent network
 
-All resources belong to INTEX; nothing references or modifies CougarCalc.
+INTEX has its own compute, VPC, subnets, routes, security groups, and IAM roles.
+No CougarCalc environment, network, or role is reused. Beanstalk also uses its
+standard account/region S3 bucket internally; INTEX runtime files occupy separate
+paths there. The GitHub role can inspect account infrastructure metadata and list
+that regional bucket, while its file-content access is scoped to INTEX paths.
 The foundation stack is **intex-foundation**. The VPC is **172.22.0.0/20**.
 
 | Tier | us-east-2a | us-east-2b | Routing |
@@ -87,8 +91,8 @@ and bundling. It checks the account and foundation, refuses to replace a live
 environment, and uses the foundation outputs to create a replacement. The
 recorded platform version must still be supported when recreating it.
 If recreation produces a different environment ID, update the GitHub role's
-regional S3 environment-folder permission in `infra/build_template.py` and deploy
-the foundation template before running CI.
+regional S3 environment-folder and Beanstalk CloudFormation stack permissions in
+`infra/build_template.py` and deploy the foundation template before running CI.
 
 The custom domain and HTTPS are pending. Use only the test starter until HTTPS
 is configured before collecting credentials or other sensitive application data.
