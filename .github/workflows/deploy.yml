@@ -68,7 +68,11 @@ jobs:
           aws elasticbeanstalk update-environment --environment-name "$EB_ENVIRONMENT" --version-label "$version"
           aws elasticbeanstalk wait environment-updated --environment-names "$EB_ENVIRONMENT"
           deployed=$(aws elasticbeanstalk describe-environments --environment-names "$EB_ENVIRONMENT" --query 'Environments[0].VersionLabel' --output text)
-          test "$deployed" = "$version"
+          if [ "$deployed" != "$version" ]; then
+            echo "::error::Beanstalk did not deploy $version; current version is $deployed."
+            aws elasticbeanstalk describe-events --environment-name "$EB_ENVIRONMENT" --max-records 10 --query 'Events[].{Time:EventDate,Severity:Severity,Message:Message}'
+            exit 1
+          fi
           hostname=$(aws elasticbeanstalk describe-environments --environment-names "$EB_ENVIRONMENT" --query 'Environments[0].CNAME' --output text)
           curl --fail --silent --show-error --retry 12 --retry-all-errors --retry-delay 10 "http://$hostname/health/live"
           echo "Deployed $version to http://$hostname" >> "$GITHUB_STEP_SUMMARY"

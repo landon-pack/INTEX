@@ -741,14 +741,6 @@
                   ],
                   "Resource": {
                     "Fn::Sub": "arn:${AWS::Partition}:s3:::elasticbeanstalk-${AWS::Region}-${AWS::AccountId}"
-                  },
-                  "Condition": {
-                    "StringLike": {
-                      "s3:prefix": [
-                        "resources/environments/e-px9qjcrhrq/*",
-                        "resources/_runtime/_embedded_extensions/INTEX/*"
-                      ]
-                    }
                   }
                 },
                 {
@@ -795,6 +787,17 @@
                   "Resource": {
                     "Fn::Sub": "arn:${AWS::Partition}:elasticbeanstalk:${AWS::Region}:${AWS::AccountId}:environment/INTEX/intex-web"
                   }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "ec2:DescribeSubnets",
+                    "ec2:DescribeVpcs",
+                    "ec2:DescribeSecurityGroups",
+                    "ec2:DescribeInstances",
+                    "ec2:DescribeAvailabilityZones"
+                  ],
+                  "Resource": "*"
                 },
                 {
                   "Effect": "Allow",
