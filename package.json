@@ -8,6 +8,13 @@
     "test": "node --test",
     "bundle": "python3 scripts/bundle.py"
   },
-  "engines": { "node": "24.x" },
-  "dependencies": { "express": "^5.1.0" }
+  "engines": {
+    "node": "24.x"
+  },
+  "dependencies": {
+    "ejs": "7.0.2",
+    "express": "^5.1.0",
+    "knex": "3.3.0",
+    "pg": "8.23.1"
+  }
 }

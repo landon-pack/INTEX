@@ -16,6 +16,26 @@ npm start
 
 Open http://localhost:3000. `/health/live` returns HTTP 200. Beanstalk supplies `PORT`.
 
+The homepage renders `views/index.ejs`. Add routes in `server.js` and render other
+templates with `res.render('template-name', { /* template data */ })`. Form and JSON
+request bodies are available as `req.body`.
+
+`knex` and `pg` are installed for your Supabase PostgreSQL database. Once you have
+your connection string, supply it as a `DATABASE_URL` environment variable and
+initialize Knex in your database module:
+
+```js
+const db = require('knex')({
+  client: 'pg',
+  connection: process.env.DATABASE_URL,
+  pool: { min: 0, max: 5 },
+});
+```
+
+Keep the connection string out of source control. The starter does not connect
+to a database yet, so it runs before Supabase is configured. No RDS database was
+provisioned.
+
 ## Deployment
 
 Push to `main` to run tests and deploy to **intex-web** in the **INTEX** application.
