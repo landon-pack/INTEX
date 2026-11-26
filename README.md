@@ -58,6 +58,11 @@ design; instructor acceptance of the project's rubric must still be checked.
 New roles: `intex-beanstalk-service`, `intex-beanstalk-instance`, and
 `intex-github-deploy`. The first two use the relevant AWS-managed Beanstalk/SSM
 policies; the GitHub role is limited to INTEX deployment and its artifact prefix.
+Deployment-control permissions use broader action groups for INTEX's own Auto
+Scaling group and Beanstalk CloudFormation stack. EC2, Auto Scaling, and load
+balancer metadata reads are account-wide; role passing is limited to the two
+INTEX service/instance roles. The GitHub role has no general IAM administration
+permission, and its OIDC trust remains limited to this repository's main branch.
 
 ## Cost and availability
 
