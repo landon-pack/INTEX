@@ -722,6 +722,16 @@
                 {
                   "Effect": "Allow",
                   "Action": [
+                    "s3:PutObjectAcl",
+                    "s3:DeleteObject"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:s3:::elasticbeanstalk-${AWS::Region}-${AWS::AccountId}/resources/environments/e-px9qjcrhrq/_runtime/_versions/INTEX/*"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
                     "s3:CreateBucket",
                     "s3:GetBucketLocation"
                   ],
