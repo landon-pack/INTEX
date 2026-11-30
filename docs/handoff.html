@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>INTEX Infrastructure Handoff</title><style>
+body{font:16px/1.55 system-ui,sans-serif;max-width:1080px;margin:40px auto;padding:0 24px;color:#172638}h1,h2{line-height:1.2}h2{margin-top:36px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #cbd5e1;text-align:left;padding:10px}th{background:#edf2f7}code{background:#edf2f7;padding:2px 5px}.pending{border-left:5px solid #d68b00;padding:14px;background:#fff6df}svg{max-width:100%;height:auto}a{color:#1457a6}@media print{body{font-size:11px;margin:0}h2{break-after:avoid}table,svg{break-inside:avoid}}
+</style></head><body>
+<h1>INTEX Infrastructure Handoff</h1>
+<p>Region: Ohio (<code>us-east-2</code>) · VPC: <code>172.22.0.0/20</code> · Prepared November 30, 2026.</p>
+<p class="pending"><strong>Implementation in progress.</strong> This document distinguishes the target design from verified deployment evidence. Database provisioning, custom DNS, HTTPS, the final saved configuration, and a merged PR must be verified before submission. Do not submit this draft as proof of completed work.</p>
+<h2>Why the customer can trust the solution</h2>
+<p>The design separates public traffic, application servers, and the database into explicit network tiers in a VPC that does not overlap the class lab. Source-controlled configuration and automated deployment checks make changes reviewable and repeatable. Credentials are designed to remain in AWS Secrets Manager, with encrypted database connections and access limited to the application. Health checks, retained backups, and documented recovery procedures support operation, while the single-instance and single-AZ limitations below make availability expectations explicit.</p>
+<h2>Submission checklist</h2><table><tr><th>Artifact</th><th>Status / location</th></tr>
+<tr><td>Custom HTTPS URL</td><td>Pending domain and DNS input</td></tr>
+<tr><td>Full Beanstalk saved configuration</td><td>Export after final changes; include complete file, with secret references rather than credentials</td></tr>
+<tr><td>Subnet and VPC command output</td><td>Collected November 30 in docs/evidence/subnets.txt and vpc.json; commands retained in scripts/collect_evidence.sh</td></tr>
+<tr><td>RDS console screenshot</td><td>Pending Available status; include identifier, status, role, engine, Region &amp; AZ</td></tr>
+<tr><td>Merged feature branch PR</td><td>Pending implementation PR</td></tr>
+<tr><td>Optional VPC CloudFormation</td><td>infra/customer-vpc.json; AWS validate-template passed November 30; SHA-256 7bf7ad50e80ccad1be1ac6c3b16e2bd94bc5d93ffb1e48ce919fb8678b0c2e93; fresh-account deployment not yet tested</td></tr></table>
+<h2>Security features</h2><ul>
+<li>Independent VPC, six subnets, and separate route tables. Data subnets have no Internet default route.</li>
+<li>Application HTTP ingress is restricted to the load balancer security group; no inbound SSH.</li>
+<li>Target RDS configuration: no public endpoint access, encrypted storage, mandatory TLS, and TCP 5432 only from the INTEX application security group.</li>
+<li>Target credentials: RDS-managed administrator secret and separate application secret. The application receives only its own username/password through Beanstalk secret-backed environment properties.</li>
+<li>Knex verifies the RDS certificate chain and hostname using the included AWS regional CA bundle.</li>
+<li>GitHub Actions uses temporary OIDC credentials restricted to this repository's main branch.</li>
+<li>Custom-domain TLS and HTTP redirection are pending. Do not collect sensitive information on the HTTP starter.</li></ul>
+<h2>Reliability features</h2><ul>
+<li>The Application Load Balancer spans two Availability Zones and checks /health/live.</li>
+<li>Beanstalk and Auto Scaling replace failed instances. With minimum capacity 1, recovery can involve downtime; this is not an always-available two-instance application.</li>
+<li>/health/ready checks database connectivity separately. This avoids replacing healthy EC2 instances merely because the database is unavailable.</li>
+<li>Target RDS configuration: seven-day automated backup retention, deletion protection, and a final snapshot on CloudFormation deletion/replacement. A single-AZ database has no automatic standby failover.</li>
+<li>Seven-day application logs support diagnosis. Current AllAtOnce deployments may cause brief interruptions.</li></ul>
+<h2>Scalability features</h2><ul>
+<li>Application and load-balancer subnets are configured in both us-east-2a and us-east-2b.</li>
+<li>Verified Auto Scaling range: one to two t3.micro instances. Keep minimum 1 for the class budget; raise minimum to 2 for simultaneous application instances across AZs.</li>
+<li>Knex limits each process to five database connections. Revisit the pool and database size before increasing the instance count.</li>
+<li>RDS instance size and storage can be increased separately. Database storage is initially 20 GiB; monitor free space.</li>
+<li>Do not use in-memory sessions or local files for shared state when scaling. If adding express-session, configure a shared PostgreSQL session store and a secret-backed session signing key before relying on multi-instance login sessions.</li></ul>
+<h2>Target architecture</h2>
+<svg viewBox="0 0 1000 680" role="img" aria-label="Target INTEX architecture: ALB and app subnets across two availability zones, and a private single-AZ PostgreSQL database">
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8" fill="none" stroke="#334155"/></marker></defs>
+<rect x="10" y="90" width="980" height="575" rx="12" fill="#f1f5f9" stroke="#64748b"/><text x="30" y="118" font-size="18">INTEX VPC 172.22.0.0/20 · Internet Gateway · No NAT Gateway</text>
+<rect x="330" y="10" width="340" height="48" rx="8" fill="#dbeafe"/><text x="350" y="40" font-size="17">Internet clients → custom HTTPS DNS</text>
+<path d="M500 58 V150" stroke="#334155" marker-end="url(#arrow)"/>
+<rect x="30" y="135" width="455" height="510" rx="8" fill="#fff" stroke="#94a3b8"/><rect x="515" y="135" width="455" height="510" rx="8" fill="#fff" stroke="#94a3b8"/>
+<text x="48" y="164" font-size="19">Availability Zone A · us-east-2a</text><text x="533" y="164" font-size="19">Availability Zone B · us-east-2b</text>
+<rect x="48" y="180" width="418" height="125" fill="#e0f2fe"/><rect x="533" y="180" width="418" height="125" fill="#e0f2fe"/>
+<text x="62" y="204">Edge A · 172.22.0.0/26</text><text x="547" y="204">Edge B · 172.22.0.64/26</text>
+<rect x="170" y="223" width="660" height="57" rx="8" fill="#bae6fd" stroke="#0284c7"/><text x="195" y="247">Application Load Balancer · both AZs</text><text x="195" y="269">Target: HTTPS 443, HTTP 80 redirects to HTTPS</text>
+<path d="M260 281 V355 M740 281 V355" stroke="#334155" marker-end="url(#arrow)"/>
+<rect x="48" y="323" width="418" height="125" fill="#dcfce7"/><rect x="533" y="323" width="418" height="125" fill="#dcfce7"/>
+<text x="62" y="348">App A · 172.22.2.0/24</text><text x="547" y="348">App B · 172.22.3.0/24</text>
+<text x="62" y="382">Beanstalk EC2 placement / scale-out</text><text x="547" y="382">Beanstalk EC2 · current instance</text>
+<text x="62" y="409">Node / Express / EJS / Knex</text><text x="547" y="409">Target ASG total min 1 / max 2</text>
+<rect x="48" y="470" width="418" height="150" fill="#f3e8ff"/><rect x="533" y="470" width="418" height="150" fill="#f3e8ff"/>
+<text x="62" y="497">Data A · 172.22.8.0/25 · isolated</text><text x="547" y="497">Data B · 172.22.8.128/25 · isolated</text>
+<text x="62" y="533">RDS subnet group spans both data subnets</text><text x="62" y="558">One db.t4g.micro PostgreSQL instance</text><text x="62" y="583">Actual DB AZ pending provisioning</text><text x="547" y="543">Alternate placement subnet</text><text x="547" y="570">No standby DB in this budget design</text>
+<path d="M270 448 V510 M740 448 L440 515" fill="none" stroke="#334155" marker-end="url(#arrow)"/><text x="390" y="465" font-size="14">PostgreSQL TLS 5432</text>
+</svg>
+<p>Beanstalk retrieves the application's credentials from Secrets Manager using its EC2 instance role. The database is a separate persistent stack, so terminating the Beanstalk environment does not delete it.</p>
+<h2>Traffic flow</h2><ol>
+<li>DNS resolves the custom hostname to the Beanstalk load balancer. Once TLS is configured, HTTP requests redirect to HTTPS and the ALB presents an ACM certificate.</li>
+<li>The ALB terminates browser TLS and forwards HTTP to a healthy instance through the application security group. Express renders EJS pages; clients cannot connect directly to application port 80.</li>
+<li>Knex connects from the EC2 instance to private RDS on TCP 5432 using certificate-verified TLS and the application database role. Database traffic stays in the VPC.</li>
+<li>The response travels back through Express and the ALB to the browser. ALB-to-app HTTP is not end-to-end TLS; browser-to-ALB and app-to-database connections are encrypted.</li></ol>
+<h2>Health checks and troubleshooting</h2><ul>
+<li>Check Beanstalk environment status Ready and health Green, then fetch /health/live and /health/ready. The latter requires working database credentials and connectivity.</li>
+<li>For failed deployments, open GitHub Actions → Test and deploy INTEX, then inspect Beanstalk Events and application logs. Deploy a previous working application version when rollback is needed.</li>
+<li>For ALB 502/503, check target health, application startup logs, PORT, and security group rules. Do not open EC2 port 80 to the Internet as a workaround.</li>
+<li>For database readiness failures, check RDS Available status, DB_HOST/DB_NAME, secret references, instance-role GetSecretValue permission, port 5432 from the app security group, and CA validity. Do not print DB_PASSWORD or full connection strings.</li>
+<li>After rotating an application password, update its database login and Secrets Manager value together, then refresh Beanstalk with RestartAppServer or UpdateEnvironment. Existing instances do not automatically reread changed secrets.</li>
+<li>Use Systems Manager for administrative access. RDS is private; ordinary CloudShell or a laptop cannot directly reach it without a VPC connection or an authorized SSM tunnel.</li>
+<li>For database recovery, restore a snapshot or point-in-time backup into a new instance, verify it, update DB_HOST, and refresh Beanstalk. Restores are not instantaneous; test recovery before relying on an RTO/RPO promise.</li></ul>
+<h2>Database roles and grants</h2><p>Planned roles below must be supplemented with the actual role/grant inventory after initialization.</p><ul>
+<li><strong>intex_admin:</strong> RDS master user; AWS-managed rds_superuser privileges and database ownership. Used only for administration, with its password managed by RDS in Secrets Manager.</li>
+<li><strong>intex_app:</strong> LOGIN, NOSUPERUSER, NOCREATEDB, NOCREATEROLE, NOREPLICATION; CONNECT and TEMPORARY on intex; owns the app schema and objects it creates there. This permits Knex migrations and CRUD within its schema without cluster administration.</li>
+<li><strong>PUBLIC:</strong> database CONNECT/TEMP privileges revoked; public schema CREATE revoked. Built-in catalog visibility and public schema USAGE remain as provided by PostgreSQL.</li>
+<li><strong>AWS/PostgreSQL built-in roles:</strong> capture the actual memberships and object/default privileges in the evidence inventory; do not remove managed service roles.</li></ul>
+<h2>Monthly budget and assumptions</h2>
+<p><strong>Planning range: $50–$75/month at one app instance, or approximately $60–$90 if a second app instance runs continuously.</strong> Final line items remain to be validated against AWS pricing before submission.</p>
+<ul><li>730 hours in Ohio, on-demand pricing, one t3.micro at $0.0104/hour and one Single-AZ db.t4g.micro PostgreSQL at $0.016/hour (queried from AWS Price List on November 30, 2026).</li>
+<li>One ALB, light request volume, 10 GiB app gp3 volume, 20 GiB database gp3, public IPv4 for ALB and app, two secrets, seven-day logs and database backups, and modest storage/traffic.</li>
+<li>No NAT Gateway, no database public IPv4, no Multi-AZ database standby, no paid monitoring add-ons. Credits/free tier are excluded, as are taxes, domain registration, other projects, heavy traffic, sustained CPU-credit overages, and long-term retained snapshots.</li>
+<li>Terminating Beanstalk does not stop RDS charges. Database deletion requires disabling protection deliberately and retaining the final snapshot if data must be kept. A stopped RDS instance still incurs storage charges and can restart automatically after its allowed stop period.</li></ul>
+<h2>Customer VPC recreation (optional extra credit)</h2><ol>
+<li>Choose an AWS region with at least two Availability Zones and verify 172.22.0.0/20 does not overlap networks you intend to connect.</li>
+<li>In CloudFormation, create a new stack from infra/customer-vpc.json. This standalone template needs no GitHub repository, existing VPC, or IAM named-role capability.</li>
+<li>Review the stack outputs for VPC, subnet, and security group IDs. The template creates six subnets across the first two available AZs, route tables, Internet Gateway, S3 gateway endpoint, and web/application/database security groups.</li>
+<li>Deploy your own Beanstalk environment and database into those outputs. The template intentionally does not create paid EC2, ALB, NAT, or RDS resources.</li></ol>
+<p>References: <a href="https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/AWSHowTo.secrets.env-vars.html">Beanstalk secret-backed environment properties</a> · <a href="https://aws.amazon.com/rds/postgresql/pricing/">RDS PostgreSQL pricing</a> · <a href="https://aws.amazon.com/elasticloadbalancing/pricing/">Load balancer pricing</a>.</p>
+</body></html>
