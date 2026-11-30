@@ -1,12 +1,31 @@
-const express = require('express');
-const path = require('node:path');
-const app = express();
-app.disable('x-powered-by');
-app.set('view engine', 'ejs');
-app.set('views', path.join(__dirname, 'views'));
-app.use(express.urlencoded({ extended: true }));
-app.use(express.json());
+let express = require('express');
+let app = express();
+let path = require("path");
+let bodyParser = require("body-parser");
+let session = require("express-session");
+let multer = require("multer");
+let fs = require("fs");
+
+app.disable("x-powered-by");
+
+app.use(bodyParser.urlencoded({ extended: true }));
+app.use(bodyParser.json());
+
+app.set("view engine", "ejs");
+app.set("views", path.join(__dirname, "views"));
+
+app.use(express.static(path.join(__dirname, "public")));
+
+app.use(session({
+    secret: process.env.SESSION_SECRET || "intex_secret",
+    resave: false,
+    saveUninitialized: false
+}));
+
+
 app.get('/health/live', (_req, res) => res.json({ status: 'live' }));
+
+
 app.get('/', (_req, res) => res.render('index', { title: 'INTEX' }));
 if (require.main === module) {
   const server = app.listen(process.env.PORT || 3000, '0.0.0.0', () => console.log('INTEX listening'));
