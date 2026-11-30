@@ -859,6 +859,35 @@
                 {
                   "Effect": "Allow",
                   "Action": [
+                    "logs:CreateLogGroup",
+                    "logs:PutRetentionPolicy",
+                    "logs:TagResource",
+                    "logs:UntagResource",
+                    "logs:ListTagsForResource"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/elasticbeanstalk/intex-web/*"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:DescribeLogGroups"
+                  ],
+                  "Resource": "*"
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "elasticloadbalancing:ModifyListener"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:elasticloadbalancing:${AWS::Region}:${AWS::AccountId}:listener/app/awseb--AWSEB-Hsidkzn6X0Qr/c7cb14935e8ecba0/*"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
                     "iam:PassRole"
                   ],
                   "Resource": [

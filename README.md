@@ -119,8 +119,8 @@ If recreation produces a different environment ID, update the GitHub role's
 regional S3 environment-folder and Beanstalk CloudFormation stack permissions in
 `infra/build_template.py` and deploy the foundation template before running CI.
 
-HTTPS uses an ACM certificate on the ALB. Port 80 redirects to the custom HTTPS
-hostname while preserving the path and query. Keep the DNS validation CNAME for
+HTTPS uses an ACM certificate on the ALB. Port 80 redirects to HTTPS
+while preserving the original hostname, path, and query. Keep the DNS validation CNAME for
 automatic certificate renewal. `.ebextensions/https.config` preserves both
 listeners across deployments; the foundation permits public ports 80 and 443.
 The certificate ARN is account/region-specific and must be replaced for a customer deployment.
