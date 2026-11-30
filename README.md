@@ -20,21 +20,23 @@ The homepage renders `views/index.ejs`. Add routes in `server.js` and render oth
 templates with `res.render('template-name', { /* template data */ })`. Form and JSON
 request bodies are available as `req.body`.
 
-`knex` and `pg` are installed for your Supabase PostgreSQL database. Once you have
-your connection string, supply it as a `DATABASE_URL` environment variable and
-initialize Knex in your database module:
+`knex` and `pg` connect to RDS PostgreSQL through `src/db.js`:
 
 ```js
-const db = require('knex')({
-  client: 'pg',
-  connection: process.env.DATABASE_URL,
-  pool: { min: 0, max: 5 },
-});
+const { getDb } = require('./src/db');
+// Inside an async route:
+const rows = await getDb()('your_table').select('*');
 ```
 
-Keep the connection string out of source control. The starter does not connect
-to a database yet, so it runs before Supabase is configured. No RDS database was
-provisioned.
+The database uses the `app` schema. Supply `DB_HOST`, `DB_PORT`, `DB_NAME`,
+`DB_USER`, and `DB_PASSWORD` as environment variables. AWS supplies the last two
+from Secrets Manager. Never commit their values. The RDS CA bundle is included
+and server certificates are verified. `/health/ready` returns 200 only when a
+real database query succeeds; `/health/live` remains independent of the database.
+The homepage can run locally without a database. Private RDS connections from a
+laptop require an authorized SSM tunnel; do not make the database public.
+
+Compliance implementation and evidence status are tracked in `docs/handoff.html`.
 
 ## Deployment
 
@@ -86,7 +88,7 @@ permission, and its OIDC trust remains limited to this repository's main branch.
 
 ## Cost and availability
 
-The environment has one `t3.micro` (minimum and maximum both 1), a dedicated ALB,
+The environment has one `t3.micro` (minimum 1, maximum 2), a dedicated ALB,
 a 10 GiB gp3 root volume, and seven-day logs deleted on environment termination.
 Deployments use AllAtOnce: expect brief downtime. The subnet layout supports two
 AZs, but one instance is not a highly available application.

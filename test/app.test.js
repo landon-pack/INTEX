@@ -12,4 +12,9 @@ test('deployment endpoints respond over HTTP', async (t) => {
   const page = await fetch(base);
   assert.equal(page.status, 200);
   assert.match(await page.text(), /INTEX/);
+  if (!process.env.DB_HOST) {
+    const ready = await fetch(`${base}/health/ready`);
+    assert.equal(ready.status, 503);
+    assert.deepEqual(await ready.json(), { status: 'not ready' });
+  }
 });
