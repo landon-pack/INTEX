@@ -45,7 +45,7 @@ add('S3Endpoint', 'EC2::VPCEndpoint', VpcId=vpc, VpcEndpointType='Gateway',
 
 alb = add('LoadBalancerSecurityGroup', 'EC2::SecurityGroup', VpcId=vpc,
           GroupDescription='INTEX public web entry; HTTP until custom domain and TLS are added',
-          SecurityGroupIngress=[{'IpProtocol': 'tcp', 'FromPort': 80, 'ToPort': 80, 'CidrIp': '0.0.0.0/0'}],
+          SecurityGroupIngress=[{'IpProtocol': 'tcp', 'FromPort': port, 'ToPort': port, 'CidrIp': '0.0.0.0/0'} for port in [80, 443]],
           SecurityGroupEgress=[{'IpProtocol': 'tcp', 'FromPort': 80, 'ToPort': 80, 'CidrIp': '172.22.2.0/23'}],
           Tags=tags('intex-alb-sg'))
 app_sg = add('ApplicationSecurityGroup', 'EC2::SecurityGroup', VpcId=vpc,

@@ -74,5 +74,5 @@ jobs:
             exit 1
           fi
           hostname=$(aws elasticbeanstalk describe-environments --environment-names "$EB_ENVIRONMENT" --query 'Environments[0].CNAME' --output text)
-          curl --fail --silent --show-error --retry 12 --retry-all-errors --retry-delay 10 "http://$hostname/health/live"
-          echo "Deployed $version to http://$hostname" >> "$GITHUB_STEP_SUMMARY"
+          curl --fail --silent --show-error --retry 12 --retry-all-errors --retry-delay 10 "https://solomonriseandcare.3-07.is404.net/health/live"
+          echo "Deployed $version to https://solomonriseandcare.3-07.is404.net" >> "$GITHUB_STEP_SUMMARY"

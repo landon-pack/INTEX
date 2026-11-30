@@ -2,7 +2,7 @@
 
 Node.js 24 and Express starter for AWS Elastic Beanstalk in **us-east-2 (Ohio)**.
 
-Deployment URL: http://intex-web.eba-vpcjiskp.us-east-2.elasticbeanstalk.com
+Deployment URL: https://solomonriseandcare.3-07.is404.net
 
 Provisioned VPC: `vpc-0e54772f53d5d7724`. Beanstalk environment ID: `e-px9qjcrhrq`.
 
@@ -119,8 +119,11 @@ If recreation produces a different environment ID, update the GitHub role's
 regional S3 environment-folder and Beanstalk CloudFormation stack permissions in
 `infra/build_template.py` and deploy the foundation template before running CI.
 
-The custom domain and HTTPS are pending. Use only the test starter until HTTPS
-is configured before collecting credentials or other sensitive application data.
+HTTPS uses an ACM certificate on the ALB. Port 80 redirects to the custom HTTPS
+hostname while preserving the path and query. Keep the DNS validation CNAME for
+automatic certificate renewal. `.ebextensions/https.config` preserves both
+listeners across deployments; the foundation permits public ports 80 and 443.
+The certificate ARN is account/region-specific and must be replaced for a customer deployment.
 
 ## Infrastructure source
 
