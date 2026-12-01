@@ -553,6 +553,10 @@ img {
     margin: 0 0 0.75rem;
 }
 
+.card .repair-after {
+    margin: 0.75rem 0 0;
+}
+
 .home-job-photo img {
     aspect-ratio: 4 / 3;
     object-fit: cover;
