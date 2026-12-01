@@ -1,0 +1,252 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1150" width="100%" role="img" aria-label="Solomon Rise and Care database schema" preserveAspectRatio="xMidYMin meet">
+  <rect width="1800" height="1150" fill="#fff"/>
+  <text x="900" y="36" text-anchor="middle" font-size="28" font-weight="700" font-family="Georgia, serif" fill="#222">Solomon Rise &amp; Care Database Schema</text>
+  
+    <rect x="24" y="56" width="980" height="520" rx="16" fill="none" stroke="#c8c8c8" stroke-width="2"/>
+    <rect x="42" y="44" width="188" height="24" rx="8" fill="#5a5a5a"/>
+    <text x="136.0" y="61" text-anchor="middle" fill="#fff" font-size="12"
+          font-weight="600" font-family="system-ui,sans-serif">Communities and work</text>
+    <rect x="1024" y="56" width="752" height="300" rx="16" fill="none" stroke="#c8c8c8" stroke-width="2"/>
+    <rect x="1042" y="44" width="76" height="24" rx="8" fill="#5a5a5a"/>
+    <text x="1080.0" y="61" text-anchor="middle" fill="#fff" font-size="12"
+          font-weight="600" font-family="system-ui,sans-serif">People</text>
+    <rect x="1024" y="372" width="752" height="620" rx="16" fill="none" stroke="#c8c8c8" stroke-width="2"/>
+    <rect x="1042" y="360" width="100" height="24" rx="8" fill="#5a5a5a"/>
+    <text x="1092.0" y="377" text-anchor="middle" fill="#fff" font-size="12"
+          font-weight="600" font-family="system-ui,sans-serif">Prospects</text>
+    <rect x="24" y="596" width="980" height="396" rx="16" fill="none" stroke="#c8c8c8" stroke-width="2"/>
+    <rect x="42" y="584" width="68" height="24" rx="8" fill="#5a5a5a"/>
+    <text x="76.0" y="601" text-anchor="middle" fill="#fff" font-size="12"
+          font-weight="600" font-family="system-ui,sans-serif">Pages</text><path d="M 249.8 161.9 L 332.4 175.5" fill="none" stroke="#1a1a1a" stroke-width="1.3"/><line x1="360" y1="180.0" x2="349.290493208199" y2="171.1509060194635" stroke="#1a1a1a" stroke-width="1.5"/><line x1="360" y1="180.0" x2="348.1580680187336" y2="178.05869967520223" stroke="#1a1a1a" stroke-width="1.5"/><line x1="360" y1="180.0" x2="347.02564282926824" y2="184.96649333094098" stroke="#1a1a1a" stroke-width="1.5"/><circle cx="340.2634466978893" cy="176.76449945867037" r="4.5" fill="#fff" stroke="#1a1a1a" stroke-width="1.5"/><line x1="244.7621961313789" y1="168.20199387227058" x2="247.02704651030965" y2="154.3864065607931" stroke="#1a1a1a" stroke-width="1.6"/><text x="263.7" y="158.2" font-size="11" fill="#666" font-family="system-ui,sans-serif">1</text><text x="324.5" y="168.2" font-size="11" fill="#666" font-family="system-ui,sans-serif">0..*</text><path d="M 591.4 183.6 L 693.3 215.6" fill="none" stroke="#1a1a1a" stroke-width="1.3"/><line x1="720" y1="224.0" x2="710.6508615743677" y2="213.72412482080648" stroke="#1a1a1a" stroke-width="1.5"/><line x1="720" y1="224.0" x2="708.5520753971849" y2="220.40208083911526" stroke="#1a1a1a" stroke-width="1.5"/><line x1="720" y1="224.0" x2="706.4532892200021" y2="227.08003685742403" stroke="#1a1a1a" stroke-width="1.5"/><circle cx="700.9201256619749" cy="218.0034680651921" r="4.5" fill="#fff" stroke="#1a1a1a" stroke-width="1.5"/><line x1="585.5331635580272" y1="189.07656879223194" x2="589.7307359123928" y2="175.72065675561439" stroke="#1a1a1a" stroke-width="1.6"/><text x="604.8" y="181.8" font-size="11" fill="#666" font-family="system-ui,sans-serif">1</text><text x="685.7" y="207.2" font-size="11" fill="#666" font-family="system-ui,sans-serif">0..*</text><path d="M 716.2 235.4 L 690.0 314.0 L 690.0 440.0 L 608.0 440.0" fill="none" stroke="#1a1a1a" stroke-width="1.3"/><line x1="580" y1="440.0" x2="592.0" y2="447.0" stroke="#1a1a1a" stroke-width="1.5"/><line x1="580" y1="440.0" x2="592.0" y2="440.0" stroke="#1a1a1a" stroke-width="1.5"/><line x1="580" y1="440.0" x2="592.0" y2="433.0" stroke="#1a1a1a" stroke-width="1.5"/><circle cx="600.0" cy="440.0" r="4.5" fill="#fff" stroke="#1a1a1a" stroke-width="1.5"/><line x1="710.8293947855117" y1="229.37587202228625" x2="724.1109609582189" y2="233.803060746522" stroke="#1a1a1a" stroke-width="1.6"/><text x="711.8" y="242.7" font-size="11" fill="#666" font-family="system-ui,sans-serif">1</text><text x="616.0" y="434.0" font-size="11" fill="#666" font-family="system-ui,sans-serif">0..*</text><path d="M 1287.9 170.9 L 1422.1 158.6" fill="none" stroke="#1a1a1a" stroke-width="1.3"/><line x1="1450" y1="156.0" x2="1437.4094397976153" y2="150.1282205601605" stroke="#1a1a1a" stroke-width="1.5"/><line x1="1450" y1="156.0" x2="1438.0504137715548" y2="157.0988125267536" stroke="#1a1a1a" stroke-width="1.5"/><line x1="1450" y1="156.0" x2="1438.6913877454942" y2="164.06940449334667" stroke="#1a1a1a" stroke-width="1.5"/><circle cx="1430.084022952591" cy="157.83135421125598" r="4.5" fill="#fff" stroke="#1a1a1a" stroke-width="1.5"/><line x1="1284.607364792903" y1="178.23805028209068" x2="1283.325416845024" y2="164.29686634890453" stroke="#1a1a1a" stroke-width="1.6"/><text x="1301.9" y="163.6" font-size="11" fill="#666" font-family="system-ui,sans-serif">1</text><text x="1414.2" y="153.3" font-size="11" fill="#666" font-family="system-ui,sans-serif">0..*</text><path d="M 1343.5 581.7 L 1432.4 471.8" fill="none" stroke="#1a1a1a" stroke-width="1.3"/><line x1="1450" y1="450.0" x2="1437.0119240181054" y2="454.93050527720334" stroke="#1a1a1a" stroke-width="1.5"/><line x1="1450" y1="450.0" x2="1442.4553342066956" y2="459.3315603232976" stroke="#1a1a1a" stroke-width="1.5"/><line x1="1450" y1="450.0" x2="1447.8987443952858" y2="463.73261536939185" stroke="#1a1a1a" stroke-width="1.5"/><circle cx="1437.4255570111593" cy="465.5526005388293" r="4.5" fill="#fff" stroke="#1a1a1a" stroke-width="1.5"/><line x1="1346.4731873841265" y1="589.1800148305625" x2="1335.5863670069461" y2="580.377904738374" stroke="#1a1a1a" stroke-width="1.6"/><text x="1352.3" y="564.8" font-size="11" fill="#666" font-family="system-ui,sans-serif">1</text><text x="1427.4" y="472.0" font-size="11" fill="#666" font-family="system-ui,sans-serif">0..*</text><path d="M 1347.3 586.9 L 1423.7 559.5" fill="none" stroke="#1a1a1a" stroke-width="1.3"/><line x1="1450" y1="550.0" x2="1436.3390987809648" y2="547.4741777806497" stroke="#1a1a1a" stroke-width="1.5"/><line x1="1450" y1="550.0" x2="1438.708088901728" y2="554.0611259213083" stroke="#1a1a1a" stroke-width="1.5"/><line x1="1450" y1="550.0" x2="1441.077079022491" y2="560.6480740619669" stroke="#1a1a1a" stroke-width="1.5"/><circle cx="1431.1801481695468" cy="556.7685432021806" r="4.5" fill="#fff" stroke="#1a1a1a" stroke-width="1.5"/><line x1="1345.8969308529445" y1="594.8795308597863" x2="1341.1589506114183" y2="581.7056345784691" stroke="#1a1a1a" stroke-width="1.6"/><text x="1360.5" y="576.2" font-size="11" fill="#666" font-family="system-ui,sans-serif">1</text><text x="1416.1" y="556.2" font-size="11" fill="#666" font-family="system-ui,sans-serif">0..*</text><path d="M 1346.0 597.6 L 1426.6 650.6" fill="none" stroke="#1a1a1a" stroke-width="1.3"/><line x1="1450" y1="666.0" x2="1443.8223105234065" y2="653.5566824065771" stroke="#1a1a1a" stroke-width="1.5"/><line x1="1450" y1="666.0" x2="1439.9749950130727" y2="659.4046019822847" stroke="#1a1a1a" stroke-width="1.5"/><line x1="1450" y1="666.0" x2="1436.1276795027388" y2="665.2525215579923" stroke="#1a1a1a" stroke-width="1.5"/><circle cx="1433.2916583551212" cy="655.0076699704745" r="4.5" fill="#fff" stroke="#1a1a1a" stroke-width="1.5"/><line x1="1338.8360211476177" y1="601.2448515875178" x2="1346.5306521682853" y2="589.5490124361027" stroke="#1a1a1a" stroke-width="1.6"/><text x="1357.7" y="599.3" font-size="11" fill="#666" font-family="system-ui,sans-serif">1</text><text x="1419.9" y="640.2" font-size="11" fill="#666" font-family="system-ui,sans-serif">0..*</text><path d="M 1341.6 601.6 L 1437.0 783.2" fill="none" stroke="#1a1a1a" stroke-width="1.3"/><line x1="1450" y1="808.0" x2="1450.6160187264327" y2="794.1212204813" stroke="#1a1a1a" stroke-width="1.5"/><line x1="1450" y1="808.0" x2="1444.4191151141736" y2="797.3767366646988" stroke="#1a1a1a" stroke-width="1.5"/><line x1="1450" y1="808.0" x2="1438.2222115019144" y2="800.6322528480976" stroke="#1a1a1a" stroke-width="1.5"/><circle cx="1440.6985251902893" cy="790.2945611078313" r="4.5" fill="#fff" stroke="#1a1a1a" stroke-width="1.5"/><line x1="1333.5236863116252" y1="601.3376917402662" x2="1345.9174935361434" y2="594.8266593734687" stroke="#1a1a1a" stroke-width="1.6"/><text x="1348.1" y="608.0" font-size="11" fill="#666" font-family="system-ui,sans-serif">1</text><text x="1433.3" y="770.1" font-size="11" fill="#666" font-family="system-ui,sans-serif">0..*</text><path d="M 270.0 696.8 L 352.1 702.2" fill="none" stroke="#1a1a1a" stroke-width="1.3"/><line x1="380" y1="704.0" x2="368.483749309321" y2="696.2298024459197" stroke="#1a1a1a" stroke-width="1.5"/><line x1="380" y1="704.0" x2="368.02571661139626" y2="703.2148010892719" stroke="#1a1a1a" stroke-width="1.5"/><line x1="380" y1="704.0" x2="367.5676839134715" y2="710.199799732624" stroke="#1a1a1a" stroke-width="1.5"/><circle cx="360.0428610189938" cy="702.6913351487865" r="4.5" fill="#fff" stroke="#1a1a1a" stroke-width="1.5"/><line x1="265.5248228944777" y1="703.5084645838375" x2="266.4408882903272" y2="689.5384672971333" stroke="#1a1a1a" stroke-width="1.6"/><text x="283.9" y="691.7" font-size="11" fill="#666" font-family="system-ui,sans-serif">1</text><text x="344.1" y="695.6" font-size="11" fill="#666" font-family="system-ui,sans-serif">0..*</text><path d="M 621.3 708.1 L 693.7 734.4" fill="none" stroke="#1a1a1a" stroke-width="1.3"/><line x1="720" y1="744.0" x2="711.1146803597458" y2="733.3205292785406" stroke="#1a1a1a" stroke-width="1.5"/><line x1="720" y1="744.0" x2="708.7224789181388" y2="739.8990832429596" stroke="#1a1a1a" stroke-width="1.5"/><line x1="720" y1="744.0" x2="706.3302774765318" y2="746.4776372073786" stroke="#1a1a1a" stroke-width="1.5"/><circle cx="701.2041315302313" cy="737.1651387382659" r="4.5" fill="#fff" stroke="#1a1a1a" stroke-width="1.5"/><line x1="615.1261459463005" y1="713.3124984691127" x2="619.9105488295145" y2="700.1553905402747" stroke="#1a1a1a" stroke-width="1.6"/><text x="634.4" y="706.9" font-size="11" fill="#666" font-family="system-ui,sans-serif">1</text><text x="686.2" y="725.7" font-size="11" fill="#666" font-family="system-ui,sans-serif">0..*</text><path d="M 1168.1 255.8 L 1191.0 382.4" fill="none" stroke="#1a1a1a" stroke-width="1.3" stroke-dasharray="6 4"/><line x1="1196.0" y1="410" x2="1200.7543094104403" y2="396.9463973543776" stroke="#1a1a1a" stroke-width="1.5"/><line x1="1196.0" y1="410" x2="1193.865896025239" y2="398.1912913396549" stroke="#1a1a1a" stroke-width="1.5"/><line x1="1196.0" y1="410" x2="1186.9774826400376" y2="399.43618532493224" stroke="#1a1a1a" stroke-width="1.5"/><circle cx="1192.4431600420648" cy="390.31881889942485" r="4.5" fill="#fff" stroke="#1a1a1a" stroke-width="1.5"/><line x1="1160.5343225979727" y1="253.11736642550738" x2="1174.3111493683755" y2="250.6275784549527" stroke="#1a1a1a" stroke-width="1.6"/><text x="1170.6" y="263.6" font-size="11" fill="#666" font-family="system-ui,sans-serif">1</text><text x="1189.6" y="368.6" font-size="11" fill="#666" font-family="system-ui,sans-serif">0..*</text><text x="1191.0" y="374.4" text-anchor="middle" font-size="11" fill="#666" font-family="system-ui,sans-serif">owns</text><path d="M 1044.0 172.0 L 1008.0 172.0 L 1008.0 188.0 L 990.3 204.7" fill="none" stroke="#1a1a1a" stroke-width="1.3" stroke-dasharray="6 4"/><line x1="970" y1="224.0" x2="983.5256447422455" y2="220.8287330124114" stroke="#1a1a1a" stroke-width="1.5"/><line x1="970" y1="224.0" x2="978.71143220687" y2="215.7470642250706" stroke="#1a1a1a" stroke-width="1.5"/><line x1="970" y1="224.0" x2="973.8972196714944" y2="210.6653954377298" stroke="#1a1a1a" stroke-width="1.5"/><circle cx="984.5190536781165" cy="210.24510704178434" r="4.5" fill="#fff" stroke="#1a1a1a" stroke-width="1.5"/><line x1="1048.0" y1="165.0" x2="1048.0" y2="179.0" stroke="#1a1a1a" stroke-width="1.6"/><text x="1030.0" y="166.0" font-size="11" fill="#666" font-family="system-ui,sans-serif">1</text><text x="996.1" y="193.2" font-size="11" fill="#666" font-family="system-ui,sans-serif">0..*</text><text x="1008.0" y="180.0" text-anchor="middle" font-size="11" fill="#666" font-family="system-ui,sans-serif">recorded by</text><path d="M 1044.0 136.0 L 1008.0 136.0 L 1008.0 586.0 L 495.0 586.0 L 495.0 612.0" fill="none" stroke="#1a1a1a" stroke-width="1.3" stroke-dasharray="6 4"/><line x1="495.0" y1="640" x2="502.0" y2="628.0" stroke="#1a1a1a" stroke-width="1.5"/><line x1="495.0" y1="640" x2="495.0" y2="628.0" stroke="#1a1a1a" stroke-width="1.5"/><line x1="495.0" y1="640" x2="488.0" y2="628.0" stroke="#1a1a1a" stroke-width="1.5"/><circle cx="495.0" cy="620.0" r="4.5" fill="#fff" stroke="#1a1a1a" stroke-width="1.5"/><line x1="1048.0" y1="129.0" x2="1048.0" y2="143.0" stroke="#1a1a1a" stroke-width="1.6"/><text x="1030.0" y="130.0" font-size="11" fill="#666" font-family="system-ui,sans-serif">1</text><text x="495.0" y="598.0" font-size="11" fill="#666" font-family="system-ui,sans-serif">0..*</text><text x="1008.0" y="578.0" text-anchor="middle" font-size="11" fill="#666" font-family="system-ui,sans-serif">saves</text><path d="M 470.0 272.0 L 470.0 568.0 L 1038.0 568.0 L 1038.0 458.0 L 1028.0 458.0" fill="none" stroke="#1a1a1a" stroke-width="1.3" stroke-dasharray="6 4"/><line x1="1056" y1="458" x2="1044.0" y2="451.0" stroke="#1a1a1a" stroke-width="1.5"/><line x1="1056" y1="458" x2="1044.0" y2="458.0" stroke="#1a1a1a" stroke-width="1.5"/><line x1="1056" y1="458" x2="1044.0" y2="465.0" stroke="#1a1a1a" stroke-width="1.5"/><circle cx="1036.0" cy="458.0" r="4.5" fill="#fff" stroke="#1a1a1a" stroke-width="1.5"/><line x1="463.0" y1="268.0" x2="477.0" y2="268.0" stroke="#1a1a1a" stroke-width="1.6"/><text x="470.0" y="280.0" font-size="11" fill="#666" font-family="system-ui,sans-serif">1</text><text x="1020.0" y="452.0" font-size="11" fill="#666" font-family="system-ui,sans-serif">0..*</text><text x="1038.0" y="560.0" text-anchor="middle" font-size="11" fill="#666" font-family="system-ui,sans-serif">interest</text>
+    <g>
+      <rect x="48" y="120" width="190" height="80" fill="#fff" stroke="#222"/>
+      <rect x="48" y="120" width="190" height="24" fill="#3d4a5c"/>
+      <text x="143.0" y="136" text-anchor="middle" fill="#fff" font-size="13"
+            font-weight="600" font-family="system-ui,sans-serif">community</text>
+      <rect x="56" y="151" width="22" height="12" rx="2" fill="#2b2b2b"/><text x="67" y="160" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="system-ui,sans-serif">PK</text><text x="84" y="160" font-size="11" font-family="system-ui,sans-serif">community_id</text>
+<line x1="48" y1="148" x2="238" y2="148" stroke="#ddd"/>
+<text x="60" y="176" font-size="11" font-family="system-ui,sans-serif">community</text>
+<text x="60" y="192" font-size="11" font-family="system-ui,sans-serif">province</text>
+    </g>
+    <g>
+      <rect x="360" y="100" width="220" height="160" fill="#fff" stroke="#222"/>
+      <rect x="360" y="100" width="220" height="24" fill="#3d4a5c"/>
+      <text x="470.0" y="116" text-anchor="middle" fill="#fff" font-size="13"
+            font-weight="600" font-family="system-ui,sans-serif">project</text>
+      <rect x="368" y="131" width="22" height="12" rx="2" fill="#2b2b2b"/><text x="379" y="140" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="system-ui,sans-serif">PK</text><text x="396" y="140" font-size="11" font-family="system-ui,sans-serif">project_id</text>
+<line x1="360" y1="128" x2="580" y2="128" stroke="#ddd"/>
+<rect x="368" y="147" width="22" height="12" rx="2" fill="#6b6b6b"/><text x="379" y="156" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="system-ui,sans-serif">FK</text><text x="396" y="156" font-size="11" font-family="system-ui,sans-serif">community_id</text>
+<text x="372" y="172" font-size="11" font-family="system-ui,sans-serif">project</text>
+<text x="372" y="188" font-size="11" font-family="system-ui,sans-serif">pillar</text>
+<text x="372" y="204" font-size="11" font-family="system-ui,sans-serif">kind</text>
+<text x="372" y="220" font-size="11" font-family="system-ui,sans-serif">description</text>
+<text x="372" y="236" font-size="11" font-family="system-ui,sans-serif">start_date</text>
+<text x="372" y="252" font-size="11" font-family="system-ui,sans-serif">self_sustaining_goal</text>
+    </g>
+    <g>
+      <rect x="720" y="88" width="250" height="272" fill="#fff" stroke="#222"/>
+      <rect x="720" y="88" width="250" height="24" fill="#3d4a5c"/>
+      <text x="845.0" y="104" text-anchor="middle" fill="#fff" font-size="13"
+            font-weight="600" font-family="system-ui,sans-serif">field_entry</text>
+      <rect x="728" y="119" width="22" height="12" rx="2" fill="#2b2b2b"/><text x="739" y="128" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="system-ui,sans-serif">PK</text><text x="756" y="128" font-size="11" font-family="system-ui,sans-serif">entry_id</text>
+<line x1="720" y1="116" x2="970" y2="116" stroke="#ddd"/>
+<rect x="728" y="135" width="22" height="12" rx="2" fill="#6b6b6b"/><text x="739" y="144" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="system-ui,sans-serif">FK</text><text x="756" y="144" font-size="11" font-family="system-ui,sans-serif">project_id</text>
+<rect x="728" y="151" width="22" height="12" rx="2" fill="#6b6b6b"/><text x="739" y="160" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="system-ui,sans-serif">FK</text><text x="756" y="160" font-size="11" font-family="system-ui,sans-serif">recorded_by</text>
+<rect x="728" y="167" width="22" height="12" rx="2" fill="#6b6b6b"/><text x="739" y="176" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="system-ui,sans-serif">FK</text><text x="756" y="176" font-size="11" font-family="system-ui,sans-serif">reviewed_by</text>
+<text x="732" y="192" font-size="11" font-family="system-ui,sans-serif">entry_date</text>
+<text x="732" y="208" font-size="11" font-family="system-ui,sans-serif">entry_type</text>
+<text x="732" y="224" font-size="11" font-family="system-ui,sans-serif">latitude</text>
+<text x="732" y="240" font-size="11" font-family="system-ui,sans-serif">longitude</text>
+<text x="732" y="256" font-size="11" font-family="system-ui,sans-serif">people_served</text>
+<text x="732" y="272" font-size="11" font-family="system-ui,sans-serif">employees</text>
+<text x="732" y="288" font-size="11" font-family="system-ui,sans-serif">hours_worked</text>
+<text x="732" y="304" font-size="11" font-family="system-ui,sans-serif">monthly_revenue</text>
+<text x="732" y="320" font-size="11" font-family="system-ui,sans-serif">note</text>
+<text x="732" y="336" font-size="11" font-family="system-ui,sans-serif">review_status</text>
+<text x="732" y="352" font-size="11" font-family="system-ui,sans-serif">reviewed_at</text>
+    </g>
+    <g>
+      <rect x="360" y="360" width="220" height="160" fill="#fff" stroke="#222"/>
+      <rect x="360" y="360" width="220" height="24" fill="#3d4a5c"/>
+      <text x="470.0" y="376" text-anchor="middle" fill="#fff" font-size="13"
+            font-weight="600" font-family="system-ui,sans-serif">entry_photo</text>
+      <rect x="368" y="391" width="22" height="12" rx="2" fill="#2b2b2b"/><text x="379" y="400" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="system-ui,sans-serif">PK</text><text x="396" y="400" font-size="11" font-family="system-ui,sans-serif">photo_id</text>
+<line x1="360" y1="388" x2="580" y2="388" stroke="#ddd"/>
+<rect x="368" y="407" width="22" height="12" rx="2" fill="#6b6b6b"/><text x="379" y="416" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="system-ui,sans-serif">FK</text><text x="396" y="416" font-size="11" font-family="system-ui,sans-serif">entry_id</text>
+<text x="372" y="432" font-size="11" font-family="system-ui,sans-serif">photo_number</text>
+<text x="372" y="448" font-size="11" font-family="system-ui,sans-serif">photo_file</text>
+<text x="372" y="464" font-size="11" font-family="system-ui,sans-serif">consent_name</text>
+<text x="372" y="480" font-size="11" font-family="system-ui,sans-serif">consent_date</text>
+<text x="372" y="496" font-size="11" font-family="system-ui,sans-serif">is_child</text>
+<text x="372" y="512" font-size="11" font-family="system-ui,sans-serif">guardian_name</text>
+    </g>
+    <g>
+      <rect x="1056" y="100" width="220" height="144" fill="#fff" stroke="#222"/>
+      <rect x="1056" y="100" width="220" height="24" fill="#3d4a5c"/>
+      <text x="1166.0" y="116" text-anchor="middle" fill="#fff" font-size="13"
+            font-weight="600" font-family="system-ui,sans-serif">staff</text>
+      <rect x="1064" y="131" width="22" height="12" rx="2" fill="#2b2b2b"/><text x="1075" y="140" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="system-ui,sans-serif">PK</text><text x="1092" y="140" font-size="11" font-family="system-ui,sans-serif">staff_id</text>
+<line x1="1056" y1="128" x2="1276" y2="128" stroke="#ddd"/>
+<text x="1068" y="156" font-size="11" font-family="system-ui,sans-serif">email</text>
+<text x="1068" y="172" font-size="11" font-family="system-ui,sans-serif">name</text>
+<text x="1068" y="188" font-size="11" font-family="system-ui,sans-serif">role</text>
+<text x="1068" y="204" font-size="11" font-family="system-ui,sans-serif">active</text>
+<text x="1068" y="220" font-size="11" font-family="system-ui,sans-serif">password_set</text>
+<text x="1068" y="236" font-size="11" font-family="system-ui,sans-serif">mfa_enrolled</text>
+    </g>
+    <g>
+      <rect x="1450" y="100" width="220" height="112" fill="#fff" stroke="#222"/>
+      <rect x="1450" y="100" width="220" height="24" fill="#3d4a5c"/>
+      <text x="1560.0" y="116" text-anchor="middle" fill="#fff" font-size="13"
+            font-weight="600" font-family="system-ui,sans-serif">login_attempt</text>
+      <rect x="1458" y="131" width="22" height="12" rx="2" fill="#2b2b2b"/><text x="1469" y="140" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="system-ui,sans-serif">PK</text><text x="1486" y="140" font-size="11" font-family="system-ui,sans-serif">login_id</text>
+<line x1="1450" y1="128" x2="1670" y2="128" stroke="#ddd"/>
+<rect x="1458" y="147" width="22" height="12" rx="2" fill="#6b6b6b"/><text x="1469" y="156" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="system-ui,sans-serif">FK</text><text x="1486" y="156" font-size="11" font-family="system-ui,sans-serif">staff_id</text>
+<text x="1462" y="172" font-size="11" font-family="system-ui,sans-serif">login_time</text>
+<text x="1462" y="188" font-size="11" font-family="system-ui,sans-serif">result</text>
+<text x="1462" y="204" font-size="11" font-family="system-ui,sans-serif">ip_address</text>
+    </g>
+    <g>
+      <rect x="1056" y="410" width="280" height="362" fill="#fff" stroke="#222"/>
+      <rect x="1056" y="410" width="280" height="24" fill="#3d4a5c"/>
+      <text x="1196.0" y="426" text-anchor="middle" fill="#fff" font-size="13"
+            font-weight="600" font-family="system-ui,sans-serif">prospect</text>
+      <rect x="1064" y="441" width="22" height="12" rx="2" fill="#2b2b2b"/><text x="1075" y="450" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="system-ui,sans-serif">PK</text><text x="1092" y="450" font-size="11" font-family="system-ui,sans-serif">prospect_id</text>
+<line x1="1056" y1="438" x2="1336" y2="438" stroke="#ddd"/>
+<rect x="1064" y="456" width="22" height="12" rx="2" fill="#6b6b6b"/><text x="1075" y="465" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="system-ui,sans-serif">FK</text><text x="1092" y="465" font-size="11" font-family="system-ui,sans-serif">owner_staff_id</text>
+<rect x="1064" y="471" width="22" height="12" rx="2" fill="#6b6b6b"/><text x="1075" y="480" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="system-ui,sans-serif">FK</text><text x="1092" y="480" font-size="11" font-family="system-ui,sans-serif">interest_project_id</text>
+<text x="1068" y="495" font-size="11" font-family="system-ui,sans-serif">email</text>
+<text x="1068" y="510" font-size="11" font-family="system-ui,sans-serif">prospect_name</text>
+<text x="1068" y="525" font-size="11" font-family="system-ui,sans-serif">prospect_kind</text>
+<text x="1068" y="540" font-size="11" font-family="system-ui,sans-serif">contact_name</text>
+<text x="1068" y="555" font-size="11" font-family="system-ui,sans-serif">relationship</text>
+<text x="1068" y="570" font-size="11" font-family="system-ui,sans-serif">source</text>
+<text x="1068" y="585" font-size="11" font-family="system-ui,sans-serif">message</text>
+<text x="1068" y="600" font-size="11" font-family="system-ui,sans-serif">source_page</text>
+<text x="1068" y="615" font-size="11" font-family="system-ui,sans-serif">university_program</text>
+<text x="1068" y="630" font-size="11" font-family="system-ui,sans-serif">organization</text>
+<text x="1068" y="645" font-size="11" font-family="system-ui,sans-serif">org_role</text>
+<text x="1068" y="660" font-size="11" font-family="system-ui,sans-serif">country</text>
+<text x="1068" y="675" font-size="11" font-family="system-ui,sans-serif">phone</text>
+<text x="1068" y="690" font-size="11" font-family="system-ui,sans-serif">giving_range</text>
+<text x="1068" y="705" font-size="11" font-family="system-ui,sans-serif">estimated_amount</text>
+<text x="1068" y="720" font-size="11" font-family="system-ui,sans-serif">currency</text>
+<text x="1068" y="735" font-size="11" font-family="system-ui,sans-serif">next_follow_up</text>
+<text x="1068" y="750" font-size="11" font-family="system-ui,sans-serif">consent_to_contact</text>
+<text x="1068" y="765" font-size="11" font-family="system-ui,sans-serif">newsletter</text>
+    </g>
+    <g>
+      <rect x="1450" y="410" width="250" height="80" fill="#fff" stroke="#222"/>
+      <rect x="1450" y="410" width="250" height="24" fill="#3d4a5c"/>
+      <text x="1575.0" y="426" text-anchor="middle" fill="#fff" font-size="13"
+            font-weight="600" font-family="system-ui,sans-serif">prospect_pillar</text>
+      <rect x="1458" y="441" width="22" height="12" rx="2" fill="#2b2b2b"/><text x="1469" y="450" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="system-ui,sans-serif">PK</text><text x="1486" y="450" font-size="11" font-family="system-ui,sans-serif">prospect_pillar_id</text>
+<line x1="1450" y1="438" x2="1700" y2="438" stroke="#ddd"/>
+<rect x="1458" y="457" width="22" height="12" rx="2" fill="#6b6b6b"/><text x="1469" y="466" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="system-ui,sans-serif">FK</text><text x="1486" y="466" font-size="11" font-family="system-ui,sans-serif">prospect_id</text>
+<text x="1462" y="482" font-size="11" font-family="system-ui,sans-serif">pillar</text>
+    </g>
+    <g>
+      <rect x="1450" y="510" width="250" height="80" fill="#fff" stroke="#222"/>
+      <rect x="1450" y="510" width="250" height="24" fill="#3d4a5c"/>
+      <text x="1575.0" y="526" text-anchor="middle" fill="#fff" font-size="13"
+            font-weight="600" font-family="system-ui,sans-serif">prospect_support</text>
+      <rect x="1458" y="541" width="22" height="12" rx="2" fill="#2b2b2b"/><text x="1469" y="550" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="system-ui,sans-serif">PK</text><text x="1486" y="550" font-size="11" font-family="system-ui,sans-serif">prospect_support_id</text>
+<line x1="1450" y1="538" x2="1700" y2="538" stroke="#ddd"/>
+<rect x="1458" y="557" width="22" height="12" rx="2" fill="#6b6b6b"/><text x="1469" y="566" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="system-ui,sans-serif">FK</text><text x="1486" y="566" font-size="11" font-family="system-ui,sans-serif">prospect_id</text>
+<text x="1462" y="582" font-size="11" font-family="system-ui,sans-serif">support_type</text>
+    </g>
+    <g>
+      <rect x="1450" y="610" width="250" height="112" fill="#fff" stroke="#222"/>
+      <rect x="1450" y="610" width="250" height="24" fill="#3d4a5c"/>
+      <text x="1575.0" y="626" text-anchor="middle" fill="#fff" font-size="13"
+            font-weight="600" font-family="system-ui,sans-serif">prospect_note</text>
+      <rect x="1458" y="641" width="22" height="12" rx="2" fill="#2b2b2b"/><text x="1469" y="650" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="system-ui,sans-serif">PK</text><text x="1486" y="650" font-size="11" font-family="system-ui,sans-serif">note_id</text>
+<line x1="1450" y1="638" x2="1700" y2="638" stroke="#ddd"/>
+<rect x="1458" y="657" width="22" height="12" rx="2" fill="#6b6b6b"/><text x="1469" y="666" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="system-ui,sans-serif">FK</text><text x="1486" y="666" font-size="11" font-family="system-ui,sans-serif">prospect_id</text>
+<rect x="1458" y="673" width="22" height="12" rx="2" fill="#6b6b6b"/><text x="1469" y="682" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="system-ui,sans-serif">FK</text><text x="1486" y="682" font-size="11" font-family="system-ui,sans-serif">author_staff_id</text>
+<text x="1462" y="698" font-size="11" font-family="system-ui,sans-serif">note_at</text>
+<text x="1462" y="714" font-size="11" font-family="system-ui,sans-serif">note_text</text>
+    </g>
+    <g>
+      <rect x="1450" y="760" width="250" height="96" fill="#fff" stroke="#222"/>
+      <rect x="1450" y="760" width="250" height="24" fill="#3d4a5c"/>
+      <text x="1575.0" y="776" text-anchor="middle" fill="#fff" font-size="13"
+            font-weight="600" font-family="system-ui,sans-serif">status_change</text>
+      <rect x="1458" y="791" width="22" height="12" rx="2" fill="#2b2b2b"/><text x="1469" y="800" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="system-ui,sans-serif">PK</text><text x="1486" y="800" font-size="11" font-family="system-ui,sans-serif">status_change_id</text>
+<line x1="1450" y1="788" x2="1700" y2="788" stroke="#ddd"/>
+<rect x="1458" y="807" width="22" height="12" rx="2" fill="#6b6b6b"/><text x="1469" y="816" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="system-ui,sans-serif">FK</text><text x="1486" y="816" font-size="11" font-family="system-ui,sans-serif">prospect_id</text>
+<text x="1462" y="832" font-size="11" font-family="system-ui,sans-serif">status_name</text>
+<text x="1462" y="848" font-size="11" font-family="system-ui,sans-serif">status_at</text>
+    </g>
+    <g>
+      <rect x="48" y="640" width="210" height="112" fill="#fff" stroke="#222"/>
+      <rect x="48" y="640" width="210" height="24" fill="#3d4a5c"/>
+      <text x="153.0" y="656" text-anchor="middle" fill="#fff" font-size="13"
+            font-weight="600" font-family="system-ui,sans-serif">page</text>
+      <rect x="56" y="671" width="22" height="12" rx="2" fill="#2b2b2b"/><text x="67" y="680" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="system-ui,sans-serif">PK</text><text x="84" y="680" font-size="11" font-family="system-ui,sans-serif">page_id</text>
+<line x1="48" y1="668" x2="258" y2="668" stroke="#ddd"/>
+<text x="60" y="696" font-size="11" font-family="system-ui,sans-serif">page_slug</text>
+<text x="60" y="712" font-size="11" font-family="system-ui,sans-serif">page_name</text>
+<text x="60" y="728" font-size="11" font-family="system-ui,sans-serif">page_kind</text>
+<text x="60" y="744" font-size="11" font-family="system-ui,sans-serif">published_version</text>
+    </g>
+    <g>
+      <rect x="380" y="640" width="230" height="128" fill="#fff" stroke="#222"/>
+      <rect x="380" y="640" width="230" height="24" fill="#3d4a5c"/>
+      <text x="495.0" y="656" text-anchor="middle" fill="#fff" font-size="13"
+            font-weight="600" font-family="system-ui,sans-serif">page_version</text>
+      <rect x="388" y="671" width="22" height="12" rx="2" fill="#2b2b2b"/><text x="399" y="680" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="system-ui,sans-serif">PK</text><text x="416" y="680" font-size="11" font-family="system-ui,sans-serif">page_version_id</text>
+<line x1="380" y1="668" x2="610" y2="668" stroke="#ddd"/>
+<rect x="388" y="687" width="22" height="12" rx="2" fill="#6b6b6b"/><text x="399" y="696" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="system-ui,sans-serif">FK</text><text x="416" y="696" font-size="11" font-family="system-ui,sans-serif">page_id</text>
+<rect x="388" y="703" width="22" height="12" rx="2" fill="#6b6b6b"/><text x="399" y="712" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="system-ui,sans-serif">FK</text><text x="416" y="712" font-size="11" font-family="system-ui,sans-serif">saved_by</text>
+<text x="392" y="728" font-size="11" font-family="system-ui,sans-serif">version_number</text>
+<text x="392" y="744" font-size="11" font-family="system-ui,sans-serif">saved_at</text>
+<text x="392" y="760" font-size="11" font-family="system-ui,sans-serif">change_note</text>
+    </g>
+    <g>
+      <rect x="720" y="640" width="250" height="208" fill="#fff" stroke="#222"/>
+      <rect x="720" y="640" width="250" height="24" fill="#3d4a5c"/>
+      <text x="845.0" y="656" text-anchor="middle" fill="#fff" font-size="13"
+            font-weight="600" font-family="system-ui,sans-serif">block</text>
+      <rect x="728" y="671" width="22" height="12" rx="2" fill="#2b2b2b"/><text x="739" y="680" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="system-ui,sans-serif">PK</text><text x="756" y="680" font-size="11" font-family="system-ui,sans-serif">block_id</text>
+<line x1="720" y1="668" x2="970" y2="668" stroke="#ddd"/>
+<rect x="728" y="687" width="22" height="12" rx="2" fill="#6b6b6b"/><text x="739" y="696" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="system-ui,sans-serif">FK</text><text x="756" y="696" font-size="11" font-family="system-ui,sans-serif">page_version_id</text>
+<text x="732" y="712" font-size="11" font-family="system-ui,sans-serif">block_order</text>
+<text x="732" y="728" font-size="11" font-family="system-ui,sans-serif">block_type</text>
+<text x="732" y="744" font-size="11" font-family="system-ui,sans-serif">heading</text>
+<text x="732" y="760" font-size="11" font-family="system-ui,sans-serif">text</text>
+<text x="732" y="776" font-size="11" font-family="system-ui,sans-serif">photo_file</text>
+<text x="732" y="792" font-size="11" font-family="system-ui,sans-serif">caption</text>
+<text x="732" y="808" font-size="11" font-family="system-ui,sans-serif">button_label</text>
+<text x="732" y="824" font-size="11" font-family="system-ui,sans-serif">button_link</text>
+<text x="732" y="840" font-size="11" font-family="system-ui,sans-serif">record_type</text>
+    </g>
+    <rect x="24" y="1010" width="980" height="120" rx="12" fill="none" stroke="#c8c8c8" stroke-width="2"/>
+    <rect x="42" y="998" width="150" height="24" rx="8" fill="#5a5a5a"/>
+    <text x="117" y="1015" text-anchor="middle" fill="#fff" font-size="12" font-weight="600"
+          font-family="system-ui,sans-serif">Key conventions</text>
+    <rect x="48" y="1040" width="22" height="12" rx="2" fill="#2b2b2b"/>
+    <text x="59" y="1050" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="system-ui,sans-serif">PK</text>
+    <text x="78" y="1051" font-size="12" font-family="system-ui,sans-serif">Primary key</text>
+    <rect x="48" y="1064" width="22" height="12" rx="2" fill="#6b6b6b"/>
+    <text x="59" y="1074" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="system-ui,sans-serif">FK</text>
+    <text x="78" y="1075" font-size="12" font-family="system-ui,sans-serif">Foreign key</text>
+    <g transform="translate(280,1046)">
+      <line x1="0" y1="8" x2="70" y2="8" stroke="#1a1a1a"/>
+      <line x1="8" y1="2" x2="8" y2="14" stroke="#1a1a1a" stroke-width="1.6"/>
+      <line x1="70" y1="8" x2="56" y2="1" stroke="#1a1a1a"/>
+      <line x1="70" y1="8" x2="56" y2="8" stroke="#1a1a1a"/>
+      <line x1="70" y1="8" x2="56" y2="15" stroke="#1a1a1a"/>
+      <circle cx="46" cy="8" r="4.5" fill="#fff" stroke="#1a1a1a"/>
+      <text x="84" y="12" font-size="12" font-family="system-ui,sans-serif">1 to 0..*  one to many</text>
+    </g>
+    <g transform="translate(280,1080)">
+      <line x1="0" y1="8" x2="70" y2="8" stroke="#1a1a1a"/>
+      <line x1="8" y1="2" x2="8" y2="14" stroke="#1a1a1a" stroke-width="1.6"/>
+      <circle cx="58" cy="8" r="4.5" fill="#fff" stroke="#1a1a1a"/>
+      <text x="84" y="12" font-size="12" font-family="system-ui,sans-serif">1 to 0..1  one to zero or one</text>
+    </g>
+    <text x="700" y="1051" font-size="12" font-family="system-ui,sans-serif">Solid line  same cluster</text>
+    <text x="700" y="1075" font-size="12" font-family="system-ui,sans-serif">Dashed line  staff or project across clusters</text>
+    
+</svg>

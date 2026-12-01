@@ -135,3 +135,23 @@ References: [VPC configuration](https://docs.aws.amazon.com/elasticbeanstalk/lat
 [restore a terminated environment](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/environment-management-rebuild.html),
 [VPC pricing](https://aws.amazon.com/vpc/pricing/),
 [load balancer pricing](https://aws.amazon.com/elasticloadbalancing/pricing/).
+
+## PostgreSQL with Knex
+
+The RDS database is managed independently by the `intex-database` CloudFormation stack (`infra/database.json`), so terminating Beanstalk does not delete it. It uses encrypted storage, seven-day backups, TLS connections, and isolated INTEX data subnets. Only the INTEX application security group can reach PostgreSQL on port 5432.
+
+Routes can use the shared connection pool:
+
+```js
+const { getDb } = require('./src/db');
+// Once your team creates the table:
+const rows = await getDb()('your_table').select('*');
+```
+
+Tables belong in the `app` schema, which is first in the connection search path. The application login `intex_app` owns that schema and can create/query/update its tables; it has no superuser, role-creation, database-creation, or replication privileges. `intex_admin` is reserved for database administration.
+
+Beanstalk provides `DB_HOST`, `DB_PORT`, and `DB_NAME` as environment properties. `DB_USER` and `DB_PASSWORD` use the `aws:elasticbeanstalk:application:environmentsecrets` namespace, referencing the `username` and `password` fields of the `intex/database/app` secret. Never commit credentials. After changing credentials, synchronize the database login and secret, then restart the Beanstalk app to refresh environment values. See [AWS environment secret documentation](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/AWSHowTo.secrets.env-vars.html).
+
+`/health/live` checks that Express is running. `/health/ready` performs a database query and returns 200 when connected, or a generic 503 without exposing connection details. The Knex pool is limited to five connections per process and validates the RDS server certificate using the included regional CA bundle.
+
+For initial provisioning, create the database stack with the existing INTEX VPC, two data subnets, application security group, and instance role parameters. Run `scripts/bootstrap_database.py` on an INTEX instance with temporary access to the RDS admin secret, then remove that temporary permission. The script creates the restricted application login and verifies TLS and write access in a rolled-back transaction. It does not create project tables or import business data.
