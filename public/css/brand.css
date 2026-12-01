@@ -289,6 +289,109 @@ button.btn {
     font-size: 0.875rem;
 }
 
+.staff-main {
+    max-width: 40rem;
+}
+
+.staff-who {
+    margin-top: 0;
+}
+
+.staff-form input,
+.staff-form select,
+.staff-form textarea {
+    width: 100%;
+    max-width: 100%;
+    min-height: 44px;
+    font: inherit;
+    padding: 0.4rem 0.5rem;
+    border: 1px solid var(--srca-line);
+    background: var(--srca-paper);
+    color: var(--srca-ink);
+}
+
+.staff-form textarea {
+    min-height: 6rem;
+}
+
+.inline-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: end;
+    margin: 0.75rem 0;
+}
+
+.inline-form select {
+    min-width: 10rem;
+}
+
+.form-error {
+    border: 1px solid var(--srca-clay);
+    background: var(--srca-paper);
+    padding: 0.75rem 1rem;
+}
+
+.filter-panel {
+    margin: 1rem 0;
+    border: 1px solid var(--srca-line);
+    background: var(--srca-paper);
+    padding: 0.5rem 0.75rem;
+}
+
+.filter-panel summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.filter-row {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.record-list {
+    list-style: none;
+    padding: 0;
+    margin: 1rem 0;
+}
+
+.record-card {
+    display: block;
+    min-height: 44px;
+    padding: 0.85rem 1rem;
+    margin-bottom: 0.5rem;
+    background: var(--srca-paper);
+    border: 1px solid var(--srca-line);
+    color: var(--srca-ink);
+    text-decoration: none;
+}
+
+.record-card span {
+    display: block;
+}
+
+.flag {
+    color: var(--srca-clay);
+    font-weight: 700;
+}
+
+.honeypot {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
+@media (min-width: 640px) {
+    .filter-row {
+        grid-template-columns: 1fr 1fr 1fr;
+    }
+}
+
 img {
     max-width: 100%;
     height: auto;

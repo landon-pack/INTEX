@@ -1,3 +1,10 @@
+<%
+function pick(type, i) {
+    i = i || 0;
+    let list = typeof blocks !== "undefined" && blocks ? blocks.filter(function (row) { return row.block_type === type; }) : [];
+    return list[i] || {};
+}
+%>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -23,46 +30,41 @@
     </header>
 
     <main>
+        <% if (typeof previewNote !== "undefined" && previewNote) { %><p class="note"><%= previewNote %></p><% } %>
         <section class="hero">
             <div class="wrap">
-                <p class="kicker">Join the work</p>
-                <h1>Bring your support, skills, or ideas.</h1>
-                <p class="lead">Solomon Rise and Care is widening its donor base beyond the Lindley family. People, universities, and businesses can help families in the Solomon Islands stay in school, live in safer homes, and learn a job.</p>
-                <p>Choose the path that fits you. We’ll use your inquiry to understand what you have in mind and who should follow up.</p>
+                <p class="kicker"><%= pick("kicker").heading || "Join the work" %></p>
+                <h1><%= pick("hero").heading || "Bring your support, skills, or ideas." %></h1>
+                <p class="lead"><%= pick("hero").text || "Solomon Rise and Care is widening its donor base beyond the Lindley family. People, universities, and businesses can help families in the Solomon Islands stay in school, live in safer homes, and learn a job." %></p>
+                <p><%= pick("body").text || "Choose the path that fits you. We’ll use your inquiry to understand what you have in mind and who should follow up." %></p>
             </div>
         </section>
 
         <section class="wrap">
-            <h2>Ways to get involved</h2>
+            <h2><%= pick("heading").heading || "Ways to get involved" %></h2>
             <div class="pillars">
+                <% [0,1,2].forEach(function (i) { let card = pick("pillar", i); %>
                 <article class="card">
-                    <h3>Give or fund the work</h3>
-                    <p>Support education, clean water and shelter, or locally led job creation. Funders can also contact us to discuss priorities, proposals, and reporting.</p>
-                    <p class="actions"><a class="btn" href="/contact?type=donor">Talk with us about giving</a></p>
-                    <p><a href="/contact?type=funder">I represent a foundation or funder</a></p>
+                    <h3><%= card.heading || "" %></h3>
+                    <p><%= card.text || "" %></p>
+                    <% if (card.button_label) { %>
+                    <p class="actions"><a class="btn" href="<%= card.button_link || "/contact" %>"><%= card.button_label %></a></p>
+                    <% } %>
+                    <% if (card.caption && card.record_type) { %>
+                    <p><a href="<%= card.record_type %>"><%= card.caption %></a></p>
+                    <% } %>
                 </article>
-
-                <article class="card">
-                    <h3>Partner as a university</h3>
-                    <p>Bring a student team’s skills to a practical challenge. Tell us about your program, the problem you hope to work on, and the kind of support your team needs.</p>
-                    <p class="actions"><a class="btn" href="/contact?type=university">Discuss a university project</a></p>
-                </article>
-
-                <article class="card">
-                    <h3>Partner as a business</h3>
-                    <p>Share business expertise, mentoring, or in-kind support, or explore ways to work with SR&amp;C’s local businesses.</p>
-                    <p class="actions"><a class="btn" href="/contact?type=business">Explore a business partnership</a></p>
-                </article>
+                <% }); %>
             </div>
         </section>
 
         <section class="band">
             <div class="wrap">
-                <h2>Have a different way to help?</h2>
-                <p>Volunteers and mentors can share their experience, time, or professional skills. Tell us what you would like to contribute and we’ll route your message to the right person.</p>
+                <h2><%= pick("heading", 1).heading || "Have a different way to help?" %></h2>
+                <p><%= pick("body", 1).text || "Volunteers and mentors can share their experience, time, or professional skills. Tell us what you would like to contribute and we’ll route your message to the right person." %></p>
                 <p class="actions">
-                    <a class="btn" href="/contact?type=volunteer">Offer to volunteer or mentor</a>
-                    <a class="btn btn-ghost" href="/work">Learn about our work</a>
+                    <a class="btn" href="<%= pick("cta").button_link || "/contact?type=volunteer" %>"><%= pick("cta").button_label || "Offer to volunteer or mentor" %></a>
+                    <a class="btn btn-ghost" href="<%= pick("cta", 1).button_link || "/work" %>"><%= pick("cta", 1).button_label || "Learn about our work" %></a>
                 </p>
             </div>
         </section>

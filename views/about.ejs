@@ -1,3 +1,10 @@
+<%
+function pick(type, i) {
+    i = i || 0;
+    let list = typeof blocks !== "undefined" && blocks ? blocks.filter(function (row) { return row.block_type === type; }) : [];
+    return list[i] || {};
+}
+%>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -23,61 +30,57 @@
     </header>
 
     <main>
+        <% if (typeof previewNote !== "undefined" && previewNote) { %><p class="note"><%= previewNote %></p><% } %>
         <section class="hero">
             <div class="wrap">
-                <p class="kicker">Rising Together, Caring Forever</p>
-                <h1>About Solomon Rise and Care</h1>
-                <p class="lead">A charitable association in Honiara, founded with Solomon Islanders after Corey and Janis Lindley served an 18-month mission there.</p>
+                <p class="kicker"><%= pick("kicker").heading || "Rising Together, Caring Forever" %></p>
+                <h1><%= pick("hero").heading || "About Solomon Rise and Care" %></h1>
+                <p class="lead"><%= pick("hero").text || "A charitable association in Honiara, founded with Solomon Islanders after Corey and Janis Lindley served an 18-month mission there." %></p>
             </div>
         </section>
 
         <section class="wrap">
-            <h2>Our story</h2>
-            <p>Solomon Rise and Care Association is a non-profit charitable association in the Solomon Islands, registered as CT 134 of 2026 under the Charitable Trust Act. A local team in Honiara runs the programs. Primary beneficiaries are members of The Church of Jesus Christ of Latter-day Saints. Help also reaches others in the community when Church leaders direct it.</p>
-            <p>The vision is to uplift families by bridging the gap between need and opportunity, with dignity, faith, and self-reliance. The work is guided by gospel principles, humility, and a commitment to sustainable change, one family at a time.</p>
+            <h2><%= pick("heading").heading || "Our story" %></h2>
+            <p><%= pick("body").text || "Solomon Rise and Care Association is a non-profit charitable association in the Solomon Islands, registered as CT 134 of 2026 under the Charitable Trust Act. A local team in Honiara runs the programs. Primary beneficiaries are members of The Church of Jesus Christ of Latter-day Saints. Help also reaches others in the community when Church leaders direct it." %></p>
+            <p><%= pick("body", 1).text || "The vision is to uplift families by bridging the gap between need and opportunity, with dignity, faith, and self-reliance. The work is guided by gospel principles, humility, and a commitment to sustainable change, one family at a time." %></p>
         </section>
 
         <section class="band">
             <div class="wrap">
-                <h2>Founders</h2>
+                <h2><%= pick("heading", 1).heading || "Founders" %></h2>
                 <div class="portrait">
+                    <% let founders = pick("pillar"); %>
                     <figure class="photo">
-                        <img src="/images/founders-community.jpg" width="1200" height="900" alt="Corey and Janis Lindley standing with families on a beach in the Solomon Islands.">
+                        <img src="<%= founders.photo_file || "/images/founders-community.jpg" %>" width="1200" height="900" alt="<%= founders.caption || "Corey and Janis Lindley standing with families on a beach in the Solomon Islands." %>">
                     </figure>
                     <div>
-                        <p>Corey and Janis Lindley founded the association with local Solomon Islanders after living in the country on an 18-month mission for The Church of Jesus Christ of Latter-day Saints. They continue to fund the work. They love the people of the Solomon Islands and feel a stewardship to use a portion of what they have been given to help communities there.</p>
-                        <p>Corey spent his career in the wellness industry, including as CFO of Nu Skin Enterprises and as CFO and later CEO of doTERRA International. Janis founded and supports several charities, including Bridle Up Hope in Mapleton, an equine-therapy program for girls and women. They have eight children and 31 grandchildren.</p>
+                        <p><%= founders.text || "Corey and Janis Lindley founded the association with local Solomon Islanders after living in the country on an 18-month mission for The Church of Jesus Christ of Latter-day Saints. They continue to fund the work." %></p>
                     </div>
                 </div>
-                <h2>The Honiara team</h2>
+                <h2><%= pick("heading", 2).heading || "The Honiara team" %></h2>
                 <div class="portrait">
+                    <% let team = pick("pillar", 1); %>
                     <figure class="photo">
-                        <img src="/images/field-officers.jpg" width="900" height="1200" alt="Two Solomon Rise and Care field officers in blue shirts standing on a porch in Honiara.">
+                        <img src="<%= team.photo_file || "/images/field-officers.jpg" %>" width="900" height="1200" alt="<%= team.caption || "Two Solomon Rise and Care field officers in blue shirts standing on a porch in Honiara." %>">
                     </figure>
-                    <p>Field officers and other staff, all active members of the Church, carry out the projects. Needs are assessed through local Church leaders, Relief Society sisters, and ministering assignments. Decisions are made by a committee in consultation with donors and partners.</p>
+                    <p><%= team.text || "Field officers and other staff, all active members of the Church, carry out the projects. Needs are assessed through local Church leaders, Relief Society sisters, and ministering assignments. Decisions are made by a committee in consultation with donors and partners." %></p>
                 </div>
             </div>
         </section>
 
         <section class="wrap">
-            <h2>What we do</h2>
+            <h2><%= pick("heading", 3).heading || "What we do" %></h2>
             <div class="pillars">
+                <% [2,3,4].forEach(function (i) { let card = pick("pillar", i); %>
                 <article class="card">
-                    <h3>Education</h3>
-                    <p>Tuition from nursery to Form 7, school essentials for families with no income, mentoring, and, where possible, higher education and vocational training.</p>
+                    <h3><%= card.heading || "" %></h3>
+                    <p><%= card.text || "" %></p>
                 </article>
-                <article class="card">
-                    <h3>Homes and water</h3>
-                    <p>Repairs for widows, the elderly, and single parents. Water tanks, sinks, and sanitation so families have safe drinking water.</p>
-                </article>
-                <article class="card">
-                    <h3>Humanitarian help</h3>
-                    <p>Aid during emergencies and disasters, and support for widows, the elderly, and families with disabilities, in partnership with local Church leaders.</p>
-                </article>
+                <% }); %>
             </div>
             <p class="actions">
-                <a class="btn" href="/work">Our work</a>
-                <a class="btn btn-ghost" href="/contact">Contact</a>
+                <a class="btn" href="<%= pick("cta").button_link || "/work" %>"><%= pick("cta").button_label || "Our work" %></a>
+                <a class="btn btn-ghost" href="<%= pick("cta", 1).button_link || "/contact" %>"><%= pick("cta", 1).button_label || "Contact" %></a>
             </p>
         </section>
     </main>

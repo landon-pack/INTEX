@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Authenticator code</title>
+    <link rel="stylesheet" href="/css/staff.css?v=3">
+</head>
+<body>
+    <header class="sf-global">
+        <a class="sf-mark" href="/admin">Solomon Rise &amp; Care</a>
+        <p class="sf-who">Solomon Rise &amp; Care</p>
+    </header>
+    <main class="sf-login">
+        <p class="sf-object">Staff</p>
+        <h1>Authenticator app</h1>
+        <% if (setupSecret) { %>
+        <p>First time only: add this account in Google Authenticator, Authy, or another TOTP app. Type the key below, or open the link on your phone.</p>
+        <p><strong><%= setupSecret %></strong></p>
+        <% if (otpauth) { %>
+        <p><a href="<%= otpauth %>">Add to authenticator app</a></p>
+        <% } %>
+        <% } else { %>
+        <p>Open your authenticator app and enter the six-digit code.</p>
+        <% } %>
+        <% if (typeof testCode !== "undefined" && testCode) { %>
+        <p>Test login code (this computer only): <strong><%= testCode %></strong></p>
+        <% } %>
+        <% if (typeof error !== "undefined" && error) { %>
+        <p class="form-error">That code did not match. Wait for a new code and try again.</p>
+        <% } %>
+        <form class="sf-form" action="/admin/mfa" method="post">
+            <p>
+                <label for="code">Six-digit code</label>
+                <input type="text" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+            </p>
+            <p><button class="sf-btn sf-btn-brand" type="submit">Sign in</button></p>
+        </form>
+        <p><a href="/admin">Back to email and password</a></p>
+    </main>
+</body>
+</html>

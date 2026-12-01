@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inquiries</title>
+    <link rel="stylesheet" href="/css/staff.css?v=3">
+</head>
+<body>
+    <header class="sf-global">
+        <a class="sf-mark" href="/admin/prospects">Solomon Rise &amp; Care</a>
+        <form class="sf-search" action="/admin/prospects" method="get">
+            <% if (query.owner === "me") { %><input type="hidden" name="owner" value="me"><% } %>
+            <label class="honeypot" for="q">Search inquiries</label>
+            <input type="search" id="q" name="q" placeholder="Search inquiries" value="<%= query.q || "" %>">
+        </form>
+        <p class="sf-who"><%= staff.name %></p>
+    </header>
+    <nav class="sf-appnav" aria-label="Staff">
+        <a href="/admin/prospects" aria-current="page">Inquiries</a>
+        <% if (staff.role === "admin" || staff.role === "editor") { %>
+        <a href="/admin/pages">Pages</a>
+        <% } %>
+        <% if (staff.role === "admin") { %>
+        <a href="/admin/staff">Users</a>
+        <% } %>
+        <a href="/admin/logout">Log out</a>
+    </nav>
+    <main class="sf-workspace">
+        <section class="sf-list-head">
+            <div class="sf-list-top">
+                <div>
+                    <p class="sf-object">Inquiries</p>
+                    <h1><%= query.owner === "me" ? "My inquiries" : "All inquiries" %></h1>
+                    <div class="sf-toolbar">
+                        <a class="sf-btn<%= query.owner === 'me' ? ' sf-btn-brand' : '' %>" href="/admin/prospects?owner=me">Mine</a>
+                        <a class="sf-btn<%= query.owner === 'me' ? '' : ' sf-btn-brand' %>" href="/admin/prospects">All</a>
+                        <% if (canEdit) { %>
+                        <a class="sf-btn sf-btn-brand" href="/admin/prospects/new">New</a>
+                        <% } %>
+                        <% if (canExport) { %>
+                        <a class="sf-btn" href="/admin/prospects.csv?<%= new URLSearchParams(query).toString() %>">Export CSV</a>
+                        <% } %>
+                    </div>
+                    <p class="sf-meta"><%= total %> records</p>
+                </div>
+                <form class="filter-bar" action="/admin/prospects" method="get">
+                    <% if (query.owner === "me") { %><input type="hidden" name="owner" value="me"><% } %>
+                    <% if (query.q) { %><input type="hidden" name="q" value="<%= query.q %>"><% } %>
+                    <p>
+                        <label for="status">Status</label>
+                        <select id="status" name="status">
+                            <option value="">Any</option>
+                            <% statuses.forEach(function (status) { %>
+                            <option value="<%= status %>" <%= query.status === status ? "selected" : "" %>><%= status %></option>
+                            <% }); %>
+                        </select>
+                    </p>
+                    <p>
+                        <label for="kind">Type</label>
+                        <select id="kind" name="kind">
+                            <option value="">Any</option>
+                            <% kinds.forEach(function (kind) { %>
+                            <option value="<%= kind %>" <%= query.kind === kind ? "selected" : "" %>><%= kind %></option>
+                            <% }); %>
+                        </select>
+                    </p>
+                    <p>
+                        <label for="pillar">Pillar</label>
+                        <select id="pillar" name="pillar">
+                            <option value="">Any</option>
+                            <% pillars.forEach(function (pillar) { %>
+                            <option value="<%= pillar %>" <%= query.pillar === pillar ? "selected" : "" %>><%= pillar %></option>
+                            <% }); %>
+                        </select>
+                    </p>
+                    <p>
+                        <label for="owner_id">Owner</label>
+                        <select id="owner_id" name="owner_id">
+                            <option value="">Any</option>
+                            <% owners.forEach(function (owner) { %>
+                            <option value="<%= owner.staff_id %>" <%= String(query.owner_id) === String(owner.staff_id) ? "selected" : "" %>><%= owner.name %></option>
+                            <% }); %>
+                        </select>
+                    </p>
+                    <p>
+                        <label for="extra_field">Also match</label>
+                        <select id="extra_field" name="extra_field">
+                            <option value="">None</option>
+                            <option value="email" <%= query.extra_field === "email" ? "selected" : "" %>>Email contains</option>
+                            <option value="country" <%= query.extra_field === "country" ? "selected" : "" %>>Country contains</option>
+                        </select>
+                    </p>
+                    <p>
+                        <label for="extra_value">Value</label>
+                        <input id="extra_value" type="text" name="extra_value" value="<%= query.extra_value || "" %>">
+                    </p>
+                    <p class="sf-toolbar">
+                        <button class="sf-btn sf-btn-brand" type="submit">Apply</button>
+                        <a class="sf-btn" href="/admin/prospects">Clear</a>
+                    </p>
+                </form>
+            </div>
+        </section>
+
+        <div class="sf-table-wrap">
+            <table class="sf-grid">
+                <thead>
+                    <tr>
+                        <th class="sf-num"></th>
+                        <th>Inquiry Name</th>
+                        <th>Organization</th>
+                        <th>Amount</th>
+                        <th>Follow-up</th>
+                        <th>Stage</th>
+                        <th>Owner</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (!prospects.length) { %>
+                    <tr><td colspan="7">No inquiries match these filters.</td></tr>
+                    <% } %>
+                    <% prospects.forEach(function (row, index) { %>
+                    <tr>
+                        <td class="sf-num"><%= (page - 1) * 20 + index + 1 %></td>
+                        <td>
+                            <a href="/admin/prospects/<%= row.prospect_id %>"><%= row.prospect_name %></a>
+                            <% if (row.needs_reply) { %><div class="sf-flag">Needs reply</div><% } %>
+                        </td>
+                        <td><%= row.organization || row.prospect_kind || "—" %></td>
+                        <td><%= row.estimated_amount ? (row.currency || "") + " " + row.estimated_amount : (row.giving_range || "—") %></td>
+                        <td><%= row.next_follow_up ? String(row.next_follow_up).slice(0, 10) : "—" %></td>
+                        <td><%= row.current_status || "New" %></td>
+                        <td><%= row.owner_name || "Unassigned" %></td>
+                    </tr>
+                    <% }); %>
+                </tbody>
+            </table>
+        </div>
+        <p class="sf-meta">Page <%= page %> of <%= pages %></p>
+        <p class="sf-toolbar">
+            <% if (page > 1) { %>
+            <a class="sf-btn" href="/admin/prospects?<%= new URLSearchParams(Object.assign({}, query, { page: page - 1 })).toString() %>">Previous</a>
+            <% } %>
+            <% if (page < pages) { %>
+            <a class="sf-btn" href="/admin/prospects?<%= new URLSearchParams(Object.assign({}, query, { page: page + 1 })).toString() %>">Next</a>
+            <% } %>
+        </p>
+    </main>
+</body>
+</html>

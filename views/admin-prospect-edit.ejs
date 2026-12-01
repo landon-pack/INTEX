@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= isNew ? "New inquiry" : "Edit inquiry" %></title>
+    <link rel="stylesheet" href="/css/staff.css?v=3">
+</head>
+<body>
+    <header class="sf-global">
+        <a class="sf-mark" href="/admin/prospects">Solomon Rise &amp; Care</a>
+        <p class="sf-who"><%= staff.name %></p>
+    </header>
+    <nav class="sf-appnav" aria-label="Staff">
+        <a href="/admin/prospects" aria-current="page">Inquiries</a>
+        <% if (staff.role === "admin" || staff.role === "editor") { %>
+        <a href="/admin/pages">Pages</a>
+        <% } %>
+        <% if (staff.role === "admin") { %>
+        <a href="/admin/staff">Users</a>
+        <% } %>
+        <a href="/admin/logout">Log out</a>
+    </nav>
+    <main class="sf-workspace">
+        <section class="sf-panel">
+        <p class="sf-object">Inquiry</p>
+        <h1><%= isNew ? "New inquiry" : "Edit inquiry" %></h1>
+        <form class="sf-form" action="<%= isNew ? "/admin/prospects/new" : "/admin/prospects/" + prospect.prospect_id + "/edit" %>" method="post">
+            <p>
+                <label for="prospect_name">Inquiry name</label><br>
+                <input type="text" id="prospect_name" name="prospect_name" value="<%= prospect.prospect_name || "" %>" required>
+            </p>
+            <p>
+                <label for="email">Email</label><br>
+                <input type="email" id="email" name="email" value="<%= prospect.email || "" %>" required>
+            </p>
+            <p>
+                <label for="prospect_kind">Kind</label><br>
+                <select id="prospect_kind" name="prospect_kind">
+                    <% kinds.forEach(function (kind) { %>
+                    <option value="<%= kind %>" <%= prospect.prospect_kind === kind ? "selected" : "" %>><%= kind %></option>
+                    <% }); %>
+                </select>
+            </p>
+            <p>
+                <label for="contact_name">Additional contact name</label><br>
+                <input type="text" id="contact_name" name="contact_name" value="<%= prospect.contact_name || "" %>">
+            </p>
+            <p>
+                <label for="relationship">Relationship</label><br>
+                <input type="text" id="relationship" name="relationship" value="<%= prospect.relationship || "" %>">
+            </p>
+            <p>
+                <label for="organization">Organization</label><br>
+                <input type="text" id="organization" name="organization" value="<%= prospect.organization || "" %>">
+            </p>
+            <p>
+                <label for="org_role">Org role</label><br>
+                <input type="text" id="org_role" name="org_role" value="<%= prospect.org_role || "" %>">
+            </p>
+            <p>
+                <label for="phone">Phone</label><br>
+                <input type="text" id="phone" name="phone" value="<%= prospect.phone || "" %>">
+            </p>
+            <p>
+                <label for="country">Country</label><br>
+                <input type="text" id="country" name="country" value="<%= prospect.country || "" %>">
+            </p>
+            <p>
+                <label for="university_program">University program</label><br>
+                <input type="text" id="university_program" name="university_program" value="<%= prospect.university_program || "" %>">
+            </p>
+            <p>
+                <label for="source">Source</label><br>
+                <input type="text" id="source" name="source" value="<%= prospect.source || "" %>">
+            </p>
+            <p>
+                <label for="source_page">Source page</label><br>
+                <input type="text" id="source_page" name="source_page" value="<%= prospect.source_page || "" %>">
+            </p>
+            <p>
+                <label for="giving_range">Giving range</label><br>
+                <input type="text" id="giving_range" name="giving_range" value="<%= prospect.giving_range || "" %>">
+            </p>
+            <p>
+                <label for="estimated_amount">Estimated amount</label><br>
+                <input type="number" step="0.01" id="estimated_amount" name="estimated_amount" value="<%= prospect.estimated_amount || "" %>">
+            </p>
+            <p>
+                <label for="currency">Currency</label><br>
+                <input type="text" id="currency" name="currency" value="<%= prospect.currency || "" %>">
+            </p>
+            <p>
+                <label for="next_follow_up">Next follow-up</label><br>
+                <input type="date" id="next_follow_up" name="next_follow_up" value="<%= prospect.next_follow_up ? String(prospect.next_follow_up).slice(0, 10) : "" %>">
+            </p>
+            <p>
+                <label for="owner_staff_id">Owner</label><br>
+                <select id="owner_staff_id" name="owner_staff_id">
+                    <option value="">Unassigned</option>
+                    <% owners.forEach(function (owner) { %>
+                    <option value="<%= owner.staff_id %>" <%= String(prospect.owner_staff_id) === String(owner.staff_id) ? "selected" : "" %>><%= owner.name %></option>
+                    <% }); %>
+                </select>
+            </p>
+            <p>
+                <label for="interest_project_id">Interest project</label><br>
+                <select id="interest_project_id" name="interest_project_id">
+                    <option value="">None</option>
+                    <% projects.forEach(function (project) { %>
+                    <option value="<%= project.project_id %>" <%= String(prospect.interest_project_id) === String(project.project_id) ? "selected" : "" %>><%= project.project %></option>
+                    <% }); %>
+                </select>
+            </p>
+            <% if (isNew) { %>
+            <p>
+                <label for="status_name">Status</label><br>
+                <select id="status_name" name="status_name">
+                    <% statuses.forEach(function (status) { %>
+                    <option value="<%= status %>" <%= (prospect.status_name || "New") === status ? "selected" : "" %>><%= status %></option>
+                    <% }); %>
+                </select>
+            </p>
+            <% } %>
+            <fieldset>
+                <legend>Pillars</legend>
+                <% pillars.forEach(function (pillar) { %>
+                <p><label><input class="check" type="checkbox" name="pillars" value="<%= pillar %>" <%= pillarsSelected.indexOf(pillar) !== -1 ? "checked" : "" %>> <%= pillar %></label></p>
+                <% }); %>
+            </fieldset>
+            <fieldset>
+                <legend>Support types</legend>
+                <% supports.forEach(function (support) { %>
+                <p><label><input class="check" type="checkbox" name="supports" value="<%= support %>" <%= supportsSelected.indexOf(support) !== -1 ? "checked" : "" %>> <%= support %></label></p>
+                <% }); %>
+            </fieldset>
+            <p>
+                <label for="message">Message</label><br>
+                <textarea id="message" name="message" rows="5"><%= prospect.message || "" %></textarea>
+            </p>
+            <p><label><input class="check" type="checkbox" name="consent_to_contact" value="yes" <%= prospect.consent_to_contact ? "checked" : "" %>> Consent to contact</label></p>
+            <p><label><input class="check" type="checkbox" name="newsletter" value="yes" <%= prospect.newsletter ? "checked" : "" %>> Newsletter</label></p>
+            <p><button class="sf-btn sf-btn-brand" type="submit">Save</button></p>
+        </form>
+        </section>
+    </main>
+</body>
+</html>
