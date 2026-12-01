@@ -283,6 +283,37 @@ button.btn {
     font-size: 0.875rem;
 }
 
+img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+}
+
+.photo {
+    margin: 0;
+}
+
+.caption {
+    margin: 0.4rem 0 0;
+    font-size: 0.875rem;
+}
+
+.card .photo {
+    margin: 0 0 0.75rem;
+}
+
+.portrait {
+    display: grid;
+    gap: 1.25rem;
+    align-items: start;
+}
+
+@media (min-width: 700px) {
+    .portrait {
+        grid-template-columns: 16rem 1fr;
+    }
+}
+
 @media (min-width: 640px) {
     .stats {
         grid-template-columns: 1fr 1fr;
