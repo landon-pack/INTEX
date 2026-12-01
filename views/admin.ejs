@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Staff</title>
+    <title><%= universityReview ? title : "Staff" %></title>
     <link rel="stylesheet" href="/css/brand.css">
 </head>
 <body>
@@ -20,5 +20,79 @@
                 <a href="/contact">Contact</a>
             </nav>
     </header>
+    <% if (universityReview) { %>
+  <main class="wrap project-page">
+    <h1><%= title %></h1>
+    <section>
+      <h2>Post a project</h2>
+      <form class="project-form" method="post" action="<%= mount %>/staff/projects">
+        <input type="hidden" name="csrf" value="<%= csrf %>">
+        <label>Title <input name="title" maxlength="120" required></label>
+        <label>Problem <textarea name="problem" rows="4" maxlength="4000" required></textarea></label>
+        <button>Open for applications</button>
+      </form>
+    </section>
+    <section>
+      <h2>Manage project listings</h2>
+      <% for (const project of projects) { %>
+        <form class="project-form" method="post" action="<%= mount %>/staff/projects/status">
+          <input type="hidden" name="csrf" value="<%= csrf %>">
+          <input type="hidden" name="id" value="<%= project.id %>">
+          <input type="hidden" name="state" value="<%= project.is_open ? 'closed' : 'open' %>">
+          <button><%= project.is_open ? 'Close' : 'Reopen' %> <%= project.title %></button>
+        </form>
+      <% } %>
+    </section>
+    <h2>Applications</h2>
+    <% if (!applications.length) { %><p>No applications received.</p><% } %>
+    <% for (const application of applications) { %>
+      <section>
+        <h3><%= application.team_name %> · <%= application.title %></h3>
+        <p><%= application.university %> · <%= application.email %> · <%= application.status %></p>
+        <p class="project-copy"><%= application.proposal %></p>
+        <% if (application.status === 'pending') { %>
+          <form class="project-form" method="post" action="<%= mount %>/staff/review">
+            <input type="hidden" name="csrf" value="<%= csrf %>">
+            <input type="hidden" name="id" value="<%= application.id %>">
+            <p>Score each criterion from 1 (weak) to 5 (strong).</p>
+            <% for (const [key, label] of [['impact', 'Community impact'], ['feasibility', 'Feasibility'], ['local_fit', 'Fit with local conditions']]) { %>
+              <label><%= label %> <input name="<%= key %>" type="number" min="1" max="5" value="<%= application[key] ?? '' %>" required></label>
+            <% } %>
+            <label>Decision <select name="decision"><option value="pending">Keep pending</option><option value="approved">Approve</option><option value="declined">Decline</option></select></label>
+            <button>Save review</button>
+          </form>
+        <% } else { %>
+          <p>Impact <%= application.impact %>/5 · Feasibility <%= application.feasibility %>/5 · Local fit <%= application.local_fit %>/5</p>
+        <% } %>
+        <% if (application.status === 'approved') { %>
+          <h4>Milestones</h4>
+          <% for (const milestone of milestones.filter((item) => item.application_id === application.id)) { %>
+            <p><strong><%= milestone.position %>. <%= milestone.title %></strong> · SBD <%= milestone.award_sbd %></p>
+            <p class="project-copy"><%= milestone.report || 'Awaiting progress report.' %></p>
+            <% if (milestone.released_at) { %>
+              <p>Funding release recorded <%= milestone.released_at.toISOString().slice(0, 10) %></p>
+            <% } else if (milestone.report) { %>
+              <form method="post" action="<%= mount %>/staff/release">
+                <input type="hidden" name="csrf" value="<%= csrf %>">
+                <input type="hidden" name="id" value="<%= application.id %>">
+                <input type="hidden" name="position" value="<%= milestone.position %>">
+                <input type="hidden" name="revision" value="<%= milestone.report_revision %>">
+                <button>Record funding release</button>
+              </form>
+            <% } %>
+          <% } %>
+          <form class="project-form" method="post" action="<%= mount %>/staff/milestones">
+            <input type="hidden" name="csrf" value="<%= csrf %>">
+            <input type="hidden" name="id" value="<%= application.id %>">
+            <label>Milestone number <input name="position" type="number" min="1" max="9999" required></label>
+            <label>Title <input name="title" maxlength="160" required></label>
+            <label>Award in whole Solomon Islands dollars (SBD) <input name="award" type="number" min="1" max="99999999" required></label>
+            <button>Add milestone</button>
+          </form>
+        <% } %>
+      </section>
+    <% } %>
+  </main>
+    <% } %>
 </body>
 </html>

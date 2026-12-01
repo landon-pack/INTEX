@@ -3,14 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Solomon Rise & Care</title>
+    <title><% if (universityView) { %><%= title %> | <% } %>Solomon Rise &amp; Care</title>
     <link rel="stylesheet" href="/css/brand.css">
 </head>
 <body>
+    <% if (universityView === "board") { %><a class="skip-link" href="#main-content">Skip to content</a><% } %>
     <header class="site-header">
         <a class="brand" href="/">Solomon Rise & Care</a>
         <nav aria-label="Primary">
-                <a href="/" aria-current="page">Home</a>
+                <a href="/"<% if (!universityView) { %> aria-current="page"<% } %>>Home</a>
                 <a href="/about">About</a>
                 <a href="/work">Our Work</a>
                 <a href="/impact">Impact Map</a>
@@ -19,10 +20,75 @@
                 <a href="/donate">Donate</a>
                 <a href="/get-involved">Get Involved</a>
                 <a href="/contact">Contact</a>
-                <a href="/university-projects">University Projects</a>
+                <a href="/university-projects"<% if (universityView === "board") { %> aria-current="page"<% } %>>University Projects</a>
             </nav>
     </header>
 
+    <% if (universityView === "board") { %>
+  <main class="wrap project-page" id="main-content">
+    <h1><%= title %></h1>
+    <p>University teams can propose ways to address problems identified by Solomon Rise &amp; Care Association. Staff score proposals for community impact, feasibility, and fit with local conditions.</p>
+    <h2>Open projects</h2>
+    <% if (!projects.length) { %><p>No projects are open for applications right now.</p><% } %>
+    <% for (const project of projects) { %>
+      <section>
+        <h3><%= project.title %></h3>
+        <p><%= project.problem %></p>
+        <details>
+          <summary>Apply for <%= project.title %></summary>
+          <form class="project-form" method="post" action="<%= mount %>/apply">
+            <input type="hidden" name="project" value="<%= project.id %>">
+            <label>Team name <input name="team" maxlength="120" required></label>
+            <label>University <input name="university" maxlength="160" required></label>
+            <label>Team contact email <input name="email" type="email" maxlength="254" required></label>
+            <label>Proposal <textarea name="proposal" rows="6" maxlength="5000" required></textarea></label>
+            <label><input name="consent" value="yes" type="checkbox" required> I agree that SRCA may contact me about this application.</label>
+            <button>Submit application</button>
+          </form>
+        </details>
+      </section>
+    <% } %>
+    <section>
+      <h2>Check your application</h2>
+      <form class="project-form" method="post" action="<%= mount %>/team">
+        <label>Application code <input name="token" maxlength="48" required></label>
+        <button>View application</button>
+      </form>
+    </section>
+  </main>
+    <% } else if (universityView === "receipt") { %>
+  <main class="wrap project-page">
+    <h1><%= title %></h1>
+    <p>Save this code securely. Use it to check your application and submit progress reports if approved.</p>
+    <p><code class="project-code"><%= token %></code></p>
+    <a href="<%= mount %>">Return to university projects</a>
+  </main>
+    <% } else if (universityView === "team") { %>
+  <main class="wrap project-page">
+    <h1><%= application.title %></h1>
+    <p>Application status: <strong><%= application.status %></strong></p>
+    <% if (application.status === 'approved') { %>
+      <h2>Milestones</h2>
+      <% if (!milestones.length) { %><p>Staff have yet to schedule your milestones.</p><% } %>
+      <% for (const milestone of milestones) { %>
+        <section>
+          <h3><%= milestone.title %></h3>
+          <p>SBD <%= milestone.award_sbd %> · <%= milestone.released_at ? 'Funding release recorded' : milestone.report ? 'Report submitted' : 'Report due' %></p>
+          <% if (!milestone.released_at) { %>
+            <form class="project-form" method="post" action="<%= mount %>/team/report">
+              <input type="hidden" name="csrf" value="<%= csrf %>">
+              <input type="hidden" name="position" value="<%= milestone.position %>">
+              <label>Progress report <textarea name="report" rows="5" maxlength="5000" required><%= milestone.report || '' %></textarea></label>
+              <button>Save report</button>
+            </form>
+          <% } else { %>
+            <p class="project-copy"><%= milestone.report %></p>
+          <% } %>
+        </section>
+      <% } %>
+    <% } %>
+  </main>
+    <% } else { %>
     <section class="hero">
         <div class="wrap">
             <p class="kicker">Solomon Islands</p>
@@ -95,5 +161,6 @@
         </p>
         <p><a class="staff-link" href="/admin">Staff</a></p>
     </section>
+    <% } %>
 </body>
 </html>
