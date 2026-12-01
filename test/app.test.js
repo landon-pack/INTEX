@@ -58,6 +58,16 @@ test('contact thank-you query still renders the form', async (t) => {
 });
 
 test('contact form POST creates an inquiry and redirects', async (t) => {
+  let sqliteOk = true;
+  try {
+    require('sqlite3');
+  } catch {
+    sqliteOk = false;
+  }
+  if (!sqliteOk) {
+    t.skip('sqlite3 native module is not available');
+    return;
+  }
   await app.ensureTables();
   const { server, base } = await start();
   t.after(async () => {
