@@ -159,6 +159,12 @@ h2 {
     gap: 0.75rem;
 }
 
+.pillars > *,
+.card,
+.photo {
+    min-width: 0;
+}
+
 .stat,
 .card {
     background: var(--srca-paper);
@@ -291,6 +297,11 @@ img {
 
 .photo {
     margin: 0;
+}
+
+.photo img {
+    width: 100%;
+    height: auto;
 }
 
 .caption {
