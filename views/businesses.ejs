@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Our Businesses</title>
-    <link rel="stylesheet" href="/css/brand.css?v=business-controls-6">
+    <link rel="stylesheet" href="/css/brand.css?v=public-layout">
 </head>
 <body>
     <header class="site-header">
@@ -22,7 +22,7 @@
             </nav>
     </header>
 
-    <main>
+    <main class="business-page">
     <section class="hero">
         <div class="wrap">
             <p class="kicker">A job first, then a business</p>
@@ -31,10 +31,10 @@
         </div>
     </section>
 
-    <div class="wrap portrait">
+    <div class="wrap portrait business-intro">
         <figure class="photo">
             <img src="/images/business-class.jpg" width="1200" height="900" alt="Women in a small-business class around a table in Honiara.">
-            <p class="caption">A class the association already runs, so people learn to hold a job before running a business of their own.</p>
+            <figcaption class="caption">A class the association already runs, so people learn to hold a job before running a business of their own.</figcaption>
         </figure>
         <p>The association already employs local Church members on education, water, and housing projects. The earlier approach, 600+ microloans, mostly did not last. Borrowers had often never held a job, and business money went to family needs. The new model is a job first, then a business of their own.</p>
     </div>
@@ -65,15 +65,17 @@
                     <p>This idea is under discussion with World Vision. Women would make and sell reusable sanitary pads, paired with menstrual health education for girls in Makira Province. It is not a current SR&C business, and it is not a confirmed partnership. No budget or job count has been published.</p>
                 </article>
             </div>
-            <div class="spot-dots">
-                <button class="spot-dot is-on" type="button" aria-label="Café and shave ice shop">1</button>
-                <button class="spot-dot" type="button" aria-label="Farming and gardens">2</button>
-                <button class="spot-dot" type="button" aria-label="HER Project">3</button>
+            <div class="business-controls">
+                <div class="spot-dots">
+                    <button class="spot-dot is-on" type="button" aria-label="Café and shave ice shop">1</button>
+                    <button class="spot-dot" type="button" aria-label="Farming and gardens">2</button>
+                    <button class="spot-dot" type="button" aria-label="HER Project">3</button>
+                </div>
+                <p class="actions">
+                    <button class="btn" id="see-all" type="button" aria-controls="all-businesses" aria-expanded="false">See all</button>
+                    <a class="btn btn-ghost" href="/contact">Contact</a>
+                </p>
             </div>
-            <p class="actions">
-                <button class="btn" id="see-all" type="button" aria-controls="all-businesses" aria-expanded="false">See all</button>
-                <a class="btn btn-ghost" href="/contact">Contact</a>
-            </p>
         </div>
     </section>
 

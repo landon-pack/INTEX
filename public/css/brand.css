@@ -96,7 +96,7 @@ summary:focus-visible,
 }
 
 h1 {
-    font-size: 1.8rem;
+    font-size: clamp(1.8rem, 4vw, 2.75rem);
     line-height: 1.2;
     margin: 0 0 0.75rem;
 }
@@ -108,6 +108,18 @@ h1 {
 
 .hero a {
     color: #fff;
+}
+
+.hero > .wrap {
+    padding-block: clamp(1.75rem, 4vw, 2.75rem);
+}
+
+.hero .lead {
+    max-width: 65ch;
+}
+
+.hero .wrap > :last-child {
+    margin-bottom: 0;
 }
 
 .kicker {
@@ -128,15 +140,11 @@ h2 {
     font-size: 1.125rem;
 }
 
-.about-page .wrap {
+.about-page section:not(.hero) > .wrap,
+.about-page section.wrap {
     padding-block: 2rem;
 }
 
-.about-page .hero h1 {
-    font-size: clamp(2rem, 5vw, 3rem);
-}
-
-.about-page .lead,
 .about-page .wrap > p {
     max-width: 65ch;
 }
@@ -163,10 +171,6 @@ h2 {
     justify-content: center;
 }
 
-.about-page .about-pillars .card {
-    margin-top: 0;
-}
-
 .about-pillars .pillar-icon {
     display: block;
     width: 2rem;
@@ -180,10 +184,6 @@ h2 {
     margin-bottom: 0.65rem;
 }
 
-.about-pillars h3 {
-    margin: 0;
-}
-
 .founder-profiles {
     display: grid;
     gap: 1rem;
@@ -195,10 +195,6 @@ h2 {
     gap: 1rem;
 }
 
-.about-page .founder-profile + .founder-profile {
-    margin-top: 0;
-}
-
 .founder-profile img {
     display: block;
     width: 100%;
@@ -207,11 +203,6 @@ h2 {
     aspect-ratio: 1;
     object-fit: cover;
     object-position: center 30%;
-}
-
-.founder-profile h3 {
-    margin: 0;
-    font-size: 1.25rem;
 }
 
 .founder-profile p + p {
@@ -258,7 +249,8 @@ h2 {
 .stats,
 .pillars {
     display: grid;
-    gap: 0.75rem;
+    align-items: stretch;
+    gap: 1rem;
 }
 
 .pillars > *,
@@ -271,19 +263,18 @@ h2 {
 .card {
     background: var(--srca-paper);
     border: 1px solid var(--srca-line);
+    border-top: 4px solid var(--srca-sea);
     padding: 1rem;
 }
 
-.stat {
-    border-top: 4px solid var(--srca-sea);
+.card h3 {
+    margin: 0 0 0.4rem;
+    font-size: 1.25rem;
+    line-height: 1.25;
 }
 
-.card {
-    border-top: 4px solid var(--srca-sea);
-}
-
-main .card + .card {
-    margin-top: 0.75rem;
+#all-businesses .card + .card {
+    margin-top: 1rem;
 }
 
 .stat-number {
@@ -308,9 +299,8 @@ main .card + .card {
     gap: 1rem;
 }
 
-main .contact-cards > .card {
+.contact-cards > .card {
     min-width: 0;
-    margin-top: 0;
     padding: clamp(1rem, 3vw, 1.5rem);
 }
 
@@ -366,6 +356,44 @@ button.btn {
 
 .spotlight {
     margin-top: 0.5rem;
+}
+
+.business-page .business-intro {
+    align-items: center;
+    padding-block: 1.25rem 0.75rem;
+}
+
+.business-intro .photo {
+    max-width: 22rem;
+}
+
+.business-intro > p {
+    max-width: 65ch;
+    margin: 0;
+}
+
+.business-page .spotlight > .wrap {
+    padding-block: 0.5rem 1.25rem;
+}
+
+.business-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.25rem;
+    margin-top: 0.9rem;
+}
+
+.business-controls .spot-dots,
+.business-controls .actions {
+    margin: 0;
+}
+
+@media (max-width: 28rem) {
+    .business-controls {
+        justify-content: center;
+    }
 }
 
 .spot-slides {
@@ -513,10 +541,6 @@ img {
 @media (min-width: 900px) {
     .stats,
     .pillars {
-        grid-template-columns: 1fr 1fr 1fr;
-    }
-
-    h1 {
-        font-size: 2.25rem;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
