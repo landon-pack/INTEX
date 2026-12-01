@@ -367,9 +367,37 @@ button.btn {
     max-width: 22rem;
 }
 
-.business-intro > p {
-    max-width: 65ch;
+.business-intro-copy {
+    max-width: 58ch;
+}
+
+.business-intro-copy p {
     margin: 0;
+}
+
+.business-intro-copy p + p {
+    margin-top: 0.75rem;
+}
+
+@media (min-width: 700px) {
+    .business-page .business-intro {
+        grid-template-columns: minmax(16rem, 32%) minmax(0, 1fr);
+        gap: 0 clamp(1.5rem, 4vw, 3rem);
+    }
+
+    @supports (grid-template-rows: subgrid) {
+        .business-intro .photo {
+            display: grid;
+            grid-column: 1;
+            grid-row: 1 / span 2;
+            grid-template-rows: subgrid;
+        }
+
+        .business-intro-copy {
+            grid-column: 2;
+            grid-row: 1;
+        }
+    }
 }
 
 .business-page .spotlight > .wrap {
@@ -491,6 +519,11 @@ button.btn {
     outline-offset: 3px;
 }
 
+.home-footer {
+    padding: 0 1rem 1.25rem;
+    text-align: center;
+}
+
 .staff-link {
     color: var(--srca-ink);
     font-size: 0.875rem;
@@ -518,6 +551,12 @@ img {
 
 .card .photo {
     margin: 0 0 0.75rem;
+}
+
+.home-job-photo img {
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    object-position: center 28%;
 }
 
 .portrait {
