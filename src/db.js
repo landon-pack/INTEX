@@ -4,11 +4,23 @@ const knex = require('knex');
 
 let database;
 
+function sqliteDriverAvailable() {
+  try {
+    require('sqlite3');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function getDb() {
   if (database) return database;
   const required = ['DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASSWORD'];
   // No RDS env vars: use a local sqlite file so you can try the admin screens.
   if (required.some(key => !process.env[key])) {
+    if (!sqliteDriverAvailable()) {
+      throw new Error('Database configuration is incomplete');
+    }
     database = knex({
       client: 'sqlite3',
       connection: { filename: path.join(__dirname, '..', 'local.sqlite') },

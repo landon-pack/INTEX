@@ -23,6 +23,8 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci --ignore-scripts
+      # sqlite3 is local-demo only. CI skips its install scripts, so rebuild the driver for tests.
+      - run: npm rebuild sqlite3
       - run: npm test
       - run: npm run bundle
 
