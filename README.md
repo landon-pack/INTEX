@@ -32,9 +32,29 @@ const db = require('knex')({
 });
 ```
 
-Keep the connection string out of source control. The starter does not connect
-to a database yet, so it runs before Supabase is configured. No RDS database was
-provisioned.
+Keep the connection string out of source control. The app can start without a
+database connection. No RDS database was provisioned with the starter.
+
+### University project board
+
+The board is at `/university-projects`. Apply `models/university-projects.sql`
+once to the team's PostgreSQL database, then set `DATABASE_URL` before starting
+the app. With no connection configured, the board displays an empty list.
+
+The reviewer screen is at `/university-projects/staff`. The app must set
+`SESSION_SECRET` and its staff login must populate `req.session.user` with a
+trusted `id` and `role` (`admin` or `editor`). Staff can post or close projects,
+score applications, approve teams, and record milestone funding releases after
+reviewing reports. Staff handle payment outside the app. Teams receive an
+application code after submitting and use it to check status and submit reports.
+
+The board follows the same Express, EJS, and Knex flow as a basic database-backed
+page. `server.js` mounts the JavaScript routes in `routes/university-projects.js`.
+On a GET, the route reads rows with Knex and passes them to `res.render()` so
+EJS can generate HTML. On a POST, Express reads the form fields from `req.body`,
+the route validates them and saves to PostgreSQL, and the browser is redirected
+to a GET page. The application POST shows a receipt with the team's access code.
+The SQL file defines the tables and their relationships.
 
 ## Deployment
 

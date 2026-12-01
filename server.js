@@ -27,6 +27,9 @@ app.get('/health/live', (_req, res) => res.json({ status: 'live' }));
 
 
 app.get('/', (_req, res) => res.render('index', { title: 'INTEX' }));
+app.get('/about', (_req, res) => res.render('about', { title: 'About', currentPage: 'about' }));
+app.get('/accountability', (_req, res) => res.render('accountability', { title: 'Accountability', currentPage: 'accountability' }));
+app.use('/university-projects', require('./routes/university-projects'));
 if (require.main === module) {
   const server = app.listen(process.env.PORT || 3000, '0.0.0.0', () => console.log('INTEX listening'));
   process.on('SIGTERM', () => {

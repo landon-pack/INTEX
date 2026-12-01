@@ -1,0 +1,29 @@
+<%- include('../partials/public-head', { title }) %>
+<body>
+  <%- include('../partials/public-nav', { currentPage }) %>
+  <main>
+    <h1><%= application.title %></h1>
+    <p>Application status: <strong><%= application.status %></strong></p>
+    <% if (application.status === 'approved') { %>
+      <h2>Milestones</h2>
+      <% if (!milestones.length) { %><p>Staff have yet to schedule your milestones.</p><% } %>
+      <% for (const milestone of milestones) { %>
+        <section>
+          <h3><%= milestone.title %></h3>
+          <p>SBD <%= milestone.award_sbd %> · <%= milestone.released_at ? 'Funding release recorded' : milestone.report ? 'Report submitted' : 'Report due' %></p>
+          <% if (!milestone.released_at) { %>
+            <form class="project-form" method="post" action="<%= mount %>/team/report">
+              <input type="hidden" name="csrf" value="<%= csrf %>">
+              <input type="hidden" name="position" value="<%= milestone.position %>">
+              <label>Progress report <textarea name="report" rows="5" maxlength="5000" required><%= milestone.report || '' %></textarea></label>
+              <button>Save report</button>
+            </form>
+          <% } else { %>
+            <p class="project-copy"><%= milestone.report %></p>
+          <% } %>
+        </section>
+      <% } %>
+    <% } %>
+  </main>
+</body>
+</html>

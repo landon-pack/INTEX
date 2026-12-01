@@ -1,0 +1,37 @@
+<%- include('../partials/public-head', { title }) %>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <%- include('../partials/public-nav', { currentPage }) %>
+  <main id="main-content">
+    <h1><%= title %></h1>
+    <p>University teams can propose ways to address problems identified by Solomon Rise &amp; Care Association. Staff score proposals for community impact, feasibility, and fit with local conditions.</p>
+    <h2>Open projects</h2>
+    <% if (!projects.length) { %><p>No projects are open for applications right now.</p><% } %>
+    <% for (const project of projects) { %>
+      <section>
+        <h3><%= project.title %></h3>
+        <p><%= project.problem %></p>
+        <details>
+          <summary>Apply for <%= project.title %></summary>
+          <form class="project-form" method="post" action="<%= mount %>/apply">
+            <input type="hidden" name="project" value="<%= project.id %>">
+            <label>Team name <input name="team" maxlength="120" required></label>
+            <label>University <input name="university" maxlength="160" required></label>
+            <label>Team contact email <input name="email" type="email" maxlength="254" required></label>
+            <label>Proposal <textarea name="proposal" rows="6" maxlength="5000" required></textarea></label>
+            <label><input name="consent" value="yes" type="checkbox" required> I agree that SRCA may contact me about this application.</label>
+            <button>Submit application</button>
+          </form>
+        </details>
+      </section>
+    <% } %>
+    <section>
+      <h2>Check your application</h2>
+      <form class="project-form" method="post" action="<%= mount %>/team">
+        <label>Application code <input name="token" maxlength="48" required></label>
+        <button>View application</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

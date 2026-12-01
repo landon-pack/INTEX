@@ -1,0 +1,11 @@
+<%- include('../partials/public-head', { title }) %>
+<body>
+  <%- include('../partials/public-nav', { currentPage }) %>
+  <main>
+    <h1><%= title %></h1>
+    <p>Save this code securely. Use it to check your application and submit progress reports if approved.</p>
+    <p><code class="project-code"><%= token %></code></p>
+    <a href="<%= mount %>">Return to university projects</a>
+  </main>
+</body>
+</html>
