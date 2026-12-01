@@ -6,7 +6,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Contact | Solomon Rise &amp; Care</title>
-    <link rel="stylesheet" href="/css/brand.css?v=2">
+    <link rel="stylesheet" href="/css/brand.css?v=contact-layout">
 </head>
 <body>
     <header class="site-header">
@@ -33,9 +33,9 @@
     </section>
 
     <main class="wrap">
-        <div class="pillars">
-            <section class="card">
-                <h2>Reach the Honiara office</h2>
+        <div class="contact-cards">
+            <section class="card" aria-labelledby="reach-team">
+                <h2 id="reach-team">Reach the Honiara office</h2>
                 <p>Solomon Rise and Care Association<br>
                 Unit F, Ace Compound, Kukum Highway<br>
                 Honiara, Solomon Islands<br>
@@ -45,9 +45,9 @@
                 <p>You can also use the form. For how donations are used, see the <a href="/accountability">accountability page</a>.</p>
             </section>
 
-            <section class="card">
-                <h2>Send an inquiry</h2>
-                <form action="/contact" method="post">
+            <section class="card" aria-labelledby="send-inquiry">
+                <h2 id="send-inquiry">Send an inquiry</h2>
+                <form class="contact-form" action="/contact" method="post">
                     <input type="hidden" id="source-page" name="sourcePage" value="/contact">
                     <p>
                         <label for="inquiry-type">I am contacting you about</label><br>
