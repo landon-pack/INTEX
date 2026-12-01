@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Our Businesses</title>
-    <link rel="stylesheet" href="/css/brand.css?v=2">
+    <link rel="stylesheet" href="/css/brand.css?v=business-intro">
 </head>
 <body>
     <header class="site-header">
@@ -22,7 +22,7 @@
             </nav>
     </header>
 
-    <main>
+    <main class="business-page">
     <section class="hero">
         <div class="wrap">
             <p class="kicker">A job first, then a business</p>
@@ -31,52 +31,59 @@
         </div>
     </section>
 
-    <div class="wrap portrait">
+    <div class="wrap portrait business-intro">
         <figure class="photo">
             <img src="/images/business-class.jpg" width="1200" height="900" alt="Women in a small-business class around a table in Honiara.">
-            <p class="caption">A class the association already runs, so people learn to hold a job before running a business of their own.</p>
+            <figcaption class="caption">A class the association already runs, so people learn to hold a job before running a business of their own.</figcaption>
         </figure>
-        <p>The association already employs local Church members on education, water, and housing projects. The earlier approach, 600+ microloans, mostly did not last. Borrowers had often never held a job, and business money went to family needs. The new model is a job first, then a business of their own.</p>
+        <div class="business-intro-copy">
+            <p>The association employs local Church members on education, water, and housing projects.</p>
+            <p>Most of its 600-plus microloans did not lead to lasting businesses. Many borrowers had never held a job, and some needed the money for family expenses. SRCA now helps people gain work experience before they start a business of their own.</p>
+        </div>
     </div>
 
     <section class="spotlight" aria-label="Featured businesses">
         <div class="wrap">
-            <article class="spot-slide">
-                <p class="kicker">SR&C-owned pilot</p>
-                <h2>Café and shave ice shop</h2>
-                <p><strong>Status:</strong> 6-month pilot, not yet open</p>
-                <p>Led by the SR&C women's team. The shop is meant for local customers, not hotel guests. Hiring has not been reported yet, and no opening date has been set.</p>
-                <p>A location is still being chosen outside the hotels. Pematina Plaza and the port are examples the team is considering. Rent quotes and a forecast are in progress.</p>
-                <p>Progress toward self-sustaining: planning. The shop is not trading yet, so it is not self-sustaining.</p>
-            </article>
-            <article class="spot-slide" hidden>
-                <p class="kicker">SR&C-owned pilot</p>
-                <h2>Farming and gardens</h2>
-                <p><strong>Status:</strong> 6-month pilot</p>
-                <p>This pilot will raise chickens, pigs, and crops to sell in local markets. Poultry demand is high, and one supplier currently imports all the day-old chicks.</p>
-                <p>People employed and a public opening date have not been reported. The pilot is still in planning.</p>
-                <p>Progress toward self-sustaining: not yet self-sustaining.</p>
-            </article>
-            <article class="spot-slide spot-possible" hidden>
-                <p class="kicker">Possible partnership</p>
-                <h2>HER Project</h2>
-                <p><strong>Status:</strong> possible pilot, not an SR&C-owned business</p>
-                <p>This idea is under discussion with World Vision. Women would make and sell reusable sanitary pads, paired with menstrual health education for girls in Makira Province. It is not a current SR&C business, and it is not a confirmed partnership. No budget or job count has been published.</p>
-            </article>
-            <div class="spot-dots">
-                <button class="spot-dot is-on" type="button" aria-label="Café and shave ice shop">1</button>
-                <button class="spot-dot" type="button" aria-label="Farming and gardens">2</button>
-                <button class="spot-dot" type="button" aria-label="HER Project">3</button>
+            <div class="spot-slides">
+                <article class="spot-slide">
+                    <p class="kicker">SR&C-owned pilot</p>
+                    <h2>Café and shave ice shop</h2>
+                    <p><strong>Status:</strong> 6-month pilot, not yet open</p>
+                    <p>Led by the SR&C women's team. The shop is meant for local customers, not hotel guests. Hiring has not been reported yet, and no opening date has been set.</p>
+                    <p>A location is still being chosen outside the hotels. Pematina Plaza and the port are examples the team is considering. Rent quotes and a forecast are in progress.</p>
+                    <p>Progress toward self-sustaining: planning. The shop is not trading yet, so it is not self-sustaining.</p>
+                </article>
+                <article class="spot-slide" hidden>
+                    <p class="kicker">SR&C-owned pilot</p>
+                    <h2>Farming and gardens</h2>
+                    <p><strong>Status:</strong> 6-month pilot</p>
+                    <p>This pilot will raise chickens, pigs, and crops to sell in local markets. Poultry demand is high, and one supplier currently imports all the day-old chicks.</p>
+                    <p>People employed and a public opening date have not been reported. The pilot is still in planning.</p>
+                    <p>Progress toward self-sustaining: not yet self-sustaining.</p>
+                </article>
+                <article class="spot-slide" hidden>
+                    <p class="kicker">Possible partnership</p>
+                    <h2>HER Project</h2>
+                    <p><strong>Status:</strong> possible pilot, not an SR&C-owned business</p>
+                    <p>This idea is under discussion with World Vision. Women would make and sell reusable sanitary pads, paired with menstrual health education for girls in Makira Province. It is not a current SR&C business, and it is not a confirmed partnership. No budget or job count has been published.</p>
+                </article>
             </div>
-            <p class="actions">
-                <button class="btn" id="see-all" type="button">See all</button>
-                <a class="btn btn-ghost" href="/contact">Contact</a>
-            </p>
+            <div class="business-controls">
+                <div class="spot-dots">
+                    <button class="spot-dot is-on" type="button" aria-label="Café and shave ice shop">1</button>
+                    <button class="spot-dot" type="button" aria-label="Farming and gardens">2</button>
+                    <button class="spot-dot" type="button" aria-label="HER Project">3</button>
+                </div>
+                <p class="actions">
+                    <button class="btn" id="see-all" type="button" aria-controls="all-businesses" aria-expanded="false">See all</button>
+                    <a class="btn btn-ghost" href="/contact">Contact</a>
+                </p>
+            </div>
         </div>
     </section>
 
     <div class="wrap" id="all-businesses" hidden>
-        <h2>All businesses</h2>
+        <h2 id="all-businesses-title" tabindex="-1">All businesses</h2>
         <article class="card">
             <h2>Café and shave ice shop</h2>
             <p><strong>Status:</strong> 6-month pilot, not yet open</p>
@@ -98,20 +105,25 @@
         </article>
         <p>These profiles will be updated from approved field entries, including employees, hours, and monthly revenue, once staff are recording them.</p>
         <p class="actions">
+            <button class="btn" id="see-less" type="button" aria-controls="all-businesses">See less</button>
             <a class="btn" href="/work">Our work</a>
         </p>
     </div>
     </main>
+    <!-- This script rotates the featured businesses and lets visitors pause or browse all of them. -->
     <script>
         (function () {
+            // Save the page elements the script needs and check the visitor's motion preference.
             var root = document.querySelector(".spotlight");
             var slides = Array.prototype.slice.call(root.querySelectorAll(".spot-slide"));
             var dots = Array.prototype.slice.call(root.querySelectorAll(".spot-dot"));
             var all = document.getElementById("all-businesses");
+            var seeAll = document.getElementById("see-all");
             var index = 0;
             var timer = null;
             var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+            // Show one business at a time and keep the matching navigation dot in sync.
             function show(next) {
                 index = next;
                 slides.forEach(function (slide, i) {
@@ -128,6 +140,7 @@
                 });
             }
 
+            // Stop and start the timer used to move to the next featured business.
             function stop() {
                 if (timer) {
                     clearInterval(timer);
@@ -145,6 +158,7 @@
                 }, 12000);
             }
 
+            // A manual choice pauses automatic rotation so visitors can read at their own pace.
             function hold(next) {
                 root.classList.add("is-paused");
                 stop();
@@ -163,15 +177,27 @@
                 });
             });
 
-            document.getElementById("see-all").addEventListener("click", function () {
-                all.hidden = false;
+            function setListExpanded(expanded) {
+                all.hidden = !expanded;
+                seeAll.setAttribute("aria-expanded", String(expanded));
+            }
+
+            seeAll.addEventListener("click", function () {
+                setListExpanded(true);
                 hold(index);
                 all.scrollIntoView();
+                document.getElementById("all-businesses-title").focus({ preventScroll: true });
+            });
+
+            document.getElementById("see-less").addEventListener("click", function () {
+                setListExpanded(false);
+                seeAll.focus();
             });
 
             show(0);
+            // Visitors who prefer reduced motion see the full list instead of an automatic carousel.
             if (reduce) {
-                all.hidden = false;
+                setListExpanded(true);
             } else {
                 start();
             }

@@ -23,13 +23,14 @@ let aboutCta = pick("cta", 3);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Solomon Rise & Care</title>
-    <link rel="stylesheet" href="/css/brand.css?v=2">
+    <link rel="stylesheet" href="/css/brand.css?v=home-footer">
 </head>
 <body>
     <% if (typeof previewNote !== "undefined" && previewNote) { %><p class="note"><%= previewNote %></p><% } %>
     <header class="site-header">
         <a class="brand" href="/">Solomon Rise & Care</a>
         <nav aria-label="Primary">
+                <!-- Each link goes to an Express route; aria-current marks this page as the current one. -->
                 <a href="/" aria-current="page">Home</a>
                 <a href="/about">About</a>
                 <a href="/work">Our Work</a>
@@ -42,6 +43,7 @@ let aboutCta = pick("cta", 3);
             </nav>
     </header>
 
+    <!-- The hero introduces the association and gives visitors direct ways to get involved or make contact. -->
     <section class="hero">
         <div class="wrap">
             <p class="kicker"><%= kicker.heading || "Rising Together, Caring Forever" %></p>
@@ -55,6 +57,7 @@ let aboutCta = pick("cta", 3);
         </div>
     </section>
 
+    <!-- These figures summarize reported program results; the note explains their date and source. -->
     <section class="wrap">
         <h2><%= resultsHeading.heading || "Results as of November 2026" %></h2>
         <div class="stats">
@@ -79,17 +82,20 @@ let aboutCta = pick("cta", 3);
         <p class="note"><%= note.text || "These figures are SR&C program data as of November 2026. Headline results will later be calculated from approved field entries, each with an as-of date." %></p>
     </section>
 
+    <!-- These cards describe the main areas of work and link visitors to more detail. -->
     <section class="band">
         <div class="wrap">
             <h2><%= pillarsHeading.heading || "Three ways the work happens" %></h2>
             <div class="pillars">
-                <% [0,1,2].forEach(function (i) { let pillar = pick("pillar", i); %>
+                <% [0,1,2].forEach(function (i) {
+                    let pillar = pick("pillar", i);
+                    let defaultPhotos = ["/images/education-visit.jpg", "/images/home-construction.jpg", "/images/field-officers.jpg"];
+                    let photo = pillar.photo_file || defaultPhotos[i];
+                %>
                 <article class="card">
-                    <% if (pillar.photo_file) { %>
-                    <figure class="photo">
-                        <img src="<%= pillar.photo_file %>" width="1200" height="900" alt="<%= pillar.caption || pillar.heading || "" %>">
+                    <figure class="photo<%= i === 2 ? " home-job-photo" : "" %>">
+                        <img src="<%= photo %>" width="1200" height="900" alt="<%= pillar.caption || pillar.heading || "" %>"<% if (i === 2) { %> loading="lazy" decoding="async"<% } %>>
                     </figure>
-                    <% } %>
                     <h3><%= pillar.heading || "" %></h3>
                     <p><%= pillar.text || "" %></p>
                     <% if (pillar.button_label) { %>
@@ -104,13 +110,17 @@ let aboutCta = pick("cta", 3);
         </div>
     </section>
 
+    <!-- This section explains how families are identified and links to association and staff pages. -->
     <section class="wrap">
         <h2><%= familyHeading.heading || "How a family is included" %></h2>
         <p><%= family.text || "Needs are found by local Church leaders, Relief Society sisters, and ministering visits. A local team in Honiara, including field officers, runs the work. Funding has come mainly from Corey and Janis Lindley in the United States, with other donors and potential Church grants. The association is widening that donor base." %></p>
         <p class="actions">
             <a class="btn" href="<%= aboutCta.button_link || "/about" %>"><%= aboutCta.button_label || "About the association" %></a>
         </p>
-        <p><a class="staff-link" href="/admin">Staff</a></p>
     </section>
+
+    <footer class="home-footer">
+        <a class="staff-link" href="/admin">Staff</a>
+    </footer>
 </body>
 </html>

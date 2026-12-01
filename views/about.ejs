@@ -10,8 +10,8 @@ function pick(type, i) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>About</title>
-    <link rel="stylesheet" href="/css/brand.css?v=2">
+    <title>About | Solomon Rise &amp; Care</title>
+    <link rel="stylesheet" href="/css/brand.css?v=public-layout">
 </head>
 <body>
     <header class="site-header">
@@ -29,7 +29,7 @@ function pick(type, i) {
             </nav>
     </header>
 
-    <main>
+    <main class="about-page">
         <% if (typeof previewNote !== "undefined" && previewNote) { %><p class="note"><%= previewNote %></p><% } %>
         <section class="hero">
             <div class="wrap">
@@ -39,49 +39,75 @@ function pick(type, i) {
             </div>
         </section>
 
-        <section class="wrap">
-            <h2><%= pick("heading").heading || "Our story" %></h2>
+        <section class="wrap" aria-labelledby="our-story">
+            <h2 id="our-story"><%= pick("heading").heading || "Our story" %></h2>
             <p><%= pick("body").text || "Solomon Rise and Care Association is a non-profit charitable association in the Solomon Islands, registered as CT 134 of 2026 under the Charitable Trust Act. A local team in Honiara runs the programs. Primary beneficiaries are members of The Church of Jesus Christ of Latter-day Saints. Help also reaches others in the community when Church leaders direct it." %></p>
             <p><%= pick("body", 1).text || "The vision is to uplift families by bridging the gap between need and opportunity, with dignity, faith, and self-reliance. The work is guided by gospel principles, humility, and a commitment to sustainable change, one family at a time." %></p>
         </section>
 
-        <section class="band">
+        <section class="band" aria-labelledby="our-focus">
             <div class="wrap">
-                <h2><%= pick("heading", 1).heading || "Founders" %></h2>
-                <div class="portrait">
-                    <% let founders = pick("pillar"); %>
-                    <figure class="photo">
-                        <img src="<%= founders.photo_file || "/images/founders-community.jpg" %>" width="1200" height="900" alt="<%= founders.caption || "Corey and Janis Lindley standing with families on a beach in the Solomon Islands." %>">
-                    </figure>
-                    <div>
-                        <p><%= founders.text || "Corey and Janis Lindley founded the association with local Solomon Islanders after living in the country on an 18-month mission for The Church of Jesus Christ of Latter-day Saints. They continue to fund the work." %></p>
-                    </div>
+                <h2 id="our-focus"><%= pick("heading", 1).heading || "What we do" %></h2>
+                <div class="pillars about-pillars">
+                    <article class="card">
+                        <svg class="pillar-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v14"/>
+                        </svg>
+                        <h3><%= pick("pillar").heading || "Education" %></h3>
+                        <p><%= pick("pillar").text || "Help families cover school fees and supplies so children can stay in school." %></p>
+                    </article>
+                    <article class="card">
+                        <svg class="pillar-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <path d="M12 3c-2 3-6 7-6 11a6 6 0 0 0 12 0c0-4-4-8-6-11Z"/>
+                        </svg>
+                        <h3><%= pick("pillar", 1).heading || "Basic needs" %></h3>
+                        <p><%= pick("pillar", 1).text || "Support access to clean water, sanitation, and safer housing." %></p>
+                    </article>
+                    <article class="card">
+                        <svg class="pillar-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <rect x="3" y="7" width="18" height="13" rx="2"/>
+                            <path d="M8 7V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M3 12h18m-10 0v2h2v-2"/>
+                        </svg>
+                        <h3><%= pick("pillar", 2).heading || "Job creation" %></h3>
+                        <p><%= pick("pillar", 2).text || "Start small businesses that give local workers experience they can use to run businesses of their own." %></p>
+                    </article>
                 </div>
-                <h2><%= pick("heading", 2).heading || "The Honiara team" %></h2>
-                <div class="portrait">
-                    <% let team = pick("pillar", 1); %>
-                    <figure class="photo">
-                        <img src="<%= team.photo_file || "/images/field-officers.jpg" %>" width="900" height="1200" alt="<%= team.caption || "Two Solomon Rise and Care field officers in blue shirts standing on a porch in Honiara." %>">
-                    </figure>
-                    <p><%= team.text || "Field officers and other staff, all active members of the Church, carry out the projects. Needs are assessed through local Church leaders, Relief Society sisters, and ministering assignments. Decisions are made by a committee in consultation with donors and partners." %></p>
-                </div>
+                <p><a href="/work">Learn more about our programs</a></p>
             </div>
         </section>
 
-        <section class="wrap">
-            <h2><%= pick("heading", 3).heading || "What we do" %></h2>
-            <div class="pillars">
-                <% [2,3,4].forEach(function (i) { let card = pick("pillar", i); %>
-                <article class="card">
-                    <h3><%= card.heading || "" %></h3>
-                    <p><%= card.text || "" %></p>
+        <section class="wrap" aria-labelledby="founders">
+            <h2 id="founders" class="founders-title"><%= pick("heading", 2).heading || "Our Founders" %></h2>
+            <p class="founders-intro"><%= pick("body", 2).text || "During an 18-month mission for The Church of Jesus Christ of Latter-day Saints, Corey and Janis Lindley saw families in the Solomon Islands face barriers to education, basic necessities, and steady work. They worked with Solomon Islanders to start SRCA and continue to help fund it. Their faith and love for the people they met guide their decision to share what they have and help families build more secure, self-reliant lives. Corey and Janis have eight children and 31 grandchildren. They enjoy running, riding horses, golfing, and spending time with their family." %></p>
+            <div class="founder-profiles">
+                <article class="card founder-profile" aria-labelledby="corey-lindley">
+                    <img src="/corey-lindley.jpg" alt="Corey Lindley" width="600" height="783" loading="lazy" decoding="async">
+                    <div>
+                        <h3 id="corey-lindley">Corey Lindley</h3>
+                        <p>Corey spent more than 30 years helping wellness businesses grow and leading teams around the world. He served as chief financial officer of Nu Skin Enterprises and as both chief financial officer and chief executive officer of doTERRA International.</p>
+                        <p>He began his career in public accounting at Deloitte and holds a bachelor’s degree in accounting and an MBA. His experience growing businesses relates to SRCA’s work creating local jobs where people can earn an income and build practical skills.</p>
+                    </div>
                 </article>
-                <% }); %>
+                <article class="card founder-profile" aria-labelledby="janis-lindley">
+                    <img src="/janis-lindley.jpg" alt="Janis Lindley" width="600" height="600" loading="lazy" decoding="async">
+                    <div>
+                        <h3 id="janis-lindley">Janis Lindley</h3>
+                        <p>Janis has founded and supported several charities, including Bridle Up Hope Mapleton. The nonprofit pairs hands-on work with horses and lessons from <em>The 7 Habits</em> to help girls and women build confidence and develop practical life skills.</p>
+                        <p>In the Solomon Islands, Janis and Corey traveled to remote islands and worked with local congregations. Her experience supporting girls and women connects with SRCA’s efforts to help families access education and meet essential needs.</p>
+                    </div>
+                </article>
             </div>
-            <p class="actions">
-                <a class="btn" href="<%= pick("cta").button_link || "/work" %>"><%= pick("cta").button_label || "Our work" %></a>
-                <a class="btn btn-ghost" href="<%= pick("cta", 1).button_link || "/contact" %>"><%= pick("cta", 1).button_label || "Contact" %></a>
-            </p>
+        </section>
+
+        <section class="band about-leadership" aria-labelledby="leadership">
+            <div class="wrap">
+                <h2 id="leadership"><%= pick("heading", 3).heading || "Leadership and partners" %></h2>
+                <p><%= pick("body", 3).text || "Local Church leaders help identify families who need support, and Orchard Charities has also helped fund the association’s work." %></p>
+                <p class="actions">
+                    <a href="<%= pick("cta").button_link || "/accountability" %>"><%= pick("cta").button_label || "See how support is used" %></a>
+                    <a href="<%= pick("cta", 1).button_link || "/contact" %>"><%= pick("cta", 1).button_label || "Contact the association" %></a>
+                </p>
+            </div>
         </section>
     </main>
 </body>

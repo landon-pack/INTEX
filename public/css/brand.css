@@ -96,7 +96,7 @@ summary:focus-visible,
 }
 
 h1 {
-    font-size: 1.8rem;
+    font-size: clamp(1.8rem, 4vw, 2.75rem);
     line-height: 1.2;
     margin: 0 0 0.75rem;
 }
@@ -108,6 +108,18 @@ h1 {
 
 .hero a {
     color: #fff;
+}
+
+.hero > .wrap {
+    padding-block: clamp(1.75rem, 4vw, 2.75rem);
+}
+
+.hero .lead {
+    max-width: 65ch;
+}
+
+.hero .wrap > :last-child {
+    margin-bottom: 0;
 }
 
 .kicker {
@@ -126,6 +138,87 @@ h2 {
 
 .lead {
     font-size: 1.125rem;
+}
+
+.about-page section:not(.hero) > .wrap,
+.about-page section.wrap {
+    padding-block: 2rem;
+}
+
+.about-page .wrap > p {
+    max-width: 65ch;
+}
+
+.about-page .founders-title {
+    text-align: center;
+    margin: 0 0 1.25rem;
+}
+
+.about-page .wrap > .founders-intro {
+    max-width: none;
+    margin: 0 0 1.5rem;
+}
+
+.about-leadership {
+    text-align: center;
+}
+
+.about-leadership .wrap > p {
+    margin-inline: auto;
+}
+
+.about-leadership .actions {
+    justify-content: center;
+}
+
+.about-pillars .pillar-icon {
+    display: block;
+    width: 2rem;
+    height: 2rem;
+    color: var(--srca-sea);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    margin-bottom: 0.65rem;
+}
+
+.founder-profiles {
+    display: grid;
+    gap: 1rem;
+}
+
+.founder-profiles .founder-profile {
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+}
+
+.founder-profile img {
+    display: block;
+    width: 100%;
+    max-width: 12rem;
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: cover;
+    object-position: center 30%;
+}
+
+.founder-profile p + p {
+    margin-top: 0.75rem;
+}
+
+@media (min-width: 38rem) {
+    .founder-profiles {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 60rem) {
+    .founder-profiles .founder-profile {
+        grid-template-columns: 8.5rem minmax(0, 1fr);
+    }
 }
 
 .actions {
@@ -156,7 +249,8 @@ h2 {
 .stats,
 .pillars {
     display: grid;
-    gap: 0.75rem;
+    align-items: stretch;
+    gap: 1rem;
 }
 
 .pillars > *,
@@ -169,19 +263,18 @@ h2 {
 .card {
     background: var(--srca-paper);
     border: 1px solid var(--srca-line);
+    border-top: 4px solid var(--srca-sea);
     padding: 1rem;
 }
 
-.stat {
-    border-top: 4px solid var(--srca-sea);
+.card h3 {
+    margin: 0 0 0.4rem;
+    font-size: 1.25rem;
+    line-height: 1.25;
 }
 
-.card {
-    border-top: 4px solid var(--srca-sea);
-}
-
-main .card + .card {
-    margin-top: 0.75rem;
+#all-businesses .card + .card {
+    margin-top: 1rem;
 }
 
 .stat-number {
@@ -201,6 +294,57 @@ main .card + .card {
     margin: 0.9rem 0 0;
 }
 
+.contact-cards {
+    display: grid;
+    gap: 1rem;
+}
+
+.contact-cards > .card {
+    min-width: 0;
+    padding: clamp(1rem, 3vw, 1.5rem);
+}
+
+.contact-form {
+    display: grid;
+    gap: 0.85rem;
+}
+
+.contact-form > p {
+    margin: 0;
+}
+
+.contact-form > p > label[for] {
+    font-weight: 600;
+}
+
+.contact-form input:not([type="checkbox"]):not([type="hidden"]),
+.contact-form select,
+.contact-form textarea {
+    width: 100%;
+    margin-top: 0.25rem;
+    padding: 0.55rem;
+    border: 1px solid var(--srca-sea);
+    background: #fff;
+    color: var(--srca-ink);
+    font: inherit;
+}
+
+.contact-form fieldset {
+    min-width: 0;
+    margin: 0;
+    border: 1px solid var(--srca-line);
+}
+
+.contact-form legend {
+    font-weight: 600;
+}
+
+@media (min-width: 48rem) {
+    .contact-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
 .band {
     background: var(--srca-paper);
 }
@@ -214,15 +358,89 @@ button.btn {
     margin-top: 0.5rem;
 }
 
+.business-page .business-intro {
+    align-items: center;
+    padding-block: 1.25rem 0.75rem;
+}
+
+.business-intro .photo {
+    max-width: 22rem;
+}
+
+.business-intro-copy {
+    max-width: 58ch;
+}
+
+.business-intro-copy p {
+    margin: 0;
+}
+
+.business-intro-copy p + p {
+    margin-top: 0.75rem;
+}
+
+@media (min-width: 700px) {
+    .business-page .business-intro {
+        grid-template-columns: minmax(16rem, 32%) minmax(0, 1fr);
+        gap: 0 clamp(1.5rem, 4vw, 3rem);
+    }
+
+    @supports (grid-template-rows: subgrid) {
+        .business-intro .photo {
+            display: grid;
+            grid-column: 1;
+            grid-row: 1 / span 2;
+            grid-template-rows: subgrid;
+        }
+
+        .business-intro-copy {
+            grid-column: 2;
+            grid-row: 1;
+        }
+    }
+}
+
+.business-page .spotlight > .wrap {
+    padding-block: 0.5rem 1.25rem;
+}
+
+.business-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.25rem;
+    margin-top: 0.9rem;
+}
+
+.business-controls .spot-dots,
+.business-controls .actions {
+    margin: 0;
+}
+
+@media (max-width: 28rem) {
+    .business-controls {
+        justify-content: center;
+    }
+}
+
+.spot-slides {
+    display: grid;
+}
+
 .spot-slide {
+    grid-area: 1 / 1;
+    min-width: 0;
     background: var(--srca-sea);
     color: #fff;
-    padding: 1.5rem 1.25rem 1.75rem;
+    padding: 0.9rem 1rem 1.05rem;
     cursor: pointer;
 }
 
-.spot-slide.spot-possible {
-    background: var(--srca-ocean);
+/* Hidden slides still size the shared grid cell so rotation cannot shift the page. */
+.spot-slides .spot-slide[hidden] {
+    display: block;
+    visibility: hidden;
 }
 
 .spot-slide .kicker {
@@ -238,6 +456,14 @@ button.btn {
     color: #fff;
 }
 
+.spot-slide h2 {
+    margin-bottom: 0.4rem;
+}
+
+.spot-slide p:not(.kicker) {
+    margin: 0.3rem 0 0;
+}
+
 .spot-dots {
     display: flex;
     justify-content: center;
@@ -247,8 +473,11 @@ button.btn {
 
 .spot-dot {
     position: relative;
+    display: inline-grid;
+    place-items: center;
     width: 44px;
     height: 44px;
+    padding: 0;
     border-radius: 50%;
     border: 2px solid var(--srca-sea);
     background: transparent;
@@ -264,8 +493,9 @@ button.btn {
     inset: -6px;
     border-radius: 50%;
     border: 2px solid transparent;
-    border-top-color: var(--srca-clay);
+    border-top-color: var(--srca-sea);
     animation: spot-spin 12s linear infinite;
+    pointer-events: none;
 }
 
 .spotlight.is-paused .spot-dot.is-on::after {
@@ -282,6 +512,16 @@ button.btn {
     .spot-dot.is-on::after {
         animation: none;
     }
+}
+
+.spot-dot:focus-visible {
+    outline: 2px solid var(--srca-ocean);
+    outline-offset: 3px;
+}
+
+.home-footer {
+    padding: 0 1rem 1.25rem;
+    text-align: center;
 }
 
 .staff-link {
@@ -416,6 +656,16 @@ img {
     margin: 0 0 0.75rem;
 }
 
+.card .repair-after {
+    margin: 0.75rem 0 0;
+}
+
+.home-job-photo img {
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    object-position: center 28%;
+}
+
 .portrait {
     display: grid;
     gap: 1.25rem;
@@ -437,10 +687,6 @@ img {
 @media (min-width: 900px) {
     .stats,
     .pillars {
-        grid-template-columns: 1fr 1fr 1fr;
-    }
-
-    h1 {
-        font-size: 2.25rem;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }

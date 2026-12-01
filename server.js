@@ -29,15 +29,18 @@ let LOGIN_LOCK_MINUTES = 15;
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
 
+// Read form submissions and JSON request bodies so route handlers can use req.body.
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use(bodyParser.json());
 
+// EJS renders the page templates, and the views folder tells Express where to find them.
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 
 // One local stylesheet. Cache it so a return visit does not download it again.
 app.use(express.static(path.join(__dirname, "public"), { maxAge: "7d" }));
 
+// Sessions let the app keep visitor-specific data between requests without saving empty sessions.
 app.use(session({
     secret: process.env.SESSION_SECRET || "intex_secret",
     resave: false,
@@ -782,6 +785,7 @@ app.get("/get-involved", async (req, res) => {
 
 // Public inquiry form. POST inserts a prospect row; that is the inquiry table in the CRM.
 app.get("/contact", (req, res) => {
+    // Keep only inquiry types that the contact form recognizes, then pass the selection to its template.
     let inquiryTypes = ["donor", "funder", "university", "business", "volunteer", "other"];
     let inquiryType = inquiryTypes.includes(req.query.type) ? req.query.type : "";
     res.render("contact", {
