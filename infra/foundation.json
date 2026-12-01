@@ -736,6 +736,31 @@
                   }
                 },
                 {
+                  "Sid": "CleanupINTEXGeneratedRuntime",
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:DeleteObject"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:s3:::elasticbeanstalk-${AWS::Region}-${AWS::AccountId}/resources/environments/e-px9qjcrhrq/_runtime/*"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:s3:::elasticbeanstalk-${AWS::Region}-${AWS::AccountId}/resources/_runtime/_embedded_extensions/INTEX/*"
+                    }
+                  ]
+                },
+                {
+                  "Sid": "ReadINTEXCompiledTemplates",
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:GetObject"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:s3:::elasticbeanstalk-${AWS::Region}/environments/e-px9qjcrhrq/*"
+                  }
+                },
+                {
                   "Effect": "Allow",
                   "Action": [
                     "s3:CreateBucket",
