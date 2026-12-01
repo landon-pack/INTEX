@@ -9,6 +9,10 @@ test('deployment endpoints respond over HTTP', async (t) => {
   const live = await fetch(`${base}/health/live`);
   assert.equal(live.status, 200);
   assert.deepEqual(await live.json(), { status: 'live' });
+  const ready = await fetch(`${base}/health/ready`);
+  assert.equal(ready.status, 503);
+  assert.equal(ready.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await ready.json(), { status: 'not ready' });
   const page = await fetch(base);
   assert.equal(page.status, 200);
   assert.match(await page.text(), /Solomon Rise/);
