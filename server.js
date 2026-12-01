@@ -53,12 +53,19 @@ app.get("/accountability", (req, res) => {
     res.render("accountability");
 });
 
+app.get("/donate", (req, res) => {
+    res.render("donation");
+});
+
 app.get("/get-involved", (req, res) => {
     res.render("get-involved");
 });
 
 app.get("/contact", (req, res) => {
-    res.render("contact");
+    // Only allow inquiry types that appear in the contact form.
+    let inquiryTypes = ["donor", "funder", "university", "business", "volunteer", "other"];
+    let inquiryType = inquiryTypes.includes(req.query.type) ? req.query.type : "";
+    res.render("contact", { inquiryType: inquiryType });
 });
 
 // Staff link at the bottom of the homepage. The page is empty for now.

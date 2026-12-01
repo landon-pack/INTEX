@@ -1,24 +1,124 @@
+<% const allowedTypes = ['donor', 'funder', 'university', 'business', 'volunteer', 'other']; %>
+<% const currentType = typeof inquiryType !== 'undefined' && allowedTypes.includes(inquiryType) ? inquiryType : ''; %>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Contact</title>
+    <title>Contact | Solomon Rise &amp; Care</title>
     <link rel="stylesheet" href="/css/brand.css">
 </head>
 <body>
     <header class="site-header">
-        <a class="brand" href="/">Solomon Rise & Care</a>
+        <a class="brand" href="/">Solomon Rise &amp; Care</a>
         <nav aria-label="Primary">
-                <a href="/">Home</a>
-                <a href="/about">About</a>
-                <a href="/work">Our Work</a>
-                <a href="/impact">Impact Map</a>
-                <a href="/businesses">Our Businesses</a>
-                <a href="/accountability">Accountability</a>
-                <a href="/get-involved">Get Involved</a>
-                <a href="/contact" aria-current="page">Contact</a>
-            </nav>
+            <a href="/">Home</a>
+            <a href="/about">About</a>
+            <a href="/work">Our Work</a>
+            <a href="/impact">Impact Map</a>
+            <a href="/businesses">Our Businesses</a>
+            <a href="/accountability">Accountability</a>
+            <a href="/donate">Donate</a>
+            <a href="/get-involved">Get Involved</a>
+            <a href="/contact" aria-current="page">Contact</a>
+        </nav>
     </header>
+
+    <section class="hero">
+        <div class="wrap">
+            <p class="kicker">Start a conversation</p>
+            <h1>Contact Solomon Rise &amp; Care</h1>
+            <p class="lead">Have a question, partnership idea, or offer of support? Tell us a little about it and our team will follow up.</p>
+        </div>
+    </section>
+
+    <main class="wrap">
+        <div class="pillars">
+            <section class="card">
+                <h2>Reach our team</h2>
+                <p>Use the form to contact the Solomon Rise &amp; Care team. We will connect your message with the right staff member.</p>
+                <p>For information about how donations are used, visit our <a href="/accountability">accountability page</a>.</p>
+                <p class="note">A named contact person and direct contact details will be added when SR&amp;C confirms who should be listed publicly.</p>
+            </section>
+
+            <section class="card">
+                <h2>Send an inquiry</h2>
+                <form action="/contact" method="post">
+                    <input type="hidden" id="source-page" name="sourcePage" value="/contact">
+                    <p>
+                        <label for="inquiry-type">I am contacting you about</label><br>
+                        <select id="inquiry-type" name="inquiryType" required>
+                            <option value="">Choose one</option>
+                            <option value="donor" <%= currentType === 'donor' ? 'selected' : '' %>>Donating</option>
+                            <option value="funder" <%= currentType === 'funder' ? 'selected' : '' %>>Funding</option>
+                            <option value="university" <%= currentType === 'university' ? 'selected' : '' %>>A university project</option>
+                            <option value="business" <%= currentType === 'business' ? 'selected' : '' %>>A business partnership</option>
+                            <option value="volunteer" <%= currentType === 'volunteer' ? 'selected' : '' %>>Volunteering or mentoring</option>
+                            <option value="other" <%= currentType === 'other' ? 'selected' : '' %>>Something else</option>
+                        </select>
+                    </p>
+                    <p>
+                        <label for="name">Your name</label><br>
+                        <input type="text" id="name" name="name" autocomplete="name" required>
+                    </p>
+                    <p>
+                        <label for="email">Email address</label><br>
+                        <input type="email" id="email" name="email" autocomplete="email" required>
+                    </p>
+                    <p>
+                        <label for="phone">Phone number (optional)</label><br>
+                        <input type="tel" id="phone" name="phone" autocomplete="tel">
+                    </p>
+                    <p>
+                        <label for="organization">Organization and role (optional)</label><br>
+                        <input type="text" id="organization" name="organization" autocomplete="organization-title">
+                    </p>
+                    <p>
+                        <label for="university-program">University and program (if applicable)</label><br>
+                        <input type="text" id="university-program" name="universityProgram">
+                    </p>
+                    <p>
+                        <label for="country">Country or state</label><br>
+                        <select id="country" name="country" required>
+                            <option value="">Choose one</option>
+                            <option value="Solomon Islands">Solomon Islands</option>
+                            <option value="United States">United States</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </p>
+                    <p>
+                        <label for="giving-range">Giving range (optional for donors and funders)</label><br>
+                        <select id="giving-range" name="givingRange">
+                            <option value="">Choose one, or leave blank</option>
+                            <option value="not-sure">I am not sure yet</option>
+                            <option value="discuss">I would rather discuss it</option>
+                            <option value="has-range">I have a range in mind</option>
+                        </select>
+                    </p>
+                    <fieldset>
+                        <legend>Pillars you are interested in</legend>
+                        <p><label><input type="checkbox" name="pillars" value="education"> Education</label></p>
+                        <p><label><input type="checkbox" name="pillars" value="basic-needs"> Clean water and shelter</label></p>
+                        <p><label><input type="checkbox" name="pillars" value="job-creation"> Job creation</label></p>
+                    </fieldset>
+                    <fieldset>
+                        <legend>Ways you may be able to help</legend>
+                        <p><label><input type="checkbox" name="supportTypes" value="funding"> Funding</label></p>
+                        <p><label><input type="checkbox" name="supportTypes" value="student-projects"> Student projects</label></p>
+                        <p><label><input type="checkbox" name="supportTypes" value="mentoring"> Mentoring</label></p>
+                        <p><label><input type="checkbox" name="supportTypes" value="expertise"> Expertise</label></p>
+                        <p><label><input type="checkbox" name="supportTypes" value="in-kind"> In-kind support</label></p>
+                    </fieldset>
+                    <p>
+                        <label for="message">How can we help?</label><br>
+                        <textarea id="message" name="message" rows="6" required></textarea>
+                    </p>
+                    <p><label><input type="checkbox" name="newsletter" value="yes"> Send me occasional updates by email</label></p>
+                    <p><label><input type="checkbox" name="consent" value="yes" required> I agree that Solomon Rise &amp; Care may contact me about this inquiry.</label></p>
+                    <p><button class="btn" type="submit">Send inquiry</button></p>
+                </form>
+            </section>
+        </div>
+    </main>
 </body>
 </html>
