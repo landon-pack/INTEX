@@ -751,6 +751,16 @@
                   ]
                 },
                 {
+                  "Sid": "ReadINTEXCompiledTemplates",
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:GetObject"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:s3:::elasticbeanstalk-${AWS::Region}/environments/e-px9qjcrhrq/*"
+                  }
+                },
+                {
                   "Effect": "Allow",
                   "Action": [
                     "s3:CreateBucket",
