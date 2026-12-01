@@ -6,7 +6,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Contact | Solomon Rise &amp; Care</title>
-    <link rel="stylesheet" href="/css/brand.css">
+    <link rel="stylesheet" href="/css/brand.css?v=contact-layout">
 </head>
 <body>
     <header class="site-header">
@@ -33,17 +33,17 @@
     </section>
 
     <main class="wrap">
-        <div class="pillars">
-            <section class="card">
-                <h2>Reach our team</h2>
+        <div class="contact-cards">
+            <section class="card" aria-labelledby="reach-team">
+                <h2 id="reach-team">Reach our team</h2>
                 <p>Use the form to contact the Solomon Rise &amp; Care team. We will connect your message with the right staff member.</p>
                 <p>For information about how donations are used, visit our <a href="/accountability">accountability page</a>.</p>
                 <p class="note">A named contact person and direct contact details will be added when SR&amp;C confirms who should be listed publicly.</p>
             </section>
 
-            <section class="card">
-                <h2>Send an inquiry</h2>
-                <form action="/contact" method="post">
+            <section class="card" aria-labelledby="send-inquiry">
+                <h2 id="send-inquiry">Send an inquiry</h2>
+                <form class="contact-form" action="/contact" method="post">
                     <input type="hidden" id="source-page" name="sourcePage" value="/contact">
                     <p>
                         <label for="inquiry-type">I am contacting you about</label><br>
