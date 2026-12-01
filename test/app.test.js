@@ -11,5 +11,5 @@ test('deployment endpoints respond over HTTP', async (t) => {
   assert.deepEqual(await live.json(), { status: 'live' });
   const page = await fetch(base);
   assert.equal(page.status, 200);
-  assert.match(await page.text(), /INTEX/);
+  assert.match(await page.text(), /Solomon Rise/);
 });

@@ -1,7 +1,27 @@
-<%- include('../partials/public-head', { title }) %>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= title %> | Solomon Rise &amp; Care</title>
+    <link rel="stylesheet" href="/css/brand.css">
+</head>
 <body>
-  <%- include('../partials/public-nav', { currentPage }) %>
-  <main>
+    <header class="site-header">
+        <a class="brand" href="/">Solomon Rise & Care</a>
+        <nav aria-label="Primary">
+                <a href="/">Home</a>
+                <a href="/about">About</a>
+                <a href="/work">Our Work</a>
+                <a href="/impact">Impact Map</a>
+                <a href="/businesses">Our Businesses</a>
+                <a href="/accountability">Accountability</a>
+                <a href="/get-involved">Get Involved</a>
+                <a href="/contact">Contact</a>
+                <a href="/university-projects">University Projects</a>
+            </nav>
+    </header>
+  <main class="wrap project-page">
     <h1><%= application.title %></h1>
     <p>Application status: <strong><%= application.status %></strong></p>
     <% if (application.status === 'approved') { %>

@@ -1,0 +1,320 @@
+/* Solomon Rise & Care colors.
+   Ocean and sea are one family: the water around the islands. Sea is the lighter
+   step, used for banners, links, and figures. Clay is only for actions
+   (buttons), so a donor can see what to do. Sand is the page, ink is the type.
+   Figures use the same sea blue as the banners, so the numbers belong to the
+   place rather than introducing another accent.
+   --srca-ocean #14344F  header, and a possible-partnership banner
+   --srca-sea   #1F5F8B  banners, links, figures
+   --srca-clay  #C6522A  buttons, white text
+   --srca-sand  #F4EFE6  page background
+   --srca-paper #FFFCF7  cards
+   --srca-ink   #1C1917  text
+   --srca-line  #E4D9C8  card borders
+*/
+
+:root {
+    --srca-ocean: #14344F;
+    --srca-sea: #1F5F8B;
+    --srca-clay: #C6522A;
+    --srca-sand: #F4EFE6;
+    --srca-paper: #FFFCF7;
+    --srca-ink: #1C1917;
+    --srca-line: #E4D9C8;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    background: var(--srca-sand);
+    color: var(--srca-ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 1rem;
+    line-height: 1.5;
+}
+
+a {
+    color: var(--srca-sea);
+}
+
+a:focus-visible,
+summary:focus-visible,
+.btn:focus-visible {
+    outline: 3px solid var(--srca-clay);
+    outline-offset: 2px;
+}
+
+.site-header {
+    background: var(--srca-ocean);
+    color: #fff;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1rem;
+    padding: 0.35rem 1rem 0.5rem;
+}
+
+.brand {
+    color: #fff;
+    font-weight: 700;
+    text-decoration: none;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+}
+
+.site-header nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.1rem 0.9rem;
+}
+
+.site-header nav a {
+    color: #fff;
+    text-decoration: none;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+}
+
+.site-header nav a[aria-current="page"] {
+    font-weight: 700;
+    box-shadow: inset 0 -3px 0 var(--srca-clay);
+}
+
+.wrap {
+    max-width: 68rem;
+    margin: 0 auto;
+    padding: 1.5rem 1rem 2rem;
+}
+
+h1 {
+    font-size: 1.8rem;
+    line-height: 1.2;
+    margin: 0 0 0.75rem;
+}
+
+.hero {
+    background: var(--srca-sea);
+    color: #fff;
+}
+
+.hero a {
+    color: #fff;
+}
+
+.kicker {
+    margin: 0 0 0.35rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+h2 {
+    font-size: 1.35rem;
+    line-height: 1.25;
+    margin: 0 0 0.8rem;
+}
+
+.lead {
+    font-size: 1.125rem;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 1rem;
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0.4rem 0.9rem;
+    background: var(--srca-clay);
+    color: #fff;
+    text-decoration: none;
+    font-weight: 700;
+    border: 2px solid var(--srca-clay);
+}
+
+.btn-ghost {
+    background: transparent;
+    color: inherit;
+    border-color: currentColor;
+}
+
+.stats,
+.pillars {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.stat,
+.card {
+    background: var(--srca-paper);
+    border: 1px solid var(--srca-line);
+    padding: 1rem;
+}
+
+.stat {
+    border-top: 4px solid var(--srca-sea);
+}
+
+.card {
+    border-top: 4px solid var(--srca-sea);
+}
+
+main .card + .card {
+    margin-top: 0.75rem;
+}
+
+.stat-number {
+    color: var(--srca-sea);
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.1;
+    margin: 0 0 0.25rem;
+}
+
+.stat p,
+.card p {
+    margin: 0.4rem 0;
+}
+
+.note {
+    margin: 0.9rem 0 0;
+}
+
+.band {
+    background: var(--srca-paper);
+}
+
+button.btn {
+    font: inherit;
+    cursor: pointer;
+}
+
+.spotlight {
+    margin-top: 0.5rem;
+}
+
+.spot-slide {
+    background: var(--srca-sea);
+    color: #fff;
+    padding: 1.5rem 1.25rem 1.75rem;
+    cursor: pointer;
+}
+
+.spot-slide.spot-possible {
+    background: var(--srca-ocean);
+}
+
+.spot-slide .kicker {
+    margin: 0 0 0.35rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.spot-slide h2,
+.spot-slide p {
+    color: #fff;
+}
+
+.spot-dots {
+    display: flex;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 1rem;
+}
+
+.spot-dot {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 2px solid var(--srca-sea);
+    background: transparent;
+    color: var(--srca-ocean);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.spot-dot.is-on::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    border-top-color: var(--srca-clay);
+    animation: spot-spin 12s linear infinite;
+}
+
+.spotlight.is-paused .spot-dot.is-on::after {
+    animation-play-state: paused;
+}
+
+@keyframes spot-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .spot-dot.is-on::after {
+        animation: none;
+    }
+}
+
+.staff-link {
+    color: var(--srca-ink);
+    font-size: 0.875rem;
+}
+
+@media (min-width: 640px) {
+    .stats {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (min-width: 900px) {
+    .stats,
+    .pillars {
+        grid-template-columns: 1fr 1fr 1fr;
+    }
+
+    h1 {
+        font-size: 2.25rem;
+    }
+}
+
+.project-page { max-width: 48rem; }
+.project-page section { padding-block: 1rem; border-bottom: 1px solid var(--srca-line); }
+.project-page .skip-link { color: var(--srca-ocean); }
+.skip-link { position: absolute; left: 1rem; transform: translateY(-150%); background: var(--srca-paper); padding: 0.5rem; }
+.skip-link:focus { transform: translateY(0); }
+
+.project-form { display: grid; gap: 0.85rem; margin-block: 1rem; max-width: 36rem; }
+.project-form label { display: block; }
+.project-form input:not([type="checkbox"]), .project-form select, .project-form textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.55rem;
+  font: inherit;
+}
+.project-page button { justify-self: start; padding: 0.5rem 0.8rem; font: inherit; color: white; background: var(--srca-ocean); border: 0; }
+.project-copy { white-space: pre-wrap; overflow-wrap: anywhere; }
+.project-code { overflow-wrap: anywhere; }

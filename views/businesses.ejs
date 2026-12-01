@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Our Businesses</title>
+    <link rel="stylesheet" href="/css/brand.css">
+</head>
+<body>
+    <header class="site-header">
+        <a class="brand" href="/">Solomon Rise & Care</a>
+        <nav aria-label="Primary">
+                <a href="/">Home</a>
+                <a href="/about">About</a>
+                <a href="/work">Our Work</a>
+                <a href="/impact">Impact Map</a>
+                <a href="/businesses" aria-current="page">Our Businesses</a>
+                <a href="/accountability">Accountability</a>
+                <a href="/get-involved">Get Involved</a>
+                <a href="/contact">Contact</a>
+            </nav>
+    </header>
+
+    <main>
+    <div class="wrap">
+        <h1>Businesses SR&C owns, so people can learn a job</h1>
+        <p class="lead">Two 6-month pilots are how Solomon Rise & Care is building businesses it owns.</p>
+        <p>The earlier approach, 600+ microloans, mostly did not last. Borrowers had often never held a job, and business money went to family needs. The new model is a job first, then a business of their own. About 9,000 young people enter the job market each year, and only about 2,100 formal jobs are created. The 110 local employees are the association's workforce. They are not the headcount of these pilots.</p>
+    </div>
+
+    <section class="spotlight" aria-label="Featured businesses">
+        <div class="wrap">
+            <article class="spot-slide">
+                <p class="kicker">SR&C-owned pilot</p>
+                <h2>Café and shave ice shop</h2>
+                <p><strong>Status:</strong> 6-month pilot, not yet open</p>
+                <p>Led by the SR&C women's team. The shop is meant for local customers, not hotel guests. Hiring has not been reported yet, and no opening date has been set.</p>
+                <p>A location is still being chosen outside the hotels. Pematina Plaza and the port are examples the team is considering. Rent quotes and a forecast are in progress.</p>
+                <p>Progress toward self-sustaining: planning. The shop is not trading yet, so it is not self-sustaining.</p>
+            </article>
+            <article class="spot-slide" hidden>
+                <p class="kicker">SR&C-owned pilot</p>
+                <h2>Farming and gardens</h2>
+                <p><strong>Status:</strong> 6-month pilot</p>
+                <p>This pilot will raise chickens, pigs, and crops to sell in local markets. Poultry demand is high, and one supplier currently imports all the day-old chicks.</p>
+                <p>People employed and a public opening date have not been reported. The pilot is still in planning.</p>
+                <p>Progress toward self-sustaining: not yet self-sustaining.</p>
+            </article>
+            <article class="spot-slide spot-possible" hidden>
+                <p class="kicker">Possible partnership</p>
+                <h2>HER Project</h2>
+                <p><strong>Status:</strong> possible pilot, not an SR&C-owned business</p>
+                <p>This idea is under discussion with World Vision. Women would make and sell reusable sanitary pads, paired with menstrual health education for girls in Makira Province. It is not a current SR&C business, and it is not a confirmed partnership. No budget or job count has been published.</p>
+            </article>
+            <div class="spot-dots">
+                <button class="spot-dot is-on" type="button" aria-label="Café and shave ice shop">1</button>
+                <button class="spot-dot" type="button" aria-label="Farming and gardens">2</button>
+                <button class="spot-dot" type="button" aria-label="HER Project">3</button>
+            </div>
+            <p class="actions">
+                <button class="btn" id="see-all" type="button">See all</button>
+                <a class="btn btn-ghost" href="/contact">Contact</a>
+            </p>
+        </div>
+    </section>
+
+    <div class="wrap" id="all-businesses" hidden>
+        <h2>All businesses</h2>
+        <article class="card">
+            <h2>Café and shave ice shop</h2>
+            <p><strong>Status:</strong> 6-month pilot, not yet open</p>
+            <p>Led by the SR&C women's team. The shop is meant for local customers, not hotel guests. Hiring has not been reported yet, and no opening date has been set.</p>
+            <p>A location is still being chosen outside the hotels. Pematina Plaza and the port are examples the team is considering. Rent quotes and a forecast are in progress.</p>
+            <p><strong>Progress toward self-sustaining:</strong> planning. The shop is not trading yet, so it is not self-sustaining.</p>
+        </article>
+        <article class="card">
+            <h2>Farming and gardens</h2>
+            <p><strong>Status:</strong> 6-month pilot</p>
+            <p>This pilot will raise chickens, pigs, and crops to sell in local markets. Poultry demand is high, and one supplier currently imports all the day-old chicks.</p>
+            <p>People employed and a public opening date have not been reported. The pilot is still in planning.</p>
+            <p><strong>Progress toward self-sustaining:</strong> not yet self-sustaining.</p>
+        </article>
+        <article class="card">
+            <h2>HER Project</h2>
+            <p><strong>Status:</strong> possible pilot, not an SR&C-owned business</p>
+            <p>This idea is under discussion with World Vision. Women would make and sell reusable sanitary pads, paired with menstrual health education for girls in Makira Province. It is not a current SR&C business, and it is not a confirmed partnership. No budget or job count has been published.</p>
+        </article>
+        <p>These profiles will be updated from approved field entries, including employees, hours, and monthly revenue, once staff are recording them.</p>
+        <p class="actions">
+            <a class="btn" href="/work">Our work</a>
+        </p>
+    </div>
+    </main>
+    <script>
+        (function () {
+            var root = document.querySelector(".spotlight");
+            var slides = Array.prototype.slice.call(root.querySelectorAll(".spot-slide"));
+            var dots = Array.prototype.slice.call(root.querySelectorAll(".spot-dot"));
+            var all = document.getElementById("all-businesses");
+            var index = 0;
+            var timer = null;
+            var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+            function show(next) {
+                index = next;
+                slides.forEach(function (slide, i) {
+                    slide.hidden = i !== next;
+                });
+                dots.forEach(function (dot, i) {
+                    var on = i === next;
+                    dot.classList.toggle("is-on", on);
+                    if (on) {
+                        dot.setAttribute("aria-current", "true");
+                    } else {
+                        dot.removeAttribute("aria-current");
+                    }
+                });
+            }
+
+            function stop() {
+                if (timer) {
+                    clearInterval(timer);
+                    timer = null;
+                }
+            }
+
+            function start() {
+                if (reduce || root.classList.contains("is-paused")) {
+                    return;
+                }
+                stop();
+                timer = setInterval(function () {
+                    show((index + 1) % slides.length);
+                }, 12000);
+            }
+
+            function hold(next) {
+                root.classList.add("is-paused");
+                stop();
+                show(next);
+            }
+
+            dots.forEach(function (dot, i) {
+                dot.addEventListener("click", function () {
+                    hold(i);
+                });
+            });
+
+            slides.forEach(function (slide, i) {
+                slide.addEventListener("click", function () {
+                    hold(i);
+                });
+            });
+
+            document.getElementById("see-all").addEventListener("click", function () {
+                all.hidden = false;
+                hold(index);
+                all.scrollIntoView();
+            });
+
+            show(0);
+            if (reduce) {
+                all.hidden = false;
+            } else {
+                start();
+            }
+        }());
+    </script>
+</body>
+</html>
