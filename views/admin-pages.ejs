@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pages</title>
+    <link rel="stylesheet" href="/css/staff.css?v=3">
+</head>
+<body>
+    <header class="sf-global">
+        <a class="sf-mark" href="/admin/prospects">Solomon Rise &amp; Care</a>
+        <p class="sf-who"><%= staff.name %></p>
+    </header>
+    <nav class="sf-appnav" aria-label="Staff">
+        <a href="/admin/prospects">Inquiries</a>
+        <a href="/admin/pages" aria-current="page">Pages</a>
+        <% if (staff.role === "admin") { %>
+        <a href="/admin/staff">Users</a>
+        <% } %>
+        <a href="/admin/logout">Log out</a>
+    </nav>
+    <main class="sf-workspace">
+        <section class="sf-list-head">
+            <p class="sf-object">Site</p>
+            <h1>Pages</h1>
+            <p class="sf-meta">Edit copy, save a draft, then publish. Layout stays in the EJS files.</p>
+            <% if (saved) { %><p>Draft saved.</p><% } %>
+            <% if (published) { %><p>Published. The public page now shows that draft.</p><% } %>
+        </section>
+        <div class="sf-table-wrap">
+            <table class="sf-grid">
+                <thead>
+                    <tr>
+                        <th>Page</th>
+                        <th>Published version</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% pages.forEach(function (row) { %>
+                    <tr>
+                        <td><a href="/admin/pages/<%= row.page_slug %>"><%= row.page_name %></a></td>
+                        <td><%= row.published_version || "—" %></td>
+                        <td><a href="/admin/pages/<%= row.page_slug %>">Edit</a></td>
+                    </tr>
+                    <% }); %>
+                </tbody>
+            </table>
+        </div>
+    </main>
+</body>
+</html>

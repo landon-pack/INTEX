@@ -1,3 +1,22 @@
+<%
+function pick(type, i) {
+    i = i || 0;
+    let list = typeof blocks !== "undefined" && blocks ? blocks.filter(function (row) { return row.block_type === type; }) : [];
+    return list[i] || {};
+}
+let hero = pick("hero");
+let kicker = pick("kicker");
+let intro = pick("body");
+let cta1 = pick("cta");
+let cta2 = pick("cta", 1);
+let resultsHeading = pick("heading");
+let note = pick("body", 1);
+let pillarsHeading = pick("heading", 1);
+let workCta = pick("cta", 2);
+let familyHeading = pick("heading", 2);
+let family = pick("body", 2);
+let aboutCta = pick("cta", 3);
+%>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,6 +26,7 @@
     <link rel="stylesheet" href="/css/brand.css?v=home-footer">
 </head>
 <body>
+    <% if (typeof previewNote !== "undefined" && previewNote) { %><p class="note"><%= previewNote %></p><% } %>
     <header class="site-header">
         <a class="brand" href="/">Solomon Rise & Care</a>
         <nav aria-label="Primary">
@@ -26,85 +46,76 @@
     <!-- The hero introduces the association and gives visitors direct ways to get involved or make contact. -->
     <section class="hero">
         <div class="wrap">
-            <p class="kicker">Rising Together, Caring Forever</p>
-            <h1>Uplift families by bridging need and opportunity.</h1>
-            <p class="lead">Solomon Rise and Care Association serves families in the Solomon Islands through education, safer homes, clean water, and humanitarian help, one family at a time.</p>
-            <p>The work is guided by gospel principles. Primary beneficiaries are members of The Church of Jesus Christ of Latter-day Saints. Assistance also reaches others in the community when Church leaders direct it.</p>
+            <p class="kicker"><%= kicker.heading || "Rising Together, Caring Forever" %></p>
+            <h1><%= hero.heading || "Uplift families by bridging need and opportunity." %></h1>
+            <p class="lead"><%= hero.text || "Solomon Rise and Care Association serves families in the Solomon Islands through education, safer homes, clean water, and humanitarian help, one family at a time." %></p>
+            <p><%= intro.text || "The work is guided by gospel principles. Primary beneficiaries are members of The Church of Jesus Christ of Latter-day Saints. Assistance also reaches others in the community when Church leaders direct it." %></p>
             <p class="actions">
-                <a class="btn" href="/get-involved">Get involved</a>
-                <a class="btn btn-ghost" href="/contact">Contact</a>
+                <a class="btn" href="<%= cta1.button_link || "/get-involved" %>"><%= cta1.button_label || "Get involved" %></a>
+                <a class="btn btn-ghost" href="<%= cta2.button_link || "/contact" %>"><%= cta2.button_label || "Contact" %></a>
             </p>
         </div>
     </section>
 
     <!-- These figures summarize reported program results; the note explains their date and source. -->
     <section class="wrap">
-        <h2>Results as of November 2026</h2>
+        <h2><%= resultsHeading.heading || "Results as of November 2026" %></h2>
         <div class="stats">
+            <%
+            let defaultStats = [
+                { heading: "977", text: "children and youth kept in school through school fees" },
+                { heading: "105", text: "WASH stations built, serving 450+ people with water, toilets, showers, and sinks" },
+                { heading: "65", text: "widows and single mothers receiving food support" },
+                { heading: "110", text: "local employees" },
+                { heading: "600+", text: "microloans given while the earlier small-business loan model was tested" }
+            ];
+            defaultStats.forEach(function (fallback, i) {
+                let stat = pick("stat", i);
+                if (!stat.heading) stat = fallback;
+            %>
             <article class="stat">
-                <p class="stat-number">977</p>
-                <p>children and youth kept in school through school fees</p>
+                <p class="stat-number"><%= stat.heading %></p>
+                <p><%= stat.text %></p>
             </article>
-            <article class="stat">
-                <p class="stat-number">105</p>
-                <p>WASH stations built, serving 450+ people with water, toilets, showers, and sinks</p>
-            </article>
-            <article class="stat">
-                <p class="stat-number">65</p>
-                <p>widows and single mothers receiving food support</p>
-            </article>
-            <article class="stat">
-                <p class="stat-number">110</p>
-                <p>local employees</p>
-            </article>
-            <article class="stat">
-                <p class="stat-number">600+</p>
-                <p>microloans given while the earlier small-business loan model was tested</p>
-            </article>
+            <% }); %>
         </div>
-        <p class="note">These figures are SR&C program data as of November 2026. Headline results will later be calculated from approved field entries, each with an as-of date.</p>
+        <p class="note"><%= note.text || "These figures are SR&C program data as of November 2026. Headline results will later be calculated from approved field entries, each with an as-of date." %></p>
     </section>
 
     <!-- These cards describe the main areas of work and link visitors to more detail. -->
     <section class="band">
         <div class="wrap">
-            <h2>Three ways the work happens</h2>
+            <h2><%= pillarsHeading.heading || "Three ways the work happens" %></h2>
             <div class="pillars">
+                <% [0,1,2].forEach(function (i) {
+                    let pillar = pick("pillar", i);
+                    let defaultPhotos = ["/images/education-visit.jpg", "/images/home-construction.jpg", "/images/field-officers.jpg"];
+                    let photo = pillar.photo_file || defaultPhotos[i];
+                %>
                 <article class="card">
-                    <figure class="photo">
-                        <img src="/images/education-visit.jpg" width="1200" height="900" alt="A classroom visit with students in green uniforms.">
+                    <figure class="photo<%= i === 2 ? " home-job-photo" : "" %>">
+                        <img src="<%= photo %>" width="1200" height="900" alt="<%= pillar.caption || pillar.heading || "" %>"<% if (i === 2) { %> loading="lazy" decoding="async"<% } %>>
                     </figure>
-                    <h3>Education</h3>
-                    <p>Tuition from nursery through Form 7, the local equivalent of K–12. SRCA is an authorized provider of Church P-13 education funds. Uniforms, books, and supplies go only to families with no income. Mentoring covers academic and spiritual growth.</p>
+                    <h3><%= pillar.heading || "" %></h3>
+                    <p><%= pillar.text || "" %></p>
+                    <% if (pillar.button_label) { %>
+                    <a href="<%= pillar.button_link || "#" %>"><%= pillar.button_label %></a>
+                    <% } %>
                 </article>
-                <article class="card">
-                    <figure class="photo">
-                        <img src="/images/home-construction.jpg" width="1200" height="900" alt="Local crews building a house.">
-                    </figure>
-                    <h3>Clean water and shelter</h3>
-                    <p>Water tanks, sinks, and sanitation at family homes. Structural repairs for widows, the elderly, and single parents, and homes reinforced against cyclones. Local crews do the building, so the work also creates jobs.</p>
-                </article>
-                <article class="card">
-                    <figure class="photo home-job-photo">
-                        <img src="/images/field-officers.jpg" width="900" height="1200" alt="Two Solomon Rise and Care field officers standing on a porch in Honiara." loading="lazy" decoding="async">
-                    </figure>
-                    <h3>Job creation</h3>
-                    <p>About 9,000 young Solomon Islanders enter the job market each year, and only about 2,100 formal jobs are created. Most of the microloans did not last, because most borrowers had never held a job. The model now is a job first, then a business of their own.</p>
-                    <a href="/businesses">Our businesses</a>
-                </article>
+                <% }); %>
             </div>
             <p class="actions">
-                <a class="btn" href="/work">Our work</a>
+                <a class="btn" href="<%= workCta.button_link || "/work" %>"><%= workCta.button_label || "Our work" %></a>
             </p>
         </div>
     </section>
 
     <!-- This section explains how families are identified and links to association and staff pages. -->
     <section class="wrap">
-        <h2>How a family is included</h2>
-        <p>Needs are found by local Church leaders, Relief Society sisters, and ministering visits. A local team in Honiara, including field officers, runs the work. Funding has come mainly from Corey and Janis Lindley in the United States, with other donors and potential Church grants. The association is widening that donor base.</p>
+        <h2><%= familyHeading.heading || "How a family is included" %></h2>
+        <p><%= family.text || "Needs are found by local Church leaders, Relief Society sisters, and ministering visits. A local team in Honiara, including field officers, runs the work. Funding has come mainly from Corey and Janis Lindley in the United States, with other donors and potential Church grants. The association is widening that donor base." %></p>
         <p class="actions">
-            <a class="btn" href="/about">About the association</a>
+            <a class="btn" href="<%= aboutCta.button_link || "/about" %>"><%= aboutCta.button_label || "About the association" %></a>
         </p>
     </section>
 

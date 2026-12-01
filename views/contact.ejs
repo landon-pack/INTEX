@@ -48,7 +48,14 @@
             <section class="card" aria-labelledby="send-inquiry">
                 <h2 id="send-inquiry">Send an inquiry</h2>
                 <form class="contact-form" action="/contact" method="post">
+                    <% if (typeof sent !== "undefined" && sent) { %>
+                    <p>Thank you. We received your inquiry and will follow up.</p>
+                    <% } %>
                     <input type="hidden" id="source-page" name="sourcePage" value="/contact">
+                    <p class="honeypot" aria-hidden="true">
+                        <label for="company_url">Company website</label>
+                        <input type="text" id="company_url" name="company_url" tabindex="-1" autocomplete="off">
+                    </p>
                     <p>
                         <label for="inquiry-type">I am contacting you about</label><br>
                         <select id="inquiry-type" name="inquiryType" required>

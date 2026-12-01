@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= isNew ? "Add user" : "Edit user" %></title>
+    <link rel="stylesheet" href="/css/staff.css?v=3">
+</head>
+<body>
+    <header class="sf-global">
+        <a class="sf-mark" href="/admin/prospects">Solomon Rise &amp; Care</a>
+        <p class="sf-who"><%= staff.name %></p>
+    </header>
+    <nav class="sf-appnav" aria-label="Staff">
+        <a href="/admin/prospects">Inquiries</a>
+        <a href="/admin/pages">Pages</a>
+        <a href="/admin/staff" aria-current="page">Users</a>
+        <a href="/admin/logout">Log out</a>
+    </nav>
+    <main class="sf-workspace">
+        <section class="sf-panel">
+        <p class="sf-object">User</p>
+        <h1><%= isNew ? "New User" : "Edit User" %></h1>
+        <form class="sf-form" action="<%= isNew ? "/admin/staff/new" : "/admin/staff/" + person.staff_id + "/edit" %>" method="post">
+            <p>
+                <label for="name">Name</label><br>
+                <input type="text" id="name" name="name" value="<%= person.name || "" %>" required>
+            </p>
+            <p>
+                <label for="email">Email</label><br>
+                <input type="email" id="email" name="email" value="<%= person.email || "" %>" required>
+            </p>
+            <p>
+                <label for="role">Role</label><br>
+                <select id="role" name="role">
+                    <% roles.forEach(function (role) { %>
+                    <option value="<%= role %>" <%= person.role === role ? "selected" : "" %>><%= role %></option>
+                    <% }); %>
+                </select>
+            </p>
+            <p>
+                <label for="active">Active</label><br>
+                <select id="active" name="active">
+                    <option value="yes" <%= person.active !== false ? "selected" : "" %>>Yes</option>
+                    <option value="no" <%= person.active === false ? "selected" : "" %>>No</option>
+                </select>
+            </p>
+            <p>
+                <label for="password">Password<%= isNew ? "" : " (leave blank to keep)" %></label><br>
+                <input type="password" id="password" name="password" <%= isNew ? "required" : "" %> autocomplete="new-password">
+            </p>
+            <% if (!isNew) { %>
+            <p><label><input class="check" type="checkbox" name="reset_mfa" value="yes"> Reset authenticator app (they set it up again on next sign-in)</label></p>
+            <% } %>
+            <p><button class="sf-btn sf-btn-brand" type="submit">Save</button></p>
+        </form>
+        </section>
+    </main>
+</body>
+</html>

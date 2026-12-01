@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Users</title>
+    <link rel="stylesheet" href="/css/staff.css?v=3">
+</head>
+<body>
+    <header class="sf-global">
+        <a class="sf-mark" href="/admin/prospects">Solomon Rise &amp; Care</a>
+        <p class="sf-who"><%= staff.name %></p>
+    </header>
+    <nav class="sf-appnav" aria-label="Staff">
+        <a href="/admin/prospects">Inquiries</a>
+        <a href="/admin/pages">Pages</a>
+        <a href="/admin/staff" aria-current="page">Users</a>
+        <a href="/admin/logout">Log out</a>
+    </nav>
+    <main class="sf-workspace">
+        <section class="sf-list-head">
+            <p class="sf-object">Users</p>
+            <h1>All Users</h1>
+            <div class="sf-toolbar">
+                <a class="sf-btn sf-btn-brand" href="/admin/staff/new">New</a>
+            </div>
+            <p class="sf-meta"><%= people.length %> items</p>
+        </section>
+        <div class="sf-table-wrap">
+            <table class="sf-grid">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Active</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% people.forEach(function (person) { %>
+                    <tr>
+                        <td><a href="/admin/staff/<%= person.staff_id %>/edit"><%= person.name %></a></td>
+                        <td><%= person.email %></td>
+                        <td><%= person.role %></td>
+                        <td><%= person.active ? "Yes" : "No" %></td>
+                    </tr>
+                    <% }); %>
+                </tbody>
+            </table>
+        </div>
+    </main>
+</body>
+</html>

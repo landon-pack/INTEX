@@ -12,12 +12,16 @@
     "node": "24.x"
   },
   "dependencies": {
+    "bcryptjs": "^3.0.3",
     "body-parser": "^2.4.0",
     "ejs": "7.0.2",
     "express": "^5.1.0",
     "express-session": "^1.19.0",
     "knex": "3.3.0",
     "multer": "^2.5.0",
-    "pg": "8.23.1"
+    "nodemailer": "^10.6.2",
+    "otplib": "^13.6.0",
+    "pg": "8.23.1",
+    "sqlite3": "^6.0.1"
   }
 }

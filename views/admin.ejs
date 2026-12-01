@@ -3,22 +3,35 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Staff</title>
-    <link rel="stylesheet" href="/css/brand.css?v=2">
+    <title>Staff sign in</title>
+    <link rel="stylesheet" href="/css/staff.css?v=3">
 </head>
 <body>
-    <header class="site-header">
-        <a class="brand" href="/">Solomon Rise & Care</a>
-        <nav aria-label="Primary">
-                <a href="/">Home</a>
-                <a href="/about">About</a>
-                <a href="/work">Our Work</a>
-                <a href="/impact">Impact Map</a>
-                <a href="/businesses">Our Businesses</a>
-                <a href="/accountability">Accountability</a>
-                <a href="/get-involved">Get Involved</a>
-                <a href="/contact">Contact</a>
-            </nav>
+    <header class="sf-global">
+        <a class="sf-mark" href="/admin">Solomon Rise &amp; Care</a>
+        <p class="sf-who">Solomon Rise &amp; Care</p>
     </header>
+    <main class="sf-login">
+        <p class="sf-object">Staff</p>
+        <h1>Sign in</h1>
+        <% if (typeof error !== "undefined" && error) { %>
+        <p class="form-error">That email or password did not match, or sign-in is paused. Try again.</p>
+        <% } %>
+        <form class="sf-form" action="/admin/login" method="post">
+            <p>
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" autocomplete="username" required>
+            </p>
+            <p>
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" autocomplete="current-password" required>
+            </p>
+            <p><button class="sf-btn sf-btn-brand" type="submit">Continue</button></p>
+        </form>
+        <p>Next you will enter a code from your authenticator app.</p>
+        <% if (typeof localDemo !== "undefined" && localDemo) { %>
+        <p>Test login (this computer only): <strong>demo@solomonrise.org</strong> / <strong>demo123</strong></p>
+        <% } %>
+    </main>
 </body>
 </html>

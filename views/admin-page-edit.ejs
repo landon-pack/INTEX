@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit <%= meta.name %></title>
+    <link rel="stylesheet" href="/css/staff.css?v=3">
+</head>
+<body>
+    <header class="sf-global">
+        <a class="sf-mark" href="/admin/prospects">Solomon Rise &amp; Care</a>
+        <p class="sf-who"><%= staff.name %></p>
+    </header>
+    <nav class="sf-appnav" aria-label="Staff">
+        <a href="/admin/prospects">Inquiries</a>
+        <a href="/admin/pages" aria-current="page">Pages</a>
+        <% if (staff.role === "admin") { %>
+        <a href="/admin/staff">Users</a>
+        <% } %>
+        <a href="/admin/logout">Log out</a>
+    </nav>
+    <main class="sf-workspace">
+        <section class="sf-list-head">
+            <p class="sf-object">Pages</p>
+            <h1>Edit <%= meta.name %></h1>
+            <p class="sf-meta">Published version <%= page.published_version || "none" %>. Saving creates a new draft. Publish when it should go live.</p>
+            <div class="sf-toolbar">
+                <a class="sf-btn" href="/admin/pages/<%= meta.slug %>/preview">Preview draft</a>
+                <a class="sf-btn" href="<%= meta.path %>">View public page</a>
+                <a class="sf-btn" href="/admin/pages">All pages</a>
+            </div>
+        </section>
+        <div class="sf-cols">
+            <section class="sf-panel">
+                <h2>Draft copy</h2>
+                <form class="sf-form" action="/admin/pages/<%= meta.slug %>" method="post">
+                    <% blocks.forEach(function (block, index) { %>
+                    <details <%= index === 0 ? "open" : "" %>>
+                        <summary><%= block.block_type %> <%= block.heading ? "— " + block.heading : "" %></summary>
+                        <input type="hidden" name="block_type" value="<%= block.block_type %>">
+                        <p>
+                            <label for="heading-<%= index %>">Heading</label>
+                            <input id="heading-<%= index %>" type="text" name="heading" value="<%= block.heading || "" %>">
+                        </p>
+                        <p>
+                            <label for="text-<%= index %>">Text</label>
+                            <textarea id="text-<%= index %>" name="text" rows="4"><%= block.text || "" %></textarea>
+                        </p>
+                        <p>
+                            <label for="photo-<%= index %>">Photo path</label>
+                            <input id="photo-<%= index %>" type="text" name="photo_file" value="<%= block.photo_file || "" %>">
+                        </p>
+                        <p>
+                            <label for="caption-<%= index %>">Caption or extra link label</label>
+                            <input id="caption-<%= index %>" type="text" name="caption" value="<%= block.caption || "" %>">
+                        </p>
+                        <p>
+                            <label for="button-<%= index %>">Button label</label>
+                            <input id="button-<%= index %>" type="text" name="button_label" value="<%= block.button_label || "" %>">
+                        </p>
+                        <p>
+                            <label for="link-<%= index %>">Button link</label>
+                            <input id="link-<%= index %>" type="text" name="button_link" value="<%= block.button_link || "" %>">
+                        </p>
+                        <p>
+                            <label for="extra-<%= index %>">Extra link (optional)</label>
+                            <input id="extra-<%= index %>" type="text" name="record_type" value="<%= block.record_type || "" %>">
+                        </p>
+                    </details>
+                    <% }); %>
+                    <p>
+                        <label for="change_note">What changed</label>
+                        <input id="change_note" type="text" name="change_note" value="Draft saved">
+                    </p>
+                    <p class="sf-toolbar">
+                        <button class="sf-btn sf-btn-brand" type="submit">Save draft</button>
+                    </p>
+                </form>
+                <form action="/admin/pages/<%= meta.slug %>/publish" method="post">
+                    <p><button class="sf-btn sf-btn-brand" type="submit">Publish latest draft</button></p>
+                </form>
+            </section>
+            <section class="sf-panel">
+                <h2>Version history</h2>
+                <% versions.forEach(function (row) { %>
+                <p>
+                    Version <%= row.version_number %>
+                    <%= row.change_note || "" %>
+                    <% if (String(row.version_number) === String(page.published_version)) { %> (published)<% } %>
+                </p>
+                <form action="/admin/pages/<%= meta.slug %>/restore" method="post">
+                    <input type="hidden" name="version_number" value="<%= row.version_number %>">
+                    <button class="sf-btn" type="submit">Restore as new draft</button>
+                </form>
+                <% }); %>
+            </section>
+        </div>
+    </main>
+</body>
+</html>

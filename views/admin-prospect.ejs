@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= prospect.prospect_name %></title>
+    <link rel="stylesheet" href="/css/staff.css?v=3">
+</head>
+<body>
+    <header class="sf-global">
+        <a class="sf-mark" href="/admin/prospects">Solomon Rise &amp; Care</a>
+        <form class="sf-search" action="/admin/prospects" method="get">
+            <label class="honeypot" for="q">Search inquiries</label>
+            <input type="search" id="q" name="q" placeholder="Search inquiries">
+        </form>
+        <p class="sf-who"><%= staff.name %></p>
+    </header>
+    <nav class="sf-appnav" aria-label="Staff">
+        <a href="/admin/prospects" aria-current="page">Inquiries</a>
+        <% if (staff.role === "admin" || staff.role === "editor") { %>
+        <a href="/admin/pages">Pages</a>
+        <% } %>
+        <% if (staff.role === "admin") { %>
+        <a href="/admin/staff">Users</a>
+        <% } %>
+        <a href="/admin/logout">Log out</a>
+    </nav>
+    <main class="sf-workspace">
+        <section class="sf-highlight">
+            <p class="sf-object">Inquiry</p>
+            <h1><%= prospect.prospect_name %></h1>
+            <div class="sf-toolbar">
+                <% if (canEdit) { %>
+                <a class="sf-btn" href="/admin/prospects/<%= prospect.prospect_id %>/edit">Edit</a>
+                <% } %>
+                <a class="sf-btn" href="/admin/prospects">Back to list</a>
+            </div>
+            <div class="sf-fields">
+                <div>
+                    <span class="sf-field-label">Organization</span>
+                    <%= prospect.organization || "—" %>
+                </div>
+                <div>
+                    <span class="sf-field-label">Follow-up</span>
+                    <%= prospect.next_follow_up ? String(prospect.next_follow_up).slice(0, 10) : "—" %>
+                </div>
+                <div>
+                    <span class="sf-field-label">Amount</span>
+                    <%= prospect.estimated_amount ? (prospect.currency || "") + " " + prospect.estimated_amount : (prospect.giving_range || "—") %>
+                </div>
+                <div>
+                    <span class="sf-field-label">Owner</span>
+                    <%= prospect.owner_name || "Unassigned" %>
+                </div>
+            </div>
+
+            <% let currentIndex = statuses.indexOf(currentStatus); %>
+            <p class="sf-field-label">Status</p>
+            <ol class="sf-path">
+                <% statuses.forEach(function (status, i) { %>
+                <li class="<%= i < currentIndex ? "is-done" : (status === currentStatus ? "is-current" : "") %>">
+                    <% if (canEdit) { %>
+                    <form action="/admin/prospects/<%= prospect.prospect_id %>/status" method="post">
+                        <input type="hidden" name="status_name" value="<%= status %>">
+                        <button type="submit"><span class="step-num"><%= i + 1 %></span><%= status %></button>
+                    </form>
+                    <% } else { %>
+                    <button type="button" disabled><span class="step-num"><%= i + 1 %></span><%= status %></button>
+                    <% } %>
+                </li>
+                <% }); %>
+            </ol>
+            <% if (sameEmailCount > 1) { %>
+            <p class="sf-meta">Matched to this email on <%= sameEmailCount %> records.</p>
+            <% } %>
+            <% if (canEdit) { %>
+            <form class="sf-form" action="/admin/prospects/<%= prospect.prospect_id %>/owner" method="post">
+                <label for="owner_staff_id">Change owner</label>
+                <select id="owner_staff_id" name="owner_staff_id">
+                    <option value="">Unassigned</option>
+                    <% owners.forEach(function (owner) { %>
+                    <option value="<%= owner.staff_id %>" <%= String(prospect.owner_staff_id) === String(owner.staff_id) ? "selected" : "" %>><%= owner.name %></option>
+                    <% }); %>
+                </select>
+                <button class="sf-btn sf-btn-brand" type="submit">Save owner</button>
+            </form>
+            <% } %>
+        </section>
+
+        <div class="sf-cols">
+            <section class="sf-panel">
+                <h2>Details</h2>
+                <div class="sf-fields">
+                    <div><span class="sf-field-label">Kind</span><%= prospect.prospect_kind || "—" %></div>
+                    <div><span class="sf-field-label">Email</span><%= prospect.email %></div>
+                    <div><span class="sf-field-label">Phone</span><%= prospect.phone || "—" %></div>
+                    <div><span class="sf-field-label">Contact</span><%= prospect.contact_name || "—" %></div>
+                    <div><span class="sf-field-label">Relationship</span><%= prospect.relationship || "—" %></div>
+                    <div><span class="sf-field-label">Org role</span><%= prospect.org_role || "—" %></div>
+                    <div><span class="sf-field-label">Country</span><%= prospect.country || "—" %></div>
+                    <div><span class="sf-field-label">University</span><%= prospect.university_program || "—" %></div>
+                    <div><span class="sf-field-label">Source</span><%= prospect.source || "—" %></div>
+                    <div><span class="sf-field-label">Source page</span><%= prospect.source_page || "—" %></div>
+                    <div><span class="sf-field-label">Interest project</span><%= prospect.interest_project || "—" %></div>
+                    <div><span class="sf-field-label">Consent</span><%= prospect.consent_to_contact ? "Yes" : "No" %></div>
+                    <div><span class="sf-field-label">Newsletter</span><%= prospect.newsletter ? "Yes" : "No" %></div>
+                    <div><span class="sf-field-label">Pillars</span><%= pillars.map(function (row) { return row.pillar; }).join(", ") || "—" %></div>
+                    <div><span class="sf-field-label">Support</span><%= supports.map(function (row) { return row.support_type; }).join(", ") || "—" %></div>
+                </div>
+                <p><span class="sf-field-label">Message</span><%= prospect.message || "—" %></p>
+            </section>
+
+            <div>
+                <section class="sf-panel">
+                    <h2>Activity</h2>
+                    <% if (canEdit) { %>
+                    <form class="sf-form" action="/admin/prospects/<%= prospect.prospect_id %>/notes" method="post">
+                        <label for="note_text">New note</label>
+                        <textarea id="note_text" name="note_text" rows="3" required></textarea>
+                        <button class="sf-btn sf-btn-brand" type="submit">Save note</button>
+                    </form>
+                    <% } %>
+                    <% if (!notes.length) { %>
+                    <p>No notes yet.</p>
+                    <% } %>
+                    <% notes.forEach(function (note) { %>
+                    <p><strong><%= note.author_name || "Staff" %></strong> · <%= note.note_at %></p>
+                    <p><%= note.note_text %></p>
+                    <% }); %>
+                </section>
+                <section class="sf-panel" style="margin-top: 0.75rem;">
+                    <h2>Related</h2>
+                    <p>Stage history</p>
+                    <% history.forEach(function (row) { %>
+                    <p><%= row.status_name %> · <%= row.status_at %></p>
+                    <% }); %>
+                </section>
+            </div>
+        </div>
+    </main>
+</body>
+</html>
