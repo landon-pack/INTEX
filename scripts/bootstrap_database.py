@@ -35,7 +35,11 @@ with psycopg.connect(host=args.host, dbname='intex', user=admin['username'],
         cur.execute('REVOKE ALL ON DATABASE intex FROM PUBLIC')
         cur.execute('GRANT CONNECT, TEMPORARY ON DATABASE intex TO intex_app')
         cur.execute('REVOKE CREATE ON SCHEMA public FROM PUBLIC')
+        # PostgreSQL requires SET ROLE membership to assign schema ownership.
+        # Grant it only within this transaction, then remove it immediately.
+        cur.execute('GRANT intex_app TO intex_admin WITH SET TRUE')
         cur.execute('CREATE SCHEMA IF NOT EXISTS app AUTHORIZATION intex_app')
+        cur.execute('REVOKE intex_app FROM intex_admin')
         cur.execute('ALTER ROLE intex_app IN DATABASE intex SET search_path = app, public')
 
 with psycopg.connect(host=args.host, dbname='intex', user=app['username'],
