@@ -14,7 +14,8 @@ app.use(bodyParser.json());
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 
-app.use(express.static(path.join(__dirname, "public")));
+// One local stylesheet. Cache it so a return visit does not download it again.
+app.use(express.static(path.join(__dirname, "public"), { maxAge: "7d" }));
 
 app.use(session({
     secret: process.env.SESSION_SECRET || "intex_secret",
@@ -25,8 +26,45 @@ app.use(session({
 
 app.get('/health/live', (_req, res) => res.json({ status: 'live' }));
 
+app.get("/", (req, res) => {
+    console.log(req.hostname);
+    console.log(req.url);
+    res.render("index");
+});
 
-app.get('/', (_req, res) => res.render('index', { title: 'INTEX' }));
+// Blank pages for teammates. The route is here so the homepage tabs resolve.
+app.get("/about", (req, res) => {
+    res.render("about");
+});
+
+app.get("/work", (req, res) => {
+    res.render("work");
+});
+
+app.get("/impact", (req, res) => {
+    res.render("impact");
+});
+
+app.get("/businesses", (req, res) => {
+    res.render("businesses");
+});
+
+app.get("/accountability", (req, res) => {
+    res.render("accountability");
+});
+
+app.get("/get-involved", (req, res) => {
+    res.render("get-involved");
+});
+
+app.get("/contact", (req, res) => {
+    res.render("contact");
+});
+
+// Staff link at the bottom of the homepage. The page is empty for now.
+app.get("/admin", (req, res) => {
+    res.render("admin");
+});
 if (require.main === module) {
   const server = app.listen(process.env.PORT || 3000, '0.0.0.0', () => console.log('INTEX listening'));
   process.on('SIGTERM', () => {

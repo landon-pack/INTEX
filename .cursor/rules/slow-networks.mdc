@@ -1,0 +1,14 @@
+---
+description: Keep the Solomon Islands field app and admin light on data and battery
+alwaysApply: true
+---
+
+# Field app and admin
+
+The public donor site can be richer. The limit below is for screens staff use in the Solomon Islands: the field app and the admin tools.
+
+- A first load is HTML plus one local stylesheet.
+- Do not add JavaScript, web fonts, icon fonts, Bootstrap, or another CDN.
+- Prefer a native `<details>` element when something opens and closes.
+- No animation, shadow, blur, or background image.
+- If a photo is required, serve one compressed file from `public/`, sized for a phone screen.

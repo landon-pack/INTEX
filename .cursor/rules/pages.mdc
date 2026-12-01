@@ -1,0 +1,14 @@
+---
+description: How INTEX pages and routes are written
+alwaysApply: true
+---
+
+# Pages
+
+Each page is its own file in `views/`, a complete HTML document. Do not use EJS includes or partials.
+
+Routes live in `server.js`. Render with `res.render("name")`. Match the existing `app.get` style.
+
+Copy the header from `views/index.ejs` onto a new page and set `aria-current="page"` on that page's link. Leave teammate pages otherwise empty.
+
+Link `/css/brand.css` and use the color variables already defined there. A short script is fine on a public donor page. Do not add one to the field app or admin.
