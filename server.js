@@ -671,6 +671,36 @@ async function savePillarsAndSupport(prospectId, pillars, supports) {
     }
 }
 
+// Keep only a same-site page path so form input cannot save an outside URL.
+function normalizeSourcePage(value) {
+    if (typeof value !== "string") return "/contact";
+    let sourcePage = value.trim();
+    if (!sourcePage || sourcePage.length > 255 || !sourcePage.startsWith("/") ||
+        sourcePage.startsWith("//") || sourcePage.includes("\\") || /[\u0000-\u001f]/.test(sourcePage)) {
+        return "/contact";
+    }
+    try {
+        let parsed = new URL(sourcePage, "https://src.invalid");
+        return parsed.origin === "https://src.invalid" ? parsed.pathname : "/contact";
+    } catch (err) {
+        return "/contact";
+    }
+}
+
+// Read the page that linked to Contact, but ignore external referrers and query details.
+function contactSourcePage(req) {
+    let referrer = req.get("referer");
+    let requestHost = req.get("host");
+    if (!referrer || !requestHost) return "/contact";
+    try {
+        let referrerUrl = new URL(referrer);
+        if (referrerUrl.host.toLowerCase() !== requestHost.toLowerCase()) return "/contact";
+        return normalizeSourcePage(referrerUrl.pathname);
+    } catch (err) {
+        return "/contact";
+    }
+}
+
 async function createInquiryProspect(input, ownerStaffId) {
     let db = getDb();
     let type = inquiryTypeFromBody(input.inquiryType);
@@ -707,7 +737,7 @@ async function createInquiryProspect(input, ownerStaffId) {
         organization_id: organizationId,
         inquiry_type: type,
         message: input.message || "No message provided.",
-        source_page: input.source_page || "/contact",
+        source_page: normalizeSourcePage(input.source_page),
         university_program: emptyToNull(input.university_program),
         giving_range: givingRangeLabel(input.giving_range),
         estimated_amount: amount,
@@ -1146,7 +1176,8 @@ app.get("/contact", async (req, res) => {
     delete req.session.contactSent;
     await renderManagedPage("contact", res, {
         inquiryType: inquiryType,
-        sent: sent
+        sent: sent,
+        sourcePage: contactSourcePage(req)
     });
 });
 
@@ -1183,7 +1214,7 @@ app.post("/contact", async (req, res) => {
             organization: req.body.organization,
             inquiryType: req.body.inquiryType,
             message: req.body.message,
-            source_page: req.body.sourcePage || "/contact",
+            source_page: normalizeSourcePage(req.body.sourcePage),
             university_program: req.body.universityProgram,
             giving_range: req.body.givingRange,
             newsletter: req.body.newsletter === "yes",
