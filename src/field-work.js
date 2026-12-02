@@ -294,7 +294,7 @@ async function publicImpactEntries(db) {
         .where("e.review_status", "approved")
         .whereNotNull("e.client_id")
         .select(
-            "e.entry_id", "e.entry_date", "e.entry_type", "e.latitude", "e.longitude",
+            "e.entry_id", "e.project_id", "e.entry_date", "e.entry_type", "e.latitude", "e.longitude",
             "e.people_served", "e.employees", "e.hours_worked", "e.monthly_revenue",
             "e.currency", "e.story_text", "e.reported_place",
             "p.project_name", "p.project_kind", "p.description as project_description",
