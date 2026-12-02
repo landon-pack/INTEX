@@ -919,15 +919,18 @@ app.get("/contact", (req, res) => {
     // Keep only inquiry types that the contact form recognizes, then pass the selection to its template.
     let inquiryTypes = ["donor", "funder", "university", "business", "volunteer", "other"];
     let inquiryType = inquiryTypes.includes(req.query.type) ? req.query.type : "";
+    let sent = req.session.contactSent === true;
+    delete req.session.contactSent;
     res.render("contact", {
         inquiryType: inquiryType,
-        sent: req.query.sent === "1"
+        sent: sent
     });
 });
 
 app.post("/contact", async (req, res) => {
     if (req.body.company_url) {
-        return res.redirect("/contact?sent=1");
+        req.session.contactSent = true;
+        return res.redirect("/contact");
     }
     let ip = clientIp(req);
     try {
@@ -971,7 +974,8 @@ app.post("/contact", async (req, res) => {
             "Thank you for contacting Solomon Rise & Care. A staff member will follow up."
         );
 
-        res.redirect("/contact?sent=1");
+        req.session.contactSent = true;
+        res.redirect("/contact");
     } catch (err) {
         console.error(err);
         res.status(503).send("The inquiry could not be saved right now.");
