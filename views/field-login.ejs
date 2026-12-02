@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1F5F8B">
+    <title>SRC Field</title>
+    <link rel="manifest" href="/manifest-field.json">
+    <link rel="stylesheet" href="/css/field.css">
+</head>
+<body>
+    <header class="fl-bar">
+        <p class="fl-mark">SRC Field</p>
+    </header>
+    <main class="fl-box">
+        <h1>Sign in</h1>
+        <% if (typeof error !== "undefined" && error) { %>
+        <p class="fl-err">Email or password did not work. Try again.</p>
+        <% } %>
+        <form action="/field/login" method="post">
+            <p>
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" autocomplete="username" required>
+            </p>
+            <p>
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" autocomplete="current-password" required>
+            </p>
+            <p><button class="fl-btn fl-btn-main" type="submit">Sign in</button></p>
+        </form>
+    </main>
+    <script src="/js/field.js"></script>
+</body>
+</html>

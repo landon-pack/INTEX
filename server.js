@@ -16,9 +16,16 @@ function isLocalDemo() {
     return !process.env.DB_HOST;
 }
 const { getDb, closeDb } = require("./src/db");
-const { resetLegacyAppTables, createAppTables, seedLookups } = require("./src/schema");
+const { resetLegacyAppTables, createAppTables, seedLookups, migrateFieldColumns, seedFieldCatalog } = require("./src/schema");
+const fieldWork = require("./src/field-work");
 
-let STAFF_ROLES = ["admin", "editor", "viewer"];
+let STAFF_ROLES = ["admin", "editor", "viewer", "field"];
+let FIELD_UPLOAD_DIR = path.join(__dirname, "public", "uploads", "field");
+fs.mkdirSync(FIELD_UPLOAD_DIR, { recursive: true });
+let fieldPhotos = multer({
+    dest: FIELD_UPLOAD_DIR,
+    limits: { fileSize: 1 * 1024 * 1024 }
+});
 let PROSPECT_STATUSES = ["New", "Contacted", "In conversation", "Partner/Donor", "Closed"];
 let PROSPECT_KINDS = ["Person", "Organization"];
 let PILLARS = ["Education", "Basic human needs", "Job creation"];
@@ -207,8 +214,13 @@ async function ensureTables() {
     let db = getDb();
     await resetLegacyAppTables(db);
     await createAppTables(db);
+    await migrateFieldColumns(db);
     await splitLegacyNameColumn(db, "staff", "staff_id", "name", "first_name", "last_name");
     await seedLookups(db);
+    await seedFieldCatalog(db);
+    if (!fs.existsSync(FIELD_UPLOAD_DIR)) {
+        fs.mkdirSync(FIELD_UPLOAD_DIR, { recursive: true });
+    }
 
     if (!(await db.schema.hasColumn("staff", "password_hash"))) {
         await db.schema.table("staff", function (table) {
@@ -277,6 +289,21 @@ async function ensureTables() {
                 note_text: "Sample note so you can see the record page."
             });
         }
+        let fieldEmail = "field@solomonrise.org";
+        let fieldPerson = await db("staff").where({ email: fieldEmail }).first();
+        if (!fieldPerson) {
+            await db("staff").insert({
+                email: fieldEmail,
+                first_name: "Demo",
+                last_name: "Field",
+                role: "field",
+                active: true,
+                mfa_enrolled: false,
+                password_hash: await bcrypt.hash("demo123", 10),
+                hourly_wage: 20,
+                wage_currency: "SBD"
+            });
+        }
     }
 
     if (process.env.STAFF_SEED_EMAIL && process.env.STAFF_SEED_PASSWORD) {
@@ -315,6 +342,32 @@ function requireStaff(req, res, next) {
         if (!staff) {
             req.session.destroy(function () {
                 res.redirect("/admin");
+            });
+            return;
+        }
+        if (staff.role === "field" && String(req.path || "").indexOf("/admin") === 0) {
+            return res.redirect("/field");
+        }
+        req.staff = staff;
+        next();
+    }).catch(next);
+}
+
+function keepSignedIn(req) {
+    req.session.cookie.maxAge = 90 * 24 * 60 * 60 * 1000;
+}
+
+function requireFieldStaff(req, res, next) {
+    if (!req.session.staffId) {
+        if (req.path && req.path.indexOf("/field/api/") === 0) {
+            return res.status(401).json({ error: "sign in" });
+        }
+        return res.redirect("/field/login");
+    }
+    loadStaff(req.session.staffId).then(function (staff) {
+        if (!staff) {
+            req.session.destroy(function () {
+                res.redirect("/field/login");
             });
             return;
         }
@@ -883,7 +936,13 @@ app.get("/health/ready", async (_req, res) => {
 app.get("/", async (req, res) => {
     console.log(req.hostname);
     console.log(req.url);
-    await renderManagedPage("home", res);
+    let impactTotals = null;
+    try {
+        impactTotals = await fieldWork.publicImpactTotals(getDb());
+    } catch (err) {
+        console.error(err);
+    }
+    await renderManagedPage("home", res, { impactTotals: impactTotals });
 });
 
 app.get("/about", async (req, res) => {
@@ -894,8 +953,21 @@ app.get("/work", (req, res) => {
     res.render("work");
 });
 
-app.get("/impact", (req, res) => {
-    res.render("impact");
+app.get("/impact", async (req, res) => {
+    let impactTotals = {
+        hasApproved: false,
+        people_served: 0,
+        employees: 0,
+        hours_worked: 0,
+        monthly_revenue: 0,
+        as_of: null
+    };
+    try {
+        impactTotals = await fieldWork.publicImpactTotals(getDb());
+    } catch (err) {
+        console.error(err);
+    }
+    res.render("impact", { impactTotals: impactTotals });
 });
 
 app.get("/businesses", (req, res) => {
@@ -982,10 +1054,221 @@ app.post("/contact", async (req, res) => {
     }
 });
 
-// Staff login: email + password, then authenticator app code.
-app.get("/admin", (req, res) => {
+async function fieldLists() {
+    let db = getDb();
+    let projects = await db("project").orderBy("project_name");
+    let communities = await db("community").orderBy("community_name");
+    return { projects: projects, communities: communities };
+}
+
+function finishFieldLogin(req, res, staff) {
+    keepSignedIn(req);
+    req.session.staffId = staff.staff_id;
+    req.session.pendingStaffId = null;
+    res.redirect("/field");
+}
+
+app.get("/field/sw.js", (req, res) => {
+    res.set("Service-Worker-Allowed", "/field");
+    res.type("js");
+    res.sendFile(path.join(__dirname, "public", "sw-field.js"));
+});
+
+app.get("/field/login", (req, res) => {
     if (req.session.staffId) {
-        return res.redirect("/admin/prospects");
+        return res.redirect("/field");
+    }
+    res.render("field-login", { error: req.query.error === "1" });
+});
+
+app.post("/field/login", async (req, res) => {
+    let email = (req.body.email || "").trim().toLowerCase();
+    let password = req.body.password || "";
+    let ip = clientIp(req);
+    try {
+        if (await recentFailures(email, ip) >= LOGIN_LOCK_AFTER) {
+            return res.redirect("/field/login?error=1");
+        }
+        let staff = await getDb()("staff").where({ email: email, active: true }).first();
+        let passwordOk = staff && staff.password_hash && await bcrypt.compare(password, staff.password_hash);
+        if (!passwordOk) {
+            await recordLogin(staff ? staff.staff_id : null, "failure", ip, email);
+            return res.redirect("/field/login?error=1");
+        }
+        if (staff.mfa_enrolled && staff.mfa_secret) {
+            req.session.pendingStaffId = staff.staff_id;
+            return res.redirect("/field/mfa");
+        }
+        await recordLogin(staff.staff_id, "success", ip, email);
+        finishFieldLogin(req, res, staff);
+    } catch (err) {
+        console.error(err);
+        res.redirect("/field/login?error=1");
+    }
+});
+
+app.get("/field/mfa", async (req, res) => {
+    if (!req.session.pendingStaffId) {
+        return res.redirect("/field/login");
+    }
+    res.render("field-mfa", { error: req.query.error === "1" });
+});
+
+app.post("/field/mfa", async (req, res) => {
+    let code = (req.body.code || "").trim();
+    let ip = clientIp(req);
+    try {
+        if (!req.session.pendingStaffId) {
+            return res.redirect("/field/login");
+        }
+        let staff = await getDb()("staff").where({ staff_id: req.session.pendingStaffId }).first();
+        if (!staff || !staff.mfa_secret) {
+            return res.redirect("/field/login");
+        }
+        let result = await verify({ secret: staff.mfa_secret, token: code });
+        if (!result.valid) {
+            await recordLogin(staff.staff_id, "failure", ip, staff.email);
+            return res.redirect("/field/mfa?error=1");
+        }
+        await recordLogin(staff.staff_id, "success", ip, staff.email);
+        finishFieldLogin(req, res, staff);
+    } catch (err) {
+        console.error(err);
+        res.redirect("/field/login?error=1");
+    }
+});
+
+app.get("/field/logout", (req, res) => {
+    req.session.destroy(function () {
+        res.redirect("/field/login");
+    });
+});
+
+app.get("/field", requireFieldStaff, (req, res) => {
+    res.render("field", { staff: req.staff });
+});
+
+app.get("/field/record", requireFieldStaff, async (req, res) => {
+    let lists = await fieldLists();
+    res.render("field-record", {
+        staff: req.staff,
+        projects: lists.projects,
+        communities: lists.communities
+    });
+});
+
+app.get("/field/api/bootstrap", requireFieldStaff, async (req, res) => {
+    let lists = await fieldLists();
+    res.json({
+        staff: { name: req.staff.name },
+        projects: lists.projects,
+        communities: lists.communities
+    });
+});
+
+app.post("/field/api/sync", requireFieldStaff, async (req, res) => {
+    try {
+        let items = Array.isArray(req.body && req.body.entries) ? req.body.entries : [];
+        let results = [];
+        for (let i = 0; i < items.length; i += 1) {
+            try {
+                results.push(await fieldWork.syncOneEntry(getDb(), insertAndId, req.staff, items[i]));
+            } catch (err) {
+                if (String(err && err.message).indexOf("UNIQUE") !== -1 || err.code === "23505") {
+                    let existing = await getDb()("field_entry").where({ client_id: items[i].client_id }).first();
+                    results.push({
+                        client_id: items[i].client_id,
+                        entry_id: existing && existing.entry_id,
+                        status: "saved"
+                    });
+                } else {
+                    throw err;
+                }
+            }
+        }
+        res.json({ results: results });
+    } catch (err) {
+        console.error(err);
+        res.status(503).json({ error: "not saved" });
+    }
+});
+
+app.post("/field/api/photos", requireFieldStaff, fieldPhotos.single("file"), async (req, res) => {
+    try {
+        if (!req.file) {
+            return res.status(400).json({ error: "missing file" });
+        }
+        let clientId = req.body.client_id;
+        let order = fieldWork.asNumber(req.body.photo_order) || 1;
+        let entry = await getDb()("field_entry").where({ client_id: clientId }).first();
+        if (!entry) {
+            fs.unlink(req.file.path, function () {});
+            return res.status(404).json({ error: "missing entry" });
+        }
+        let ext = ".jpg";
+        let stored = entry.entry_id + "-" + order + ext;
+        let dest = path.join(FIELD_UPLOAD_DIR, stored);
+        fs.renameSync(req.file.path, dest);
+        let photoKey = "/uploads/field/" + stored;
+        let existingPhoto = await getDb()("entry_photo").where({
+            entry_id: entry.entry_id,
+            photo_order: order
+        }).first();
+        let photoId = existingPhoto && existingPhoto.photo_id;
+        if (existingPhoto) {
+            await getDb()("entry_photo").where({ photo_id: photoId }).update({ photo_file_key: photoKey });
+        } else {
+            photoId = await insertAndId("entry_photo", {
+                entry_id: entry.entry_id,
+                photo_order: order,
+                photo_file_key: photoKey
+            }, "photo_id");
+        }
+        let metas = fieldWork.parseJson(entry.photo_json, []);
+        let meta = metas.find(function (row) {
+            return Number(row.photo_order) === order;
+        }) || metas[order - 1] || {};
+        if (!meta.consent_ok || !meta.person_first_name) {
+            fs.unlink(dest, function () {});
+            if (!existingPhoto) {
+                await getDb()("entry_photo").where({ photo_id: photoId }).del();
+            }
+            return res.status(400).json({ error: "need consent" });
+        }
+        if (meta.is_child && !meta.guardian_first_name) {
+            fs.unlink(dest, function () {});
+            if (!existingPhoto) {
+                await getDb()("entry_photo").where({ photo_id: photoId }).del();
+            }
+            return res.status(400).json({ error: "need guardian" });
+        }
+        let already = await getDb()("photo_consent").where({ photo_id: photoId }).first();
+        if (!already) {
+            await getDb()("photo_consent").insert({
+                photo_id: photoId,
+                person_first_name: meta.person_first_name,
+                consent_date: fieldWork.asDate(entry.entry_date),
+                is_child: !!meta.is_child,
+                guardian_first_name: meta.guardian_first_name || null
+            });
+        }
+        res.json({ ok: true, photo_id: photoId });
+    } catch (err) {
+        console.error(err);
+        res.status(503).json({ error: "not saved" });
+    }
+});
+
+// Staff login: email + password, then authenticator app code.
+app.get("/admin", async (req, res) => {
+    if (req.session.staffId) {
+        let staff = await loadStaff(req.session.staffId);
+        if (staff && staff.role === "field") {
+            return res.redirect("/field");
+        }
+        if (staff) {
+            return res.redirect("/admin/prospects");
+        }
     }
     res.render("admin", { error: req.query.error === "1", localDemo: isLocalDemo() });
 });
@@ -1004,6 +1287,9 @@ app.post("/admin/login", async (req, res) => {
         if (!passwordOk) {
             await recordLogin(staff ? staff.staff_id : null, "failure", ip, email);
             return res.redirect("/admin?error=1");
+        }
+        if (staff.role === "field") {
+            return res.redirect("/field/login");
         }
         // Password is good. Do not set staffId yet — they still need the app code.
         req.session.pendingStaffId = staff.staff_id;
@@ -1077,7 +1363,10 @@ app.post("/admin/mfa", async (req, res) => {
         await recordLogin(staff.staff_id, "success", ip, staff.email);
         req.session.staffId = staff.staff_id;
         req.session.pendingStaffId = null;
-        res.redirect("/admin/prospects");
+        keepSignedIn(req);
+        req.session.staffId = staff.staff_id;
+        req.session.pendingStaffId = null;
+        res.redirect(staff.role === "field" ? "/field" : "/admin/prospects");
     } catch (err) {
         console.error(err);
         res.redirect("/admin?error=1");
@@ -1088,6 +1377,182 @@ app.get("/admin/logout", (req, res) => {
     req.session.destroy(function () {
         res.redirect("/admin");
     });
+});
+
+async function loadEntry(id) {
+    let db = getDb();
+    let entry = await db("field_entry as e")
+        .leftJoin("project as p", "p.project_id", "e.project_id")
+        .leftJoin("community as c", "c.community_id", "e.community_id")
+        .leftJoin("staff as rec", "rec.staff_id", "e.recorded_by")
+        .leftJoin("staff as rev", "rev.staff_id", "e.reviewed_by")
+        .where("e.entry_id", id)
+        .select(
+            "e.*",
+            "p.project_name",
+            "c.community_name",
+            "rec.first_name as rec_first",
+            "rec.last_name as rec_last",
+            "rev.first_name as rev_first",
+            "rev.last_name as rev_last"
+        )
+        .first();
+    if (!entry) return null;
+    entry.project_name = entry.project_name || entry.reported_project;
+    entry.community_name = entry.community_name || entry.reported_place;
+    entry.recorder_name = displayName({ first_name: entry.rec_first, last_name: entry.rec_last });
+    entry.reviewer_name = displayName({ first_name: entry.rev_first, last_name: entry.rev_last });
+    return entry;
+}
+
+app.get("/admin/entries", requireStaff, requireRole("admin", "editor"), async (req, res) => {
+    let db = getDb();
+    let query = db("field_entry as e")
+        .leftJoin("project as p", "p.project_id", "e.project_id")
+        .leftJoin("community as c", "c.community_id", "e.community_id")
+        .leftJoin("staff as rec", "rec.staff_id", "e.recorded_by")
+        .select(
+            "e.entry_id",
+            "e.entry_date",
+            "e.people_served",
+            "e.hours_worked",
+            "e.monthly_revenue",
+            "e.review_status",
+            "p.project_name",
+            "c.community_name",
+            "e.reported_project",
+            "e.reported_place",
+            "rec.first_name as rec_first",
+            "rec.last_name as rec_last"
+        )
+        .orderBy("e.entry_date", "desc")
+        .orderBy("e.entry_id", "desc");
+    if (req.query.status) {
+        query = query.where("e.review_status", req.query.status);
+    }
+    let entries = await query;
+    entries.forEach(function (row) {
+        row.project_name = row.project_name || row.reported_project;
+        row.community_name = row.community_name || row.reported_place;
+        row.recorder_name = displayName({ first_name: row.rec_first, last_name: row.rec_last });
+    });
+    res.render("admin-entries", { staff: req.staff, entries: entries, query: req.query });
+});
+
+app.get("/admin/entries/:id", requireStaff, requireRole("admin", "editor"), async (req, res) => {
+    let entry = await loadEntry(req.params.id);
+    if (!entry) return res.status(404).send("Entry not found.");
+    let photos = await getDb()("entry_photo").where({ entry_id: entry.entry_id }).orderBy("photo_order");
+    let consents = await getDb()("photo_consent").whereIn("photo_id", photos.map(function (row) { return row.photo_id; }).concat([0]));
+    photos.forEach(function (photo) {
+        photo.url = photo.photo_file_key;
+        let names = consents.filter(function (row) { return String(row.photo_id) === String(photo.photo_id); });
+        photo.caption = names.map(function (row) { return row.person_first_name; }).join(", ") || photo.caption;
+    });
+    entry.consent_summary = consents.length ? (consents.length + " consent record(s)") : "";
+    res.render("admin-entry", { staff: req.staff, entry: entry, photos: photos });
+});
+
+app.post("/admin/entries/:id/review", requireStaff, requireRole("admin", "editor"), async (req, res) => {
+    let status = req.body.review_status;
+    if (status !== "approved" && status !== "rejected") {
+        return res.redirect("/admin/entries/" + req.params.id);
+    }
+    if (status === "approved") {
+        let open = await getDb()("field_conflict").where({ status: "open" }).andWhere(function () {
+            this.where("left_entry_id", req.params.id).orWhere("right_entry_id", req.params.id);
+        }).first();
+        if (open) {
+            return res.redirect("/admin/conflicts/" + open.conflict_id);
+        }
+    }
+    await getDb()("field_entry").where({ entry_id: req.params.id }).update({
+        review_status: status,
+        reviewed_by: req.staff.staff_id,
+        reviewed_at: new Date()
+    });
+    res.redirect("/admin/entries/" + req.params.id);
+});
+
+app.get("/admin/conflicts", requireStaff, requireRole("admin", "editor"), async (req, res) => {
+    let rows = await getDb()("field_conflict as f")
+        .leftJoin("project as p", "p.project_id", "f.project_id")
+        .leftJoin("community as c", "c.community_id", "f.community_id")
+        .where("f.status", "open")
+        .select("f.conflict_id", "f.entry_date", "f.status", "p.project_name", "c.community_name")
+        .orderBy("f.conflict_id", "desc");
+    res.render("admin-conflicts", { staff: req.staff, conflicts: rows });
+});
+
+app.get("/admin/conflicts/:id", requireStaff, requireRole("admin", "editor"), async (req, res) => {
+    let conflict = await getDb()("field_conflict as f")
+        .leftJoin("project as p", "p.project_id", "f.project_id")
+        .leftJoin("community as c", "c.community_id", "f.community_id")
+        .where("f.conflict_id", req.params.id)
+        .select("f.*", "p.project_name", "c.community_name")
+        .first();
+    if (!conflict) return res.status(404).send("Conflict not found.");
+    let left = fieldWork.parseJson(conflict.left_json, {});
+    let right = fieldWork.parseJson(conflict.right_json, {});
+    res.render("admin-conflict", {
+        staff: req.staff,
+        conflict: conflict,
+        left: left,
+        right: right,
+        fields: ["people_served", "employees", "hours_worked", "monthly_revenue", "note"]
+    });
+});
+
+app.post("/admin/conflicts/:id/resolve", requireStaff, requireRole("admin", "editor"), async (req, res) => {
+    let db = getDb();
+    let conflict = await db("field_conflict").where({ conflict_id: req.params.id }).first();
+    if (!conflict) return res.status(404).send("Conflict not found.");
+    let left = await db("field_entry").where({ entry_id: conflict.left_entry_id }).first();
+    let right = await db("field_entry").where({ entry_id: conflict.right_entry_id }).first();
+    let choice = req.body.action || req.body.choice || "merge";
+    if (Array.isArray(choice)) {
+        choice = choice[choice.length - 1];
+    }
+    let keepId = left.entry_id;
+    let dropId = right.entry_id;
+    if (choice === "right") {
+        keepId = right.entry_id;
+        dropId = left.entry_id;
+    }
+    if (choice === "merge") {
+        let fields = ["people_served", "employees", "hours_worked", "monthly_revenue", "note"];
+        let updates = {};
+        let leftSnap = fieldWork.parseJson(conflict.left_json, left);
+        let rightSnap = fieldWork.parseJson(conflict.right_json, right);
+        let keep = req.body.keep || {};
+        let merge = req.body.merge || {};
+        fields.forEach(function (field) {
+            let custom = merge[field];
+            if (custom != null && String(custom).trim() !== "") {
+                updates[field] = field === "note" ? String(custom).trim() : fieldWork.asNumber(custom);
+                return;
+            }
+            updates[field] = keep[field] === "keep_right" ? rightSnap[field] : leftSnap[field];
+        });
+        if (updates.monthly_revenue != null && !left.currency && !right.currency) {
+            updates.currency = "SBD";
+        } else if (updates.monthly_revenue != null) {
+            updates.currency = left.currency || right.currency || "SBD";
+        }
+        await db("field_entry").where({ entry_id: keepId }).update(updates);
+    }
+    await db("field_entry").where({ entry_id: dropId }).update({
+        review_status: "rejected",
+        reviewed_by: req.staff.staff_id,
+        reviewed_at: new Date()
+    });
+    await db("field_conflict").where({ conflict_id: conflict.conflict_id }).update({
+        status: "resolved",
+        resolved_entry_id: keepId,
+        resolved_by: req.staff.staff_id,
+        resolved_at: new Date()
+    });
+    res.redirect("/admin/entries/" + keepId);
 });
 
 app.get("/admin/pages", requireStaff, requireRole("admin", "editor"), async (req, res) => {
@@ -1523,7 +1988,14 @@ app.post("/admin/prospects/:id/notes", requireStaff, requireRole("admin", "edito
 // Users tab. Matches the staff table on the ERD.
 app.get("/admin/staff", requireStaff, requireRole("admin"), async (req, res) => {
     let people = await getDb()("staff").orderBy("last_name").orderBy("first_name");
-    people.forEach(function (person) { withDisplayName(person); });
+    for (let i = 0; i < people.length; i += 1) {
+        withDisplayName(people[i]);
+        let weeks = await fieldWork.staffWeekSummaries(getDb(), people[i]);
+        let current = fieldWork.thisWeekHours(weeks);
+        people[i].week_hours = current.hours;
+        people[i].week_owed = current.owed;
+        people[i].week_revenue = current.revenue;
+    }
     res.render("admin-staff", {
         staff: req.staff,
         people: people,
@@ -1534,7 +2006,7 @@ app.get("/admin/staff", requireStaff, requireRole("admin"), async (req, res) => 
 });
 
 app.get("/admin/staff/new", requireStaff, requireRole("admin"), (req, res) => {
-    res.render("admin-staff-edit", { staff: req.staff, person: {}, isNew: true, roles: STAFF_ROLES });
+    res.render("admin-staff-edit", { staff: req.staff, person: {}, isNew: true, roles: STAFF_ROLES, weeks: [] });
 });
 
 app.post("/admin/staff/new", requireStaff, requireRole("admin"), async (req, res) => {
@@ -1553,7 +2025,9 @@ app.post("/admin/staff/new", requireStaff, requireRole("admin"), async (req, res
             role: STAFF_ROLES.indexOf(req.body.role) === -1 ? "viewer" : req.body.role,
             active: req.body.active !== "no",
             mfa_enrolled: false,
-            password_hash: passwordHash
+            password_hash: passwordHash,
+            hourly_wage: fieldWork.asNumber(req.body.hourly_wage),
+            wage_currency: (req.body.wage_currency || "SBD").trim().slice(0, 3).toUpperCase() || "SBD"
         });
         void passwordSet;
         res.redirect("/admin/staff?saved=1");
@@ -1566,7 +2040,8 @@ app.post("/admin/staff/new", requireStaff, requireRole("admin"), async (req, res
 app.get("/admin/staff/:id/edit", requireStaff, requireRole("admin"), async (req, res) => {
     let person = withDisplayName(await getDb()("staff").where({ staff_id: req.params.id }).first());
     if (!person) return res.status(404).send("Staff member not found.");
-    res.render("admin-staff-edit", { staff: req.staff, person: person, isNew: false, roles: STAFF_ROLES });
+    let weeks = await fieldWork.staffWeekSummaries(getDb(), person);
+    res.render("admin-staff-edit", { staff: req.staff, person: person, isNew: false, roles: STAFF_ROLES, weeks: weeks });
 });
 
 app.post("/admin/staff/:id/edit", requireStaff, requireRole("admin"), async (req, res) => {
@@ -1577,7 +2052,9 @@ app.post("/admin/staff/:id/edit", requireStaff, requireRole("admin"), async (req
             first_name: person.first_name,
             last_name: person.last_name,
             role: STAFF_ROLES.indexOf(req.body.role) === -1 ? "viewer" : req.body.role,
-            active: req.body.active !== "no"
+            active: req.body.active !== "no",
+            hourly_wage: fieldWork.asNumber(req.body.hourly_wage),
+            wage_currency: (req.body.wage_currency || "SBD").trim().slice(0, 3).toUpperCase() || "SBD"
         };
         if (req.body.password) {
             updates.password_hash = await bcrypt.hash(req.body.password, 10);
@@ -1593,6 +2070,23 @@ app.post("/admin/staff/:id/edit", requireStaff, requireRole("admin"), async (req
         console.error(err);
         res.status(503).send("The user could not be saved.");
     }
+});
+
+app.post("/admin/staff/:id/pay-week", requireStaff, requireRole("admin"), async (req, res) => {
+    let weekStart = fieldWork.asDate(req.body.week_start);
+    if (!weekStart) return res.redirect("/admin/staff/" + req.params.id + "/edit");
+    let db = getDb();
+    let existing = await db("staff_pay_week").where({ staff_id: req.params.id, week_start: weekStart }).first();
+    if (existing) {
+        await db("staff_pay_week").where({ pay_week_id: existing.pay_week_id }).update({ paid: true });
+    } else {
+        await db("staff_pay_week").insert({
+            staff_id: req.params.id,
+            week_start: weekStart,
+            paid: true
+        });
+    }
+    res.redirect("/admin/staff/" + req.params.id + "/edit");
 });
 
 async function reassignStaffWork(db, fromId, toId) {

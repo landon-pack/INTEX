@@ -30,6 +30,8 @@ async function resetLegacyAppTables(db) {
         "photo_consent",
         "story_consent",
         "entry_photo",
+        "field_conflict",
+        "staff_pay_week",
         "field_entry",
         "project_community",
         "project",
@@ -64,6 +66,8 @@ async function createAppTables(db) {
         table.text("password_hash");
         table.string("mfa_secret");
         table.boolean("mfa_enrolled").notNullable().defaultTo(false);
+        table.decimal("hourly_wage", 10, 2);
+        table.string("wage_currency", 3);
         table.timestamp("created_at").defaultTo(db.fn.now());
     });
 
@@ -128,6 +132,33 @@ async function createAppTables(db) {
         table.text("story_text");
         table.string("review_status").notNullable().defaultTo("pending");
         table.timestamp("reviewed_at");
+        table.string("client_id").unique();
+        table.text("photo_json");
+        table.string("reported_project");
+        table.string("reported_place");
+    });
+
+    await createTable(db, "field_conflict", function (table) {
+        table.increments("conflict_id");
+        table.integer("left_entry_id").notNullable().references("entry_id").inTable("field_entry");
+        table.integer("right_entry_id").notNullable().references("entry_id").inTable("field_entry");
+        table.integer("project_id").references("project_id").inTable("project");
+        table.integer("community_id");
+        table.date("entry_date");
+        table.string("status").notNullable().defaultTo("open");
+        table.integer("resolved_entry_id").references("entry_id").inTable("field_entry");
+        table.integer("resolved_by").references("staff_id").inTable("staff");
+        table.timestamp("resolved_at");
+        table.text("left_json");
+        table.text("right_json");
+    });
+
+    await createTable(db, "staff_pay_week", function (table) {
+        table.increments("pay_week_id");
+        table.integer("staff_id").notNullable().references("staff_id").inTable("staff");
+        table.date("week_start").notNullable();
+        table.boolean("paid").notNullable().defaultTo(false);
+        table.unique(["staff_id", "week_start"]);
     });
 
     await createTable(db, "entry_photo", function (table) {
@@ -296,6 +327,82 @@ async function createAppTables(db) {
     });
 }
 
+async function addColumnIfMissing(db, tableName, column, build) {
+    if (!(await db.schema.hasTable(tableName))) return;
+    if (await db.schema.hasColumn(tableName, column)) return;
+    await db.schema.table(tableName, build);
+}
+
+async function migrateFieldColumns(db) {
+    await addColumnIfMissing(db, "staff", "hourly_wage", function (table) {
+        table.decimal("hourly_wage", 10, 2);
+    });
+    await addColumnIfMissing(db, "staff", "wage_currency", function (table) {
+        table.string("wage_currency", 3);
+    });
+    await addColumnIfMissing(db, "field_entry", "client_id", function (table) {
+        table.string("client_id").unique();
+    });
+    await addColumnIfMissing(db, "field_entry", "photo_json", function (table) {
+        table.text("photo_json");
+    });
+    await addColumnIfMissing(db, "field_entry", "reported_project", function (table) {
+        table.string("reported_project");
+    });
+    await addColumnIfMissing(db, "field_entry", "reported_place", function (table) {
+        table.string("reported_place");
+    });
+}
+
+async function seedFieldCatalog(db) {
+    let education = await db("pillar").where({ pillar_name: "Education" }).first();
+    let needs = await db("pillar").where({ pillar_name: "Basic human needs" }).first();
+    let jobs = await db("pillar").where({ pillar_name: "Job creation" }).first();
+    let places = [
+        { community_name: "Honiara", province: "Guadalcanal" },
+        { community_name: "Auki", province: "Malaita" }
+    ];
+    for (let place of places) {
+        let row = await db("community").where(place).first();
+        if (!row) await db("community").insert(place);
+    }
+    let projects = [
+        { project_name: "School fees", pillar_id: education && education.pillar_id, project_kind: "project" },
+        { project_name: "WASH stations", pillar_id: needs && needs.pillar_id, project_kind: "project" },
+        { project_name: "Food support", pillar_id: needs && needs.pillar_id, project_kind: "project" },
+        { project_name: "Community shop", pillar_id: jobs && jobs.pillar_id, project_kind: "business" }
+    ];
+    for (let project of projects) {
+        if (!project.pillar_id) continue;
+        let row = await db("project").where({ project_name: project.project_name }).first();
+        if (!row) {
+            await db("project").insert({
+                project_name: project.project_name,
+                pillar_id: project.pillar_id,
+                project_kind: project.project_kind
+            });
+        }
+    }
+    let honiara = await db("community").where({ community_name: "Honiara", province: "Guadalcanal" }).first();
+    let auki = await db("community").where({ community_name: "Auki", province: "Malaita" }).first();
+    let allProjects = await db("project");
+    for (let project of allProjects) {
+        for (let place of [honiara, auki]) {
+            if (!place) continue;
+            let link = await db("project_community").where({
+                project_id: project.project_id,
+                community_id: place.community_id
+            }).first();
+            if (!link) {
+                await db("project_community").insert({
+                    project_id: project.project_id,
+                    community_id: place.community_id
+                });
+            }
+        }
+    }
+}
+
 async function seedLookups(db) {
     let pillars = ["Education", "Basic human needs", "Job creation"];
     for (let name of pillars) {
@@ -317,5 +424,7 @@ async function seedLookups(db) {
 module.exports = {
     resetLegacyAppTables,
     createAppTables,
-    seedLookups
+    seedLookups,
+    migrateFieldColumns,
+    seedFieldCatalog
 };

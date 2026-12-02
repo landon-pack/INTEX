@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Users</title>
-    <link rel="stylesheet" href="/css/staff.css?v=4">
+    <title>Staff</title>
+    <link rel="stylesheet" href="/css/staff.css?v=5">
 </head>
 <body>
     <header class="sf-global">
@@ -14,18 +14,24 @@
     <nav class="sf-appnav" aria-label="Staff">
         <a href="/admin/prospects">Inquiries</a>
         <a href="/admin/pages">Pages</a>
-        <a href="/admin/staff" aria-current="page">Users</a>
+        <% if (staff.role === "admin" || staff.role === "editor") { %>
+        <a href="/admin/entries">Entries</a>
+        <a href="/admin/conflicts">Conflicts</a>
+        <% } %>
+        <% if (staff.role === "admin") { %>
+        <a href="/admin/staff" aria-current="page">Staff</a>
+        <% } %>
         <a href="/admin/logout">Log out</a>
     </nav>
     <main class="sf-workspace">
         <section class="sf-list-head">
-            <p class="sf-object">Users</p>
-            <h1>All Users</h1>
+            <p class="sf-object">Staff</p>
+            <h1>All Staff</h1>
             <div class="sf-toolbar">
                 <a class="sf-btn sf-btn-brand" href="/admin/staff/new">New</a>
             </div>
-            <% if (saved) { %><p class="sf-flash">User saved.</p><% } %>
-            <% if (deleted) { %><p class="sf-flash">User deleted.</p><% } %>
+            <% if (saved) { %><p class="sf-flash">Staff saved.</p><% } %>
+            <% if (deleted) { %><p class="sf-flash">Staff deleted.</p><% } %>
             <% if (error === "self") { %><p class="sf-flash">You cannot delete your own login.</p><% } %>
             <% if (error === "lastadmin") { %><p class="sf-flash">Keep at least one active admin.</p><% } %>
             <p class="sf-meta"><%= people.length %> items</p>
@@ -37,6 +43,8 @@
                         <th>Name</th>
                         <th>Email</th>
                         <th>Role</th>
+                        <th>Hours (this week)</th>
+                        <th>Owed</th>
                         <th>Active</th>
                         <th>Actions</th>
                     </tr>
@@ -47,6 +55,8 @@
                         <td><a href="/admin/staff/<%= person.staff_id %>/edit"><%= person.name %></a></td>
                         <td><%= person.email %></td>
                         <td><%= person.role %></td>
+                        <td><%= person.week_hours != null && person.week_hours !== "" ? person.week_hours : "—" %></td>
+                        <td><%= person.week_owed != null && person.week_owed !== "" ? person.week_owed : "—" %></td>
                         <td><%= person.active ? "Yes" : "No" %></td>
                         <td>
                             <div class="sf-row-actions">

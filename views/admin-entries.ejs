@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Entries</title>
+    <link rel="stylesheet" href="/css/staff.css?v=5">
+</head>
+<body>
+    <header class="sf-global">
+        <a class="sf-mark" href="/admin/prospects">Solomon Rise &amp; Care</a>
+        <p class="sf-who"><%= staff.name %></p>
+    </header>
+    <nav class="sf-appnav" aria-label="Staff">
+        <a href="/admin/prospects">Inquiries</a>
+        <% if (staff.role === "admin" || staff.role === "editor") { %>
+        <a href="/admin/pages">Pages</a>
+        <a href="/admin/entries" aria-current="page">Entries</a>
+        <a href="/admin/conflicts">Conflicts</a>
+        <% } %>
+        <% if (staff.role === "admin") { %>
+        <a href="/admin/staff">Staff</a>
+        <% } %>
+        <a href="/admin/logout">Log out</a>
+    </nav>
+    <main class="sf-workspace">
+        <section class="sf-list-head">
+            <p class="sf-object">Field</p>
+            <h1>Entries</h1>
+            <% let status = query && query.status ? query.status : ""; %>
+            <div class="sf-toolbar">
+                <a class="sf-btn<%= status === "" ? " sf-btn-brand" : "" %>" href="/admin/entries">All</a>
+                <a class="sf-btn<%= status === "pending" ? " sf-btn-brand" : "" %>" href="/admin/entries?status=pending">Pending</a>
+                <a class="sf-btn<%= status === "approved" ? " sf-btn-brand" : "" %>" href="/admin/entries?status=approved">Approved</a>
+                <a class="sf-btn<%= status === "rejected" ? " sf-btn-brand" : "" %>" href="/admin/entries?status=rejected">Rejected</a>
+            </div>
+            <form class="filter-bar" action="/admin/entries" method="get">
+                <p>
+                    <label for="status">Status</label>
+                    <select id="status" name="status">
+                        <option value="">Any</option>
+                        <option value="pending" <%= status === "pending" ? "selected" : "" %>>pending</option>
+                        <option value="approved" <%= status === "approved" ? "selected" : "" %>>approved</option>
+                        <option value="rejected" <%= status === "rejected" ? "selected" : "" %>>rejected</option>
+                    </select>
+                </p>
+                <p class="sf-toolbar">
+                    <button class="sf-btn sf-btn-brand" type="submit">Apply</button>
+                    <a class="sf-btn" href="/admin/entries">Clear</a>
+                </p>
+            </form>
+            <p class="sf-meta"><%= entries.length %> records</p>
+        </section>
+        <div class="sf-table-wrap">
+            <table class="sf-grid">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Project</th>
+                        <th>Place</th>
+                        <th>By</th>
+                        <th>People</th>
+                        <th>Hours</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (!entries.length) { %>
+                    <tr><td colspan="8">No entries match this filter.</td></tr>
+                    <% } %>
+                    <% entries.forEach(function (row) { %>
+                    <tr>
+                        <td><%= row.entry_date ? String(row.entry_date).slice(0, 10) : "—" %></td>
+                        <td><%= row.project_name || "—" %></td>
+                        <td><%= row.community_name || "—" %></td>
+                        <td><%= row.recorder_name || "—" %></td>
+                        <td><%= row.people_served != null && row.people_served !== "" ? row.people_served : "—" %></td>
+                        <td><%= row.hours_worked != null && row.hours_worked !== "" ? row.hours_worked : "—" %></td>
+                        <td><%= row.review_status || "—" %></td>
+                        <td><a href="/admin/entries/<%= row.entry_id %>">Open</a></td>
+                    </tr>
+                    <% }); %>
+                </tbody>
+            </table>
+        </div>
+    </main>
+</body>
+</html>

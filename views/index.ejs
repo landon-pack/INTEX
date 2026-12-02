@@ -59,9 +59,28 @@ let aboutCta = pick("cta", 3);
 
     <!-- These figures summarize reported program results; the note explains their date and source. -->
     <section class="wrap">
-        <h2><%= resultsHeading.heading || "Results as of November 2026" %></h2>
+        <%
+        let live = typeof impactTotals !== "undefined" && impactTotals && impactTotals.hasApproved;
+        let liveStats = live ? [
+            { heading: String(impactTotals.people_served), text: "people served" },
+            { heading: String(impactTotals.employees), text: "local employees" },
+            { heading: String(impactTotals.hours_worked), text: "hours worked" },
+            { heading: String(impactTotals.monthly_revenue), text: "monthly revenue recorded (SBD)" }
+        ] : null;
+        %>
+        <h2><%= live ? ("Results as of " + impactTotals.as_of) : (resultsHeading.heading || "Results as of November 2026") %></h2>
         <div class="stats">
             <%
+            if (liveStats) {
+                liveStats.forEach(function (stat) {
+            %>
+            <article class="stat">
+                <p class="stat-number"><%= stat.heading %></p>
+                <p><%= stat.text %></p>
+            </article>
+            <%
+                });
+            } else {
             let defaultStats = [
                 { heading: "977", text: "children and youth kept in school through school fees" },
                 { heading: "105", text: "WASH stations built, serving 450+ people with water, toilets, showers, and sinks" },
@@ -77,9 +96,9 @@ let aboutCta = pick("cta", 3);
                 <p class="stat-number"><%= stat.heading %></p>
                 <p><%= stat.text %></p>
             </article>
-            <% }); %>
+            <% }); } %>
         </div>
-        <p class="note"><%= note.text || "These figures are SR&C program data as of November 2026. Headline results will later be calculated from approved field entries, each with an as-of date." %></p>
+        <p class="note"><%= live ? ("These figures come from approved field entries as of " + impactTotals.as_of + ".") : (note.text || "These figures are SR&C program data as of November 2026. Headline results will later be calculated from approved field entries, each with an as-of date.") %></p>
     </section>
 
     <!-- These cards describe the main areas of work and link visitors to more detail. -->

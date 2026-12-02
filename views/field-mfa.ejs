@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1F5F8B">
+    <title>SRC Field</title>
+    <link rel="manifest" href="/manifest-field.json">
+    <link rel="stylesheet" href="/css/field.css">
+</head>
+<body>
+    <header class="fl-bar">
+        <p class="fl-mark">SRC Field</p>
+    </header>
+    <main class="fl-box">
+        <h1>Code</h1>
+        <p>Type the 6-digit code.</p>
+        <% if (typeof error !== "undefined" && error) { %>
+        <p class="fl-err">That code did not work. Try again.</p>
+        <% } %>
+        <form action="/field/mfa" method="post">
+            <p>
+                <label for="code">Code</label>
+                <input type="text" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+            </p>
+            <p><button class="fl-btn fl-btn-main" type="submit">Sign in</button></p>
+        </form>
+    </main>
+    <script src="/js/field.js"></script>
+</body>
+</html>

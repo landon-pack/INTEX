@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conflict <%= conflict.conflict_id %></title>
+    <link rel="stylesheet" href="/css/staff.css?v=5">
+</head>
+<body>
+    <header class="sf-global">
+        <a class="sf-mark" href="/admin/prospects">Solomon Rise &amp; Care</a>
+        <p class="sf-who"><%= staff.name %></p>
+    </header>
+    <nav class="sf-appnav" aria-label="Staff">
+        <a href="/admin/prospects">Inquiries</a>
+        <% if (staff.role === "admin" || staff.role === "editor") { %>
+        <a href="/admin/pages">Pages</a>
+        <a href="/admin/entries">Entries</a>
+        <a href="/admin/conflicts" aria-current="page">Conflicts</a>
+        <% } %>
+        <% if (staff.role === "admin") { %>
+        <a href="/admin/staff">Staff</a>
+        <% } %>
+        <a href="/admin/logout">Log out</a>
+    </nav>
+    <main class="sf-workspace">
+        <section class="sf-highlight">
+            <p class="sf-object">Conflict</p>
+            <h1><%= conflict.project_name || "Duplicate entries" %></h1>
+            <div class="sf-toolbar">
+                <a class="sf-btn" href="/admin/conflicts">Back to list</a>
+            </div>
+            <div class="sf-fields">
+                <div>
+                    <span class="sf-field-label">Date</span>
+                    <%= conflict.entry_date ? String(conflict.entry_date).slice(0, 10) : "—" %>
+                </div>
+                <div>
+                    <span class="sf-field-label">Project</span>
+                    <%= conflict.project_name || "—" %>
+                </div>
+                <div>
+                    <span class="sf-field-label">Place</span>
+                    <%= conflict.community_name || "—" %>
+                </div>
+                <div>
+                    <span class="sf-field-label">Status</span>
+                    <%= conflict.status || "—" %>
+                </div>
+            </div>
+        </section>
+
+        <section class="sf-panel">
+            <h2>Resolve</h2>
+            <p class="sf-meta">Keep one record in full, or merge field by field. A custom value overrides the selected side when you save a merge.</p>
+            <form class="sf-form" action="/admin/conflicts/<%= conflict.conflict_id %>/resolve" method="post">
+                <fieldset>
+                    <legend>Whole record</legend>
+                    <p>
+                        <label><input class="check" type="radio" name="choice" value="left"> Keep left</label>
+                        <label><input class="check" type="radio" name="choice" value="right"> Keep right</label>
+                        <label><input class="check" type="radio" name="choice" value="merge" checked> Merge selected fields</label>
+                    </p>
+                </fieldset>
+                <div class="sf-compare">
+                    <% fields.forEach(function (field) { %>
+                    <div class="sf-compare-field">
+                        <h3><%= field.replace(/_/g, " ") %></h3>
+                        <div class="sf-compare-pair">
+                            <p class="sf-compare-side">
+                                <strong>Left</strong>
+                                <%= left[field] != null && left[field] !== "" ? left[field] : "—" %>
+                            </p>
+                            <p class="sf-compare-side">
+                                <strong>Right</strong>
+                                <%= right[field] != null && right[field] !== "" ? right[field] : "—" %>
+                            </p>
+                        </div>
+                        <p>
+                            <label><input class="check" type="radio" name="keep[<%= field %>]" value="keep_left" checked> Keep left</label>
+                            <label><input class="check" type="radio" name="keep[<%= field %>]" value="keep_right"> Keep right</label>
+                        </p>
+                        <p>
+                            <label for="merge-<%= field %>">Custom value (optional)</label>
+                            <input id="merge-<%= field %>" type="text" name="merge[<%= field %>]">
+                        </p>
+                    </div>
+                    <% }); %>
+                </div>
+                <p class="sf-toolbar">
+                    <button class="sf-btn" type="submit" name="action" value="left">Keep left record</button>
+                    <button class="sf-btn" type="submit" name="action" value="right">Keep right record</button>
+                    <button class="sf-btn sf-btn-brand" type="submit" name="action" value="merge">Save merge</button>
+                </p>
+            </form>
+        </section>
+    </main>
+</body>
+</html>

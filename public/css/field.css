@@ -1,0 +1,317 @@
+/* Field app. Same SRC colors as staff.css. No shadow, blur, or animation. */
+
+:root {
+    --sf-brand: #1F5F8B;
+    --sf-brand-dark: #14344F;
+    --sf-text: #1C1917;
+    --sf-muted: #57534E;
+    --sf-line: #E4D9C8;
+    --sf-page: #F4EFE6;
+    --sf-white: #FFFCF7;
+    --sf-clay: #C6522A;
+    --sf-danger: #C6522A;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    background: var(--sf-page);
+    color: var(--sf-text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 1.25rem;
+    line-height: 1.4;
+}
+
+a {
+    color: var(--sf-brand);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+label:focus-visible {
+    outline: 3px solid var(--sf-clay);
+    outline-offset: 2px;
+}
+
+.fl-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding: 0.6rem 1rem;
+    background: var(--sf-brand-dark);
+    color: #fff;
+}
+
+.fl-mark {
+    margin: 0;
+    font-weight: 700;
+    color: #fff;
+}
+
+.fl-who {
+    margin: 0 0 0 auto;
+    font-size: 1rem;
+    color: #fff;
+}
+
+.fl-box,
+.fl-wrap {
+    padding: 1rem;
+    max-width: 32rem;
+    margin: 0 auto;
+}
+
+.fl-box {
+    background: var(--sf-white);
+    border: 1px solid var(--sf-line);
+    border-top: 4px solid var(--sf-brand);
+    margin: 1.5rem auto;
+}
+
+h1 {
+    margin: 0 0 1rem;
+    font-size: 1.75rem;
+    color: var(--sf-brand-dark);
+}
+
+label,
+.fl-label {
+    display: block;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+}
+
+.fl-today {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    font-size: 1.25rem;
+    margin-bottom: 0.85rem;
+}
+
+input,
+select,
+textarea,
+.fl-btn,
+.fl-save,
+.fl-box,
+.fl-photo,
+.fl-yesno label,
+#use-location {
+    border-radius: 8px;
+}
+
+.fl-hint {
+    display: block;
+    font-size: 0.95rem;
+    font-weight: 400;
+    color: var(--sf-muted);
+    margin: -0.05rem 0 0.35rem;
+}
+
+.fl-money-amount {
+    display: none;
+}
+
+.fl-money:has(#money_collected:checked) .fl-money-amount,
+.fl-money.is-open .fl-money-amount {
+    display: block;
+}
+
+.fl-check label {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 48px;
+    font-weight: 700;
+    margin-bottom: 0.35rem;
+}
+
+.fl-check input {
+    width: 1.25rem;
+    height: 1.25rem;
+    min-height: 0;
+    margin: 0;
+}
+
+.fl-loc {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    margin-bottom: 0.85rem;
+}
+
+.fl-loc #location-status {
+    flex: 1 1 10rem;
+    margin: 0;
+    color: var(--sf-muted);
+}
+
+#use-location {
+    width: auto;
+    min-height: 44px;
+    padding: 0.45rem 0.85rem;
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    border: 2px solid var(--sf-clay);
+    background: var(--sf-white);
+    color: var(--sf-clay);
+}
+
+input,
+select,
+textarea {
+    width: 100%;
+    min-height: 48px;
+    font: inherit;
+    padding: 0.5rem 0.6rem;
+    border: 2px solid var(--sf-line);
+    background: var(--sf-white);
+    color: var(--sf-text);
+    margin-bottom: 0.85rem;
+}
+
+textarea {
+    min-height: 6rem;
+}
+
+.fl-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 48px;
+    padding: 0.7rem 1rem;
+    border: 2px solid var(--sf-clay);
+    background: var(--sf-white);
+    color: var(--sf-clay);
+    text-decoration: none;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+}
+
+.fl-btn-main {
+    background: var(--sf-clay);
+    color: #fff;
+    min-height: 56px;
+    font-size: 1.35rem;
+}
+
+.fl-btn-giant {
+    background: var(--sf-clay);
+    color: #fff;
+    min-height: 56px;
+    font-size: 1.35rem;
+    margin-bottom: 1.25rem;
+}
+
+.fl-btn-back {
+    margin-top: 0.5rem;
+}
+
+.fl-btn-file {
+    background: var(--sf-white);
+    margin-bottom: 0.85rem;
+}
+
+.fl-file {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+}
+
+.fl-err {
+    border: 2px solid var(--sf-danger);
+    color: var(--sf-danger);
+    padding: 0.7rem 0.8rem;
+    font-weight: 700;
+}
+
+.fl-out {
+    margin-top: 2.5rem;
+    text-align: center;
+    font-size: 1rem;
+}
+
+.fl-out a {
+    color: var(--sf-muted);
+}
+
+.fl-save {
+    background: var(--sf-white);
+    border: 1px solid var(--sf-line);
+    border-top: 4px solid var(--sf-brand);
+    padding: 0.85rem 1rem;
+    margin-bottom: 0.75rem;
+}
+
+.fl-save p {
+    margin: 0 0 0.5rem;
+}
+
+.fl-save .fl-btn {
+    margin-top: 0.4rem;
+}
+
+.fl-photo {
+    background: var(--sf-white);
+    border: 1px solid var(--sf-line);
+    padding: 0.85rem 1rem;
+    margin-bottom: 0.85rem;
+}
+
+.fl-photo img {
+    display: block;
+    width: 100%;
+    max-width: 20rem;
+    height: auto;
+    margin-bottom: 0.75rem;
+}
+
+.fl-yesno {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.85rem;
+}
+
+.fl-yesno label {
+    flex: 1;
+    margin: 0;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    border: 2px solid var(--sf-line);
+    background: var(--sf-white);
+    font-weight: 700;
+    padding: 0.4rem;
+}
+
+.fl-yesno input {
+    width: auto;
+    min-height: auto;
+    margin: 0;
+}
+
+.fl-empty {
+    color: var(--sf-muted);
+}

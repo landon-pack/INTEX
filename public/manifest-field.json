@@ -1,0 +1,9 @@
+{
+    "name": "SRC Field",
+    "short_name": "SRC Field",
+    "start_url": "/field",
+    "scope": "/field",
+    "display": "standalone",
+    "theme_color": "#1F5F8B",
+    "background_color": "#F4EFE6"
+}

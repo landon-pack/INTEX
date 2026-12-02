@@ -318,6 +318,11 @@ table.sf-grid a {
     padding: 0.85rem 1rem 1rem;
 }
 
+.sf-highlight + .sf-panel,
+.sf-panel + .sf-panel {
+    margin-top: 0.75rem;
+}
+
 .sf-panel h2 {
     margin: 0 0 0.75rem;
     color: var(--sf-brand-dark);
@@ -432,6 +437,78 @@ table.sf-grid a {
 .sf-row-actions {
     display: flex;
     gap: 0.5rem;
+}
+
+.sf-photo-list {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+@media (min-width: 700px) {
+    .sf-photo-list {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+.sf-photo-list figure {
+    margin: 0;
+}
+
+.sf-photo-list img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    border: 1px solid var(--sf-line);
+}
+
+.sf-photo-list figcaption {
+    margin-top: 0.35rem;
+    color: var(--sf-muted);
+    font-size: 0.8125rem;
+}
+
+.sf-compare {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0.75rem 0 1rem;
+}
+
+.sf-compare-field {
+    border: 1px solid var(--sf-line);
+    padding: 0.75rem;
+}
+
+.sf-compare-field h3 {
+    margin: 0 0 0.5rem;
+    font-size: 0.875rem;
+    color: var(--sf-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.sf-compare-pair {
+    display: grid;
+    gap: 0.5rem;
+}
+
+@media (min-width: 720px) {
+    .sf-compare-pair {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+.sf-compare-side {
+    margin: 0;
+}
+
+.sf-compare-side strong {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--sf-muted);
+    margin-bottom: 0.2rem;
 }
 
 .confetti-layer {

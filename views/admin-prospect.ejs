@@ -33,9 +33,11 @@
         <a href="/admin/prospects" aria-current="page">Inquiries</a>
         <% if (staff.role === "admin" || staff.role === "editor") { %>
         <a href="/admin/pages">Pages</a>
+        <a href="/admin/entries">Entries</a>
+        <a href="/admin/conflicts">Conflicts</a>
         <% } %>
         <% if (staff.role === "admin") { %>
-        <a href="/admin/staff">Users</a>
+        <a href="/admin/staff">Staff</a>
         <% } %>
         <a href="/admin/logout">Log out</a>
     </nav>
