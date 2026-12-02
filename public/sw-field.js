@@ -1,3 +1,4 @@
+// This cache holds pages and assets. Visit drafts are stored separately in IndexedDB.
 var CACHE = "src-field-v9";
 var PRECACHE = [
     "/field/login",
@@ -12,6 +13,7 @@ var PRECACHE = [
 self.addEventListener("install", function (event) {
     event.waitUntil(
         caches.open(CACHE).then(function (cache) {
+            // A missing asset should not prevent the other field resources from being cached.
             return Promise.all(PRECACHE.map(function (url) {
                 return cache.add(url).catch(function () {
                     return null;
@@ -53,11 +55,13 @@ self.addEventListener("fetch", function (event) {
     if (!shouldHandle(url)) {
         return;
     }
+    // Let API calls reach the server. Use the cache only as a fallback for pages and assets.
     if (url.pathname.indexOf("/field/api/") === 0) {
         return;
     }
     event.respondWith(
         fetch(event.request).then(function (res) {
+            // A login redirect must not replace the cached record page.
             if (res && res.ok && !res.redirected) {
                 var copy = res.clone();
                 caches.open(CACHE).then(function (cache) {

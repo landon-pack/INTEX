@@ -197,6 +197,7 @@ async function ensureProjectPlace(db, projectId, communityId) {
     }
 }
 
+// Keep snapshots of both entries for review and reuse an existing conflict for the same pair.
 async function openConflict(db, insertAndId, left, right) {
     let existing = await db("field_conflict")
         .where({ status: "open" })
@@ -226,6 +227,7 @@ async function syncOneEntry(db, insertAndId, staff, body) {
     if (!payload.client_id) {
         return { status: "error", error: "missing client_id" };
     }
+    // The client ID matches retries to the same row. Only its author can edit it while pending.
     let existing = await db("field_entry").where({ client_id: payload.client_id }).first();
     if (existing) {
         let sameStaff = String(existing.recorded_by) === String(staff.staff_id);
@@ -297,6 +299,8 @@ async function syncOneEntry(db, insertAndId, staff, body) {
         }
     }
 
+    // Different devices can record the same project, place, and date under different IDs.
+    // Save both entries for staff review if this happens.
     let twins = await db("field_entry").where({
         project_id: payload.project_id,
         community_id: payload.community_id
