@@ -1,9 +1,12 @@
-var CACHE = "src-field-v2";
+var CACHE = "src-field-v7";
 var PRECACHE = [
     "/field/login",
     "/css/field.css",
     "/js/field.js",
-    "/manifest-field.json"
+    "/manifest-field.json",
+    "/icons/field-192.png",
+    "/icons/field-512.png",
+    "/icons/field-maskable-512.png"
 ];
 
 self.addEventListener("install", function (event) {

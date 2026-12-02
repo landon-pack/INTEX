@@ -72,6 +72,44 @@ label:focus-visible {
     margin: 0 auto;
 }
 
+.fl-home {
+    min-height: calc(100vh - 3.5rem);
+    display: flex;
+    flex-direction: column;
+}
+
+.fl-suggest {
+    list-style: none;
+    margin: -0.6rem 0 0.85rem;
+    padding: 0;
+    border: 2px solid var(--sf-line);
+    border-top: 0;
+    background: var(--sf-white);
+    max-height: 12rem;
+    overflow-y: auto;
+}
+
+.fl-suggest[hidden] {
+    display: none;
+}
+
+.fl-suggest button {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding: 0.5rem 0.7rem;
+    border: 0;
+    border-bottom: 1px solid var(--sf-line);
+    background: var(--sf-white);
+    color: var(--sf-text);
+    font: inherit;
+    text-align: left;
+}
+
+.fl-combo {
+    position: relative;
+}
+
 .fl-box {
     background: var(--sf-white);
     border: 1px solid var(--sf-line);
@@ -246,13 +284,14 @@ textarea {
 }
 
 .fl-out {
-    margin-top: 2.5rem;
-    text-align: center;
-    font-size: 1rem;
+    margin-top: auto;
+    padding-top: 2rem;
 }
 
-.fl-out a {
-    color: var(--sf-muted);
+.fl-btn-logout {
+    background: var(--sf-brand-dark);
+    border-color: var(--sf-brand-dark);
+    color: #fff;
 }
 
 .fl-save {
@@ -314,4 +353,50 @@ textarea {
 
 .fl-empty {
     color: var(--sf-muted);
+}
+
+.fl-desk {
+    padding: 1rem;
+    max-width: 32rem;
+    margin: 1rem auto;
+}
+
+.fl-help {
+    border: 2px solid var(--sf-brand);
+    background: var(--sf-white);
+    color: var(--sf-text);
+    padding: 1rem;
+    max-width: 22rem;
+    width: calc(100% - 2rem);
+}
+
+.fl-help::backdrop {
+    background: #000;
+    opacity: 0.45;
+}
+
+.fl-help h2 {
+    margin: 0 0 0.6rem;
+    font-size: 1.35rem;
+    color: var(--sf-brand-dark);
+}
+
+.fl-help p,
+.fl-help ol {
+    margin: 0 0 0.75rem;
+}
+
+.fl-help ol {
+    padding-left: 1.25rem;
+}
+
+.fl-help .install-ios,
+.fl-help .install-android {
+    display: none;
+}
+
+.fl-help.is-ios .install-ios,
+.fl-help.is-android .install-android,
+.fl-help:not(.is-ios) .install-android {
+    display: block;
 }

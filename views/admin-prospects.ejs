@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Inquiries</title>
-    <link rel="stylesheet" href="/css/staff.css?v=3">
+    <link rel="stylesheet" href="/css/staff.css?v=12">
 </head>
 <body>
     <header class="sf-global">
@@ -14,21 +14,33 @@
             <label class="honeypot" for="q">Search inquiries</label>
             <input type="search" id="q" name="q" placeholder="Search inquiries" value="<%= query.q || "" %>">
         </form>
-        <p class="sf-who"><%= staff.name %></p>
+        <div class="sf-account">
+            <div class="sf-account-top">
+                <p class="sf-who"><%= staff.name %></p>
+                <a class="sf-launch" href="/field">Launch field app</a>
+            </div>
+            <a class="sf-logout" href="/admin/logout">Log out</a>
+        </div>
     </header>
     <nav class="sf-appnav" aria-label="Staff">
         <a href="/admin/prospects" aria-current="page">Inquiries</a>
-        <% if (staff.role === "admin" || staff.role === "editor") { %>
+        <% if (staff.role === "admin") { %>
         <a href="/admin/pages">Pages</a>
+        <% } %>
+        <% if (staff.role === "admin" || staff.role === "editor") { %>
         <a href="/admin/entries">Entries</a>
         <a href="/admin/conflicts">Conflicts</a>
         <% } %>
         <% if (staff.role === "admin") { %>
         <a href="/admin/staff">Staff</a>
         <% } %>
-        <a href="/admin/logout">Log out</a>
     </nav>
     <main class="sf-workspace">
+        <div class="sf-page-layout">
+            <div class="sf-page-side">
+                <a class="sf-home-link" href="/">&larr; Back to Home</a>
+            </div>
+            <div class="sf-page-content">
         <section class="sf-list-head">
             <div class="sf-list-top">
                 <div>
@@ -148,6 +160,8 @@
             <a class="sf-btn" href="/admin/prospects?<%= new URLSearchParams(Object.assign({}, query, { page: page + 1 })).toString() %>">Next</a>
             <% } %>
         </p>
+            </div>
+        </div>
     </main>
 </body>
 </html>

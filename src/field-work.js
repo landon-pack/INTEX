@@ -179,7 +179,43 @@ async function syncOneEntry(db, insertAndId, staff, body) {
     }
     let existing = await db("field_entry").where({ client_id: payload.client_id }).first();
     if (existing) {
-        return { client_id: payload.client_id, entry_id: existing.entry_id, status: "saved" };
+        let sameStaff = String(existing.recorded_by) === String(staff.staff_id);
+        if (!sameStaff || existing.review_status !== "pending") {
+            return {
+                client_id: payload.client_id,
+                entry_id: existing.entry_id,
+                status: "locked",
+                review_status: existing.review_status
+            };
+        }
+        payload.project_id = await findOrCreateProject(db, insertAndId, payload.reported_project, payload.project_id);
+        payload.community_id = await findOrCreateCommunity(db, insertAndId, payload.reported_place, payload.community_id);
+        if (!payload.project_id || !payload.community_id) {
+            return { client_id: payload.client_id, status: "error", error: "missing project" };
+        }
+        await ensureProjectPlace(db, payload.project_id, payload.community_id);
+        await db("field_entry").where({ entry_id: existing.entry_id }).update({
+            project_id: payload.project_id,
+            community_id: payload.community_id,
+            reported_project: payload.reported_project,
+            reported_place: payload.reported_place,
+            entry_date: payload.entry_date,
+            people_served: payload.people_served,
+            employees: payload.employees,
+            hours_worked: payload.hours_worked,
+            monthly_revenue: payload.monthly_revenue,
+            currency: payload.currency,
+            note: payload.note,
+            latitude: payload.latitude,
+            longitude: payload.longitude,
+            photo_json: payload.photo_json
+        });
+        return {
+            client_id: payload.client_id,
+            entry_id: existing.entry_id,
+            status: "saved",
+            review_status: "pending"
+        };
     }
     payload.project_id = await findOrCreateProject(db, insertAndId, payload.reported_project, payload.project_id);
     payload.community_id = await findOrCreateCommunity(db, insertAndId, payload.reported_place, payload.community_id);

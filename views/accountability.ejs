@@ -1,3 +1,10 @@
+<%
+function pick(type, i) {
+    i = i || 0;
+    let list = typeof blocks !== "undefined" && blocks ? blocks.filter(function (row) { return row.block_type === type; }) : [];
+    return list[i] || {};
+}
+%>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,6 +14,7 @@
     <link rel="stylesheet" href="/css/brand.css?v=public-layout">
 </head>
 <body>
+    <% if (typeof previewNote !== "undefined" && previewNote) { %><p class="note"><%= previewNote %></p><% } %>
     <header class="site-header">
         <a class="brand" href="/">Solomon Rise & Care</a>
         <nav aria-label="Primary">
@@ -25,31 +33,32 @@
     <main>
         <section class="hero">
             <div class="wrap">
-                <h1>Accountability</h1>
-                <p class="lead">See what your support helps fund and where to request financial and governance records.</p>
+                <% if (pick("kicker").heading) { %><p class="kicker"><%= pick("kicker").heading %></p><% } %>
+                <h1><%= pick("hero").heading || "Accountability" %></h1>
+                <p class="lead"><%= pick("hero").text || "See what your support helps fund and where to request financial and governance records." %></p>
             </div>
         </section>
 
         <section class="wrap" aria-labelledby="spending">
-            <h2 id="spending">Where the money goes</h2>
+            <h2 id="spending"><%= pick("heading").heading || "Where the money goes" %></h2>
             <ul>
                 <li><strong>Education.</strong> School fees and supplies for students whose families need support.</li>
                 <li><strong>Basic needs.</strong> Water and sanitation facilities, repairs to homes, and food support.</li>
                 <li><strong>Job creation.</strong> Local businesses that provide paid work and practical experience.</li>
             </ul>
-            <p>Funding has come primarily from Corey and Janis Lindley in the United States, with other donors and potential Church grants. The association uses cash-based accounting. Expenditures are reviewed and approved, and monthly reports go to donors and authorities.</p>
+            <p><%= pick("body").text || "Funding has come primarily from Corey and Janis Lindley in the United States, with other donors and potential Church grants. The association uses cash-based accounting. Expenditures are reviewed and approved, and monthly reports go to donors and authorities." %></p>
         </section>
 
         <section class="wrap" aria-labelledby="reports">
-            <h2 id="reports">Reports</h2>
-            <p>Monthly reports are prepared for donors. Annual reports will be posted here when the association releases them. Until then, request them through the contact form.</p>
-            <p><a href="/contact?type=funder">Request financial reports</a></p>
+            <h2 id="reports"><%= pick("heading", 1).heading || "Reports" %></h2>
+            <p><%= pick("body", 1).text || "Monthly reports are prepared for donors. Annual reports will be posted here when the association releases them. Until then, request them through the contact form." %></p>
+            <p><a href="<%= pick("cta").button_link || "/contact?type=funder" %>"><%= pick("cta").button_label || "Request financial reports" %></a></p>
         </section>
 
         <section class="wrap" aria-labelledby="governance">
-            <h2 id="governance">Legal status</h2>
-            <p>Solomon Rise and Care Association is registered in the Solomon Islands as CT 134 of 2026 under the Charitable Trust Act. It operates as a non-profit. Decisions are made by a committee in consultation with donors and partners.</p>
-            <p><a href="/contact?type=funder">Request governance documents</a></p>
+            <h2 id="governance"><%= pick("heading", 2).heading || "Legal status" %></h2>
+            <p><%= pick("body", 2).text || "Solomon Rise and Care Association is registered in the Solomon Islands as CT 134 of 2026 under the Charitable Trust Act. It operates as a non-profit. Decisions are made by a committee in consultation with donors and partners." %></p>
+            <p><a href="<%= pick("cta", 1).button_link || "/contact?type=funder" %>"><%= pick("cta", 1).button_label || "Request governance documents" %></a></p>
         </section>
     </main>
 </body>

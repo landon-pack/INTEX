@@ -124,6 +124,34 @@ async function loginField(base, email, password) {
   return { status: res.status, location: res.headers.get('location'), cookie: cookieHeader(res) };
 }
 
+async function loginAdmin(base, email, password) {
+  const adminPass = await fetch(`${base}/admin/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ email, password }),
+    redirect: 'manual'
+  });
+  const adminCookie = cookieHeader(adminPass);
+  const mfaPage = await fetch(`${base}/admin/mfa`, { headers: { cookie: adminCookie } });
+  const mfaHtml = await mfaPage.text();
+  const codeMatch = mfaHtml.match(/Test login code \(this computer only\): <strong>(\d{6})<\/strong>/);
+  if (!codeMatch) {
+    return { status: adminPass.status, cookie: '', mfaStatus: mfaPage.status };
+  }
+  const mfaPost = await fetch(`${base}/admin/mfa`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: adminCookie },
+    body: new URLSearchParams({ code: codeMatch[1] }),
+    redirect: 'manual'
+  });
+  const staffCookie = [adminCookie, cookieHeader(mfaPost)].filter(Boolean).join('; ');
+  return {
+    status: mfaPost.status,
+    location: mfaPost.headers.get('location'),
+    cookie: staffCookie
+  };
+}
+
 test('field app is isolated from the public site and CRM', async (t) => {
   const { server, base } = await start();
   t.after(() => new Promise(resolve => server.close(resolve)));
@@ -131,6 +159,8 @@ test('field app is isolated from the public site and CRM', async (t) => {
   assert.equal(login.status, 200);
   const html = await login.text();
   assert.match(html, /Sign in/);
+  assert.match(html, /id="install-help"/);
+  assert.match(html, /Put this app on your phone/);
   assert.doesNotMatch(html, /href="\/admin"/);
   assert.doesNotMatch(html, /href="\/"/);
   const home = await fetch(`${base}/field`, { redirect: 'manual' });
@@ -166,7 +196,11 @@ test('field login, idempotent sync, conflicts, and approved totals', async (t) =
   const fieldHome = await fetch(`${base}/field`, { headers: { cookie: first.cookie } });
   assert.equal(fieldHome.status, 200);
   const fieldHtml = await fieldHome.text();
-  assert.match(fieldHtml, />Record</);
+  assert.match(fieldHtml, />New Log</);
+  assert.match(fieldHtml, />Sync</);
+  assert.match(fieldHtml, /Log out/);
+  assert.match(fieldHtml, /id="install-help"/);
+  assert.match(fieldHtml, /Put this app on your phone/);
   const recordPage = await fetch(`${base}/field/record`, { headers: { cookie: first.cookie } });
   const recordHtml = await recordPage.text();
   assert.match(recordHtml, /People helped/);
@@ -175,6 +209,9 @@ test('field login, idempotent sync, conflicts, and approved totals', async (t) =
   assert.match(recordHtml, /type="date"/);
   assert.doesNotMatch(recordHtml, /People working here/);
   assert.doesNotMatch(recordHtml, /Money this month/);
+  assert.doesNotMatch(recordHtml, /<datalist/);
+  assert.match(recordHtml, /id="project-suggest"/);
+  assert.match(recordHtml, /id="place-catalog"/);
   assert.match(recordHtml, /Use my current location/);
   assert.match(recordHtml, /name="project_name"/);
   assert.doesNotMatch(fieldHtml, /href="\/admin"/);
@@ -229,6 +266,33 @@ test('field login, idempotent sync, conflicts, and approved totals', async (t) =
   const dupes = await db('field_entry').where({ client_id: clientId });
   assert.equal(dupes.length, 1);
 
+  const syncHours = await fetch(`${base}/field/api/sync`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', cookie: first.cookie },
+    body: JSON.stringify({
+      entries: [{
+        client_id: clientId,
+        project_id: projectId,
+        community_id: communityId,
+        entry_date: '2026-12-01',
+        people_served: 2,
+        employees: 1,
+        hours_worked: 7,
+        monthly_revenue: 10,
+        currency: 'SBD',
+        note: 'first visit'
+      }]
+    })
+  });
+  assert.equal(syncHours.status, 200);
+  const hoursBody = await syncHours.json();
+  assert.equal(hoursBody.results[0].status, 'saved');
+  assert.equal(hoursBody.results[0].entry_id, entryId);
+  assert.equal(hoursBody.results[0].review_status, 'pending');
+  const updatedRows = await db('field_entry').where({ client_id: clientId });
+  assert.equal(updatedRows.length, 1);
+  assert.equal(Number(updatedRows[0].hours_worked), 7);
+
   let other = await db('staff').where({ email: 'field2@solomonrise.org' }).first();
   if (!other) {
     await db('staff').insert({
@@ -278,6 +342,32 @@ test('field login, idempotent sync, conflicts, and approved totals', async (t) =
   const home = await fetch(base);
   assert.match(await home.text(), /people served/);
 
+  const lockedSync = await fetch(`${base}/field/api/sync`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', cookie: first.cookie },
+    body: JSON.stringify({
+      entries: [{
+        client_id: clientId,
+        project_id: projectId,
+        community_id: communityId,
+        entry_date: '2026-12-01',
+        people_served: 2,
+        employees: 1,
+        hours_worked: 9,
+        monthly_revenue: 10,
+        currency: 'SBD',
+        note: 'first visit'
+      }]
+    })
+  });
+  assert.equal(lockedSync.status, 200);
+  const lockedBody = await lockedSync.json();
+  assert.equal(lockedBody.results[0].status, 'locked');
+  assert.equal(lockedBody.results[0].review_status, 'approved');
+  const lockedRows = await db('field_entry').where({ client_id: clientId });
+  assert.equal(lockedRows.length, 1);
+  assert.equal(Number(lockedRows[0].hours_worked), 7);
+
   const namedId = crypto.randomUUID();
   const namedSync = await fetch(`${base}/field/api/sync`, {
     method: 'POST',
@@ -309,4 +399,119 @@ test('field login, idempotent sync, conflicts, and approved totals', async (t) =
   assert.equal(namedRow.project_name, 'New well at the school');
   assert.equal(namedRow.community_name, 'Tulagi');
   assert.ok(namedRow.latitude);
+
+  const adminPass = await fetch(`${base}/admin/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ email: 'demo@solomonrise.org', password: 'demo123' }),
+    redirect: 'manual'
+  });
+  assert.equal(adminPass.status, 302);
+  const adminCookie = cookieHeader(adminPass);
+  const mfaPage = await fetch(`${base}/admin/mfa`, { headers: { cookie: adminCookie } });
+  const mfaHtml = await mfaPage.text();
+  const codeMatch = mfaHtml.match(/Test login code \(this computer only\): <strong>(\d{6})<\/strong>/);
+  assert.ok(codeMatch);
+  const mfaPost = await fetch(`${base}/admin/mfa`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: adminCookie },
+    body: new URLSearchParams({ code: codeMatch[1] }),
+    redirect: 'manual'
+  });
+  const staffCookie = [adminCookie, cookieHeader(mfaPost)].filter(Boolean).join('; ');
+  const inquiries = await fetch(`${base}/admin/prospects`, { headers: { cookie: staffCookie } });
+  const inquiriesHtml = await inquiries.text();
+  assert.match(inquiriesHtml, /Launch field app/);
+  assert.match(inquiriesHtml, /class="sf-logout"/);
+  assert.doesNotMatch(inquiriesHtml, /sf-appnav[\s\S]*Log out/);
+});
+
+test('admin can list, edit, and publish a page; field and editor cannot', async (t) => {
+  let sqliteOk = true;
+  try {
+    require('sqlite3');
+  } catch {
+    sqliteOk = false;
+  }
+  if (!sqliteOk) {
+    t.skip('sqlite3 native module is not available');
+    return;
+  }
+  const bcrypt = require('bcryptjs');
+  const { getDb } = require('../src/db');
+  await app.ensureTables();
+  const { server, base } = await start();
+  t.after(async () => {
+    await new Promise(resolve => server.close(resolve));
+    await app.closeDb();
+  });
+
+  const field = await loginField(base, 'field@solomonrise.org', 'demo123');
+  assert.equal(field.status, 302);
+  assert.ok(field.cookie);
+  const fieldPages = await fetch(`${base}/admin/pages`, {
+    headers: { cookie: field.cookie },
+    redirect: 'manual'
+  });
+  assert.equal(fieldPages.status, 302);
+  assert.equal(fieldPages.headers.get('location'), '/field');
+  const fieldCreate = await fetch(`${base}/admin/pages/new`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: field.cookie },
+    body: new URLSearchParams({ name: 'Night test', slug: `blocked-${Date.now()}` }),
+    redirect: 'manual'
+  });
+  assert.equal(fieldCreate.status, 302);
+  assert.equal(fieldCreate.headers.get('location'), '/field');
+
+  const admin = await loginAdmin(base, 'demo@solomonrise.org', 'demo123');
+  assert.equal(admin.status, 302);
+  assert.ok(admin.cookie);
+
+  const list = await fetch(`${base}/admin/pages`, { headers: { cookie: admin.cookie } });
+  assert.equal(list.status, 200);
+  const listHtml = await list.text();
+  assert.match(listHtml, /Work/);
+  assert.match(listHtml, /Contact/);
+  assert.match(listHtml, /New page/);
+
+  const edit = await fetch(`${base}/admin/pages/work`, { headers: { cookie: admin.cookie } });
+  assert.equal(edit.status, 200);
+  assert.match(await edit.text(), /Edit (Our )?Work/);
+
+  const work = await fetch(`${base}/work`);
+  assert.equal(work.status, 200);
+
+  const editorEmail = `editor-${Date.now()}@solomonrise.org`;
+  await getDb()('staff').insert({
+    email: editorEmail,
+    first_name: 'Page',
+    last_name: 'Editor',
+    role: 'editor',
+    active: true,
+    mfa_enrolled: false,
+    password_hash: await bcrypt.hash('demo123', 10)
+  });
+  const editor = await loginAdmin(base, editorEmail, 'demo123');
+  assert.equal(editor.status, 302);
+  assert.ok(editor.cookie);
+  const editorPages = await fetch(`${base}/admin/pages`, {
+    headers: { cookie: editor.cookie },
+    redirect: 'manual'
+  });
+  assert.equal(editorPages.status, 403);
+  assert.match(await editorPages.text(), /You do not have access/);
+
+  const slug = `night-test-${Date.now()}`;
+  const created = await fetch(`${base}/admin/pages/new`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: admin.cookie },
+    body: new URLSearchParams({ name: 'Night test', slug }),
+    redirect: 'manual'
+  });
+  assert.equal(created.status, 302);
+  assert.equal(created.headers.get('location'), `/admin/pages/${slug}`);
+  const live = await fetch(`${base}/${slug}`);
+  assert.equal(live.status, 200);
+  assert.match(await live.text(), /Night test/);
 });

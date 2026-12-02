@@ -1,4 +1,11 @@
-﻿<!DOCTYPE html>
+﻿<%
+function pick(type, i) {
+    i = i || 0;
+    let list = typeof blocks !== "undefined" && blocks ? blocks.filter(function (row) { return row.block_type === type; }) : [];
+    return list[i] || {};
+}
+%>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -7,6 +14,7 @@
     <link rel="stylesheet" href="/css/brand.css?v=public-layout">
 </head>
 <body>
+    <% if (typeof previewNote !== "undefined" && previewNote) { %><p class="note"><%= previewNote %></p><% } %>
     <header class="site-header">
         <a class="brand" href="/">Solomon Rise &amp; Care</a>
         <nav aria-label="Primary">
@@ -25,64 +33,64 @@
     <main>
         <section class="hero">
             <div class="wrap">
-                <p class="kicker">Give with purpose</p>
-                <h1>Help communities learn, earn, and grow.</h1>
-                <p class="lead">Your partnership can support locally led work in education, basic needs, and job creation across the Solomon Islands.</p>
-                <p>Solomon Rise &amp; Care works with local teams to respond to needs and create opportunities that can grow over time.</p>
+                <p class="kicker"><%= pick("kicker").heading || "Give with purpose" %></p>
+                <h1><%= pick("hero").heading || "Help communities learn, earn, and grow." %></h1>
+                <p class="lead"><%= pick("hero").text || "Your partnership can support locally led work in education, basic needs, and job creation across the Solomon Islands." %></p>
+                <p><%= pick("body").text || "Solomon Rise & Care works with local teams to respond to needs and create opportunities that can grow over time." %></p>
                 <p class="actions">
-                    <a class="btn" href="/contact?type=donor">Talk with our team about giving</a>
-                    <a class="btn btn-ghost" href="/accountability">See our accountability information</a>
+                    <a class="btn" href="<%= pick("cta").button_link || "/contact?type=donor" %>"><%= pick("cta").button_label || "Talk with our team about giving" %></a>
+                    <a class="btn btn-ghost" href="<%= pick("cta", 1).button_link || "/accountability" %>"><%= pick("cta", 1).button_label || "See our accountability information" %></a>
                 </p>
             </div>
         </section>
 
         <section class="wrap">
-            <h2>Where your partnership can help</h2>
+            <h2><%= pick("heading").heading || "Where your partnership can help" %></h2>
             <div class="pillars">
                 <article class="card">
-                    <h3>Education</h3>
-                    <p>Help children and youth access school fees, uniforms, books, supplies, and mentoring.</p>
+                    <h3><%= pick("pillar").heading || "Education" %></h3>
+                    <p><%= pick("pillar").text || "Help children and youth access school fees, uniforms, books, supplies, and mentoring." %></p>
                 </article>
                 <article class="card">
-                    <h3>Clean water and shelter</h3>
-                    <p>Support essential water and sanitation facilities, home repairs, and safer housing for families facing hardship.</p>
+                    <h3><%= pick("pillar", 1).heading || "Clean water and shelter" %></h3>
+                    <p><%= pick("pillar", 1).text || "Support essential water and sanitation facilities, home repairs, and safer housing for families facing hardship." %></p>
                 </article>
                 <article class="card">
-                    <h3>Local jobs and businesses</h3>
-                    <p>Support a job-first approach that helps community members build work experience before starting businesses of their own.</p>
+                    <h3><%= pick("pillar", 2).heading || "Local jobs and businesses" %></h3>
+                    <p><%= pick("pillar", 2).text || "Support a job-first approach that helps community members build work experience before starting businesses of their own." %></p>
                 </article>
             </div>
         </section>
 
         <section class="band">
             <div class="wrap">
-                <h2>Give in a way that fits you</h2>
+                <h2><%= pick("heading", 1).heading || "Give in a way that fits you" %></h2>
                 <div class="pillars">
                     <article class="card">
-                        <h3>Individual donors</h3>
-                        <p>Ask our team about giving options and which current needs your support could address.</p>
-                        <a href="/contact?type=donor">Start a giving conversation</a>
+                        <h3><%= pick("pillar", 3).heading || "Individual donors" %></h3>
+                        <p><%= pick("pillar", 3).text || "Ask our team about giving options and which current needs your support could address." %></p>
+                        <a href="<%= pick("pillar", 3).button_link || "/contact?type=donor" %>"><%= pick("pillar", 3).button_label || "Start a giving conversation" %></a>
                     </article>
                     <article class="card">
-                        <h3>Foundations and institutional funders</h3>
-                        <p>Discuss a program area, reporting needs, or a proposal for a potential partnership.</p>
-                        <a href="/contact?type=funder">Discuss a funding partnership</a>
+                        <h3><%= pick("pillar", 4).heading || "Foundations and institutional funders" %></h3>
+                        <p><%= pick("pillar", 4).text || "Discuss a program area, reporting needs, or a proposal for a potential partnership." %></p>
+                        <a href="<%= pick("pillar", 4).button_link || "/contact?type=funder" %>"><%= pick("pillar", 4).button_label || "Discuss a funding partnership" %></a>
                     </article>
                     <article class="card">
-                        <h3>Businesses and other partners</h3>
-                        <p>Explore expertise, mentoring, student projects, or in-kind support with the SR&amp;C team.</p>
-                        <a href="/contact?type=business">Explore a partnership</a>
+                        <h3><%= pick("pillar", 5).heading || "Businesses and other partners" %></h3>
+                        <p><%= pick("pillar", 5).text || "Explore expertise, mentoring, student projects, or in-kind support with the SR&C team." %></p>
+                        <a href="<%= pick("pillar", 5).button_link || "/contact?type=business" %>"><%= pick("pillar", 5).button_label || "Explore a partnership" %></a>
                     </article>
                 </div>
             </div>
         </section>
 
         <section class="wrap">
-            <h2>Clear information for every partner</h2>
-            <p>We want donors and partners to understand what SR&amp;C is working on and how the work is progressing. Visit the accountability page for governance and reporting information, and contact us with questions about a specific program or giving option.</p>
+            <h2><%= pick("heading", 2).heading || "Clear information for every partner" %></h2>
+            <p><%= pick("body", 1).text || "We want donors and partners to understand what SR&C is working on and how the work is progressing. Visit the accountability page for governance and reporting information, and contact us with questions about a specific program or giving option." %></p>
             <p class="actions">
-                <a class="btn" href="/accountability">Review accountability</a>
-                <a class="btn btn-ghost" href="/contact?type=donor">Contact SR&amp;C</a>
+                <a class="btn" href="<%= pick("cta", 2).button_link || "/accountability" %>"><%= pick("cta", 2).button_label || "Review accountability" %></a>
+                <a class="btn btn-ghost" href="<%= pick("cta", 3).button_link || "/contact?type=donor" %>"><%= pick("cta", 3).button_label || "Contact SR&C" %></a>
             </p>
         </section>
     </main>

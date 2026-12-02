@@ -4,16 +4,24 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pages</title>
-    <link rel="stylesheet" href="/css/staff.css?v=3">
+    <link rel="stylesheet" href="/css/staff.css?v=12">
 </head>
 <body>
     <header class="sf-global">
         <a class="sf-mark" href="/admin/prospects">Solomon Rise &amp; Care</a>
-        <p class="sf-who"><%= staff.name %></p>
+        <div class="sf-account">
+            <div class="sf-account-top">
+                <p class="sf-who"><%= staff.name %></p>
+                <a class="sf-launch" href="/field">Launch field app</a>
+            </div>
+            <a class="sf-logout" href="/admin/logout">Log out</a>
+        </div>
     </header>
     <nav class="sf-appnav" aria-label="Staff">
         <a href="/admin/prospects">Inquiries</a>
+        <% if (staff.role === "admin") { %>
         <a href="/admin/pages" aria-current="page">Pages</a>
+        <% } %>
         <% if (staff.role === "admin" || staff.role === "editor") { %>
         <a href="/admin/entries">Entries</a>
         <a href="/admin/conflicts">Conflicts</a>
@@ -21,13 +29,21 @@
         <% if (staff.role === "admin") { %>
         <a href="/admin/staff">Staff</a>
         <% } %>
-        <a href="/admin/logout">Log out</a>
     </nav>
     <main class="sf-workspace">
+        <div class="sf-page-layout">
+            <div class="sf-page-side">
+                <a class="sf-home-link" href="/">&larr; Back to Home</a>
+            </div>
+            <div class="sf-page-content">
         <section class="sf-list-head">
             <p class="sf-object">Site</p>
             <h1>Pages</h1>
-            <p class="sf-meta">Edit copy, save a draft, then publish. Layout stays in the EJS files.</p>
+            <div class="sf-toolbar">
+                <a class="sf-btn sf-btn-brand" href="/admin/pages/new">New page</a>
+            </div>
+            <p class="sf-meta">Edit copy, save a draft, Visualize, then publish.</p>
+            <% if (typeof created !== "undefined" && created) { %><p>New page created.</p><% } %>
             <% if (saved) { %><p>Draft saved.</p><% } %>
             <% if (published) { %><p>Published. The public page now shows that draft.</p><% } %>
         </section>
@@ -50,6 +66,8 @@
                     <% }); %>
                 </tbody>
             </table>
+        </div>
+            </div>
         </div>
     </main>
 </body>

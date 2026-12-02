@@ -6,6 +6,7 @@
     <meta name="theme-color" content="#1F5F8B">
     <title>Record</title>
     <link rel="manifest" href="/manifest-field.json">
+    <link rel="apple-touch-icon" href="/icons/field-180.png">
     <link rel="stylesheet" href="/css/field.css">
 </head>
 <body>
@@ -18,25 +19,27 @@
     <main class="fl-wrap">
         <h1>Record</h1>
         <form id="record-form">
-            <p>
+            <p class="fl-combo">
                 <label for="project_name">Project</label>
-                <span class="fl-hint">Which work was this visit for?</span>
-                <input id="project_name" name="project_name" list="project-names" required autocomplete="off">
-                <datalist id="project-names">
+                <span class="fl-hint">Tap the box, then pick a name or keep typing.</span>
+                <input id="project_name" name="project_name" required autocomplete="off" autocorrect="off" spellcheck="false">
+                <ul id="project-suggest" class="fl-suggest" hidden></ul>
+                <ul id="project-catalog" hidden>
                     <% (typeof projects !== "undefined" && projects ? projects : []).forEach(function (row) { %>
-                    <option value="<%= row.project_name %>" data-id="<%= row.project_id %>"></option>
+                    <li data-id="<%= row.project_id %>"><%= row.project_name %></li>
                     <% }); %>
-                </datalist>
+                </ul>
             </p>
-            <p>
+            <p class="fl-combo">
                 <label for="place_name">Place</label>
-                <span class="fl-hint">Village or town</span>
-                <input id="place_name" name="place_name" list="place-names" required autocomplete="off">
-                <datalist id="place-names">
+                <span class="fl-hint">Village or town. Tap to see names.</span>
+                <input id="place_name" name="place_name" required autocomplete="off" autocorrect="off" spellcheck="false">
+                <ul id="place-suggest" class="fl-suggest" hidden></ul>
+                <ul id="place-catalog" hidden>
                     <% (typeof communities !== "undefined" && communities ? communities : []).forEach(function (row) { %>
-                    <option value="<%= row.community_name %>" data-id="<%= row.community_id %>"><% if (row.province) { %><%= row.community_name %> — <%= row.province %><% } else { %><%= row.community_name %><% } %></option>
+                    <li data-id="<%= row.community_id %>"><%= row.community_name %></li>
                     <% }); %>
-                </datalist>
+                </ul>
             </p>
             <p>
                 <label for="entry_date">Date</label>

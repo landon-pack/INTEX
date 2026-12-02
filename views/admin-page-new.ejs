@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New page</title>
+    <link rel="stylesheet" href="/css/staff.css?v=12">
+</head>
+<body>
+    <header class="sf-global">
+        <a class="sf-mark" href="/admin/prospects">Solomon Rise &amp; Care</a>
+        <div class="sf-account">
+            <div class="sf-account-top">
+                <p class="sf-who"><%= staff.name %></p>
+                <a class="sf-launch" href="/field">Launch field app</a>
+            </div>
+            <a class="sf-logout" href="/admin/logout">Log out</a>
+        </div>
+    </header>
+    <nav class="sf-appnav" aria-label="Staff">
+        <a href="/admin/prospects">Inquiries</a>
+        <a href="/admin/pages" aria-current="page">Pages</a>
+        <% if (staff.role === "admin" || staff.role === "editor") { %>
+        <a href="/admin/entries">Entries</a>
+        <a href="/admin/conflicts">Conflicts</a>
+        <% } %>
+        <% if (staff.role === "admin") { %>
+        <a href="/admin/staff">Staff</a>
+        <% } %>
+    </nav>
+    <main class="sf-workspace">
+        <div class="sf-page-layout">
+            <div class="sf-page-side">
+                <a class="sf-home-link" href="/">&larr; Back to Home</a>
+            </div>
+            <div class="sf-page-content">
+                <section class="sf-list-head">
+                    <p class="sf-object">Site</p>
+                    <h1>New page</h1>
+                    <p class="sf-meta"><a href="/admin/pages">All pages</a></p>
+                </section>
+                <form class="sf-form" action="/admin/pages/new" method="post">
+                    <% if (error) { %><p><%= error %></p><% } %>
+                    <p>
+                        <label for="page-name">Name</label>
+                        <input id="page-name" name="name" type="text" required value="<%= name || "" %>">
+                    </p>
+                    <p>
+                        <label for="page-slug">Slug</label>
+                        <input id="page-slug" name="slug" type="text" required pattern="[a-z0-9]+(-[a-z0-9]+)*" value="<%= slug || "" %>" autocapitalize="none" spellcheck="false">
+                    </p>
+                    <p class="sf-meta">Lowercase letters, numbers, and hyphens. The page will be available at that address.</p>
+                    <p class="sf-toolbar">
+                        <button class="sf-btn sf-btn-brand" type="submit">Create page</button>
+                    </p>
+                </form>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

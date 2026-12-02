@@ -6,6 +6,7 @@
     <meta name="theme-color" content="#1F5F8B">
     <title>SRC Field</title>
     <link rel="manifest" href="/manifest-field.json">
+    <link rel="apple-touch-icon" href="/icons/field-180.png">
     <link rel="stylesheet" href="/css/field.css">
 </head>
 <body>
@@ -15,12 +16,30 @@
         <p class="fl-who"><%= staff.name %></p>
         <% } %>
     </header>
-    <main class="fl-wrap">
-        <p><a class="fl-btn fl-btn-giant" href="/field/record">Record</a></p>
+    <main class="fl-wrap fl-home">
+        <p><a class="fl-btn fl-btn-giant" href="/field/record">New Log</a></p>
+        <p><button class="fl-btn" type="button" id="sync-now">Sync</button></p>
+        <p id="sync-status" class="fl-hint" role="status"></p>
         <h1>Saves</h1>
+        <p class="fl-hint">You can save many visits on this phone. Sync when you have a signal.</p>
         <div id="saves"></div>
-        <p class="fl-out"><a href="/field/logout">Log out</a></p>
+        <p class="fl-out"><a class="fl-btn fl-btn-logout" href="/field/logout">Log out</a></p>
     </main>
+    <dialog class="fl-help is-android" id="install-help">
+        <h2>Put this app on your phone</h2>
+        <p>Then you can open it from your home screen when the signal is weak.</p>
+        <ol class="install-android">
+            <li>Tap the menu (three dots) at the top right.</li>
+            <li>Tap Add to Home screen or Install app.</li>
+            <li>Tap Add.</li>
+        </ol>
+        <ol class="install-ios">
+            <li>Tap the Share button.</li>
+            <li>Tap Add to Home Screen.</li>
+            <li>Tap Add.</li>
+        </ol>
+        <p><button class="fl-btn fl-btn-main" type="button" id="install-help-ok">Got it</button></p>
+    </dialog>
     <script src="/js/field.js"></script>
 </body>
 </html>

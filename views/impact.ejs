@@ -1,3 +1,10 @@
+<%
+function pick(type, i) {
+    i = i || 0;
+    let list = typeof blocks !== "undefined" && blocks ? blocks.filter(function (row) { return row.block_type === type; }) : [];
+    return list[i] || {};
+}
+%>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,6 +14,7 @@
     <link rel="stylesheet" href="/css/brand.css?v=public-layout">
 </head>
 <body>
+    <% if (typeof previewNote !== "undefined" && previewNote) { %><p class="note"><%= previewNote %></p><% } %>
     <header class="site-header">
         <a class="brand" href="/">Solomon Rise & Care</a>
         <nav aria-label="Primary">
@@ -25,8 +33,9 @@
         <%
         let totals = typeof impactTotals !== "undefined" && impactTotals ? impactTotals : { hasApproved: false, people_served: 0, employees: 0, hours_worked: 0, monthly_revenue: 0, as_of: null };
         %>
-        <h1>Impact</h1>
-        <p>Numbers below come from approved field visits. The map itself will come later.</p>
+        <% if (pick("kicker").heading) { %><p class="kicker"><%= pick("kicker").heading %></p><% } %>
+        <h1><%= pick("hero").heading || "Impact" %></h1>
+        <p class="lead"><%= pick("hero").text || pick("body").text || "Numbers below come from approved field visits. The map itself will come later." %></p>
         <h2><%= totals.hasApproved ? ("Results as of " + totals.as_of) : "Results" %></h2>
         <div class="stats">
             <article class="stat">
