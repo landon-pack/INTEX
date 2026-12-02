@@ -1,7 +1,44 @@
+let PLACE_COORDS = {
+    honiara: { latitude: -9.445638, longitude: 159.97272 },
+    auki: { latitude: -8.76755, longitude: 160.69745 },
+    tulagi: { latitude: -9.1031, longitude: 160.1482 },
+    gizo: { latitude: -8.103, longitude: 156.841 },
+    kirakira: { latitude: -10.448, longitude: 161.92 },
+    lata: { latitude: -10.725, longitude: 165.794 },
+    buala: { latitude: -8.145, longitude: 159.592 },
+    munda: { latitude: -8.328, longitude: 157.263 },
+    taro: { latitude: -6.711, longitude: 156.397 },
+    noro: { latitude: -8.242, longitude: 157.199 }
+};
+
 function asNumber(value) {
     if (value === "" || value === null || value === undefined) return null;
     let n = Number(value);
     return isNaN(n) ? null : n;
+}
+
+function coordsForName(name) {
+    let raw = String(name || "").trim().toLowerCase();
+    if (!raw) return null;
+    if (PLACE_COORDS[raw]) return PLACE_COORDS[raw];
+    let town = raw.split(",")[0].trim();
+    return PLACE_COORDS[town] || null;
+}
+
+function mapCoordsForEntry(entry) {
+    let named = coordsForName(entry && entry.community_name) || coordsForName(entry && entry.reported_place);
+    if (named) return { latitude: named.latitude, longitude: named.longitude };
+    let communityLat = asNumber(entry && entry.community_latitude);
+    let communityLng = asNumber(entry && entry.community_longitude);
+    if (communityLat != null && communityLng != null) {
+        return { latitude: communityLat, longitude: communityLng };
+    }
+    let lat = asNumber(entry && entry.latitude);
+    let lng = asNumber(entry && entry.longitude);
+    if (lat != null && lng != null) {
+        return { latitude: lat, longitude: lng };
+    }
+    return null;
 }
 
 function asDate(value) {
@@ -127,10 +164,22 @@ async function findOrCreateCommunity(db, insertAndId, name, id) {
     let hit = rows.find(function (row) {
         return sameName(row.community_name, label);
     });
-    if (hit) return hit.community_id;
+    if (hit) {
+        let known = coordsForName(hit.community_name);
+        if (known && (hit.latitude == null || hit.longitude == null)) {
+            await db("community").where({ community_id: hit.community_id }).update({
+                latitude: known.latitude,
+                longitude: known.longitude
+            });
+        }
+        return hit.community_id;
+    }
+    let known = coordsForName(label);
     return insertAndId("community", {
         community_name: label,
-        province: "Field report"
+        province: "Field report",
+        latitude: known ? known.latitude : null,
+        longitude: known ? known.longitude : null
     }, "community_id");
 }
 
@@ -298,7 +347,8 @@ async function publicImpactEntries(db) {
             "e.people_served", "e.employees", "e.hours_worked", "e.monthly_revenue",
             "e.currency", "e.story_text", "e.reported_place",
             "p.project_name", "p.project_kind", "p.description as project_description",
-            "c.community_name", "c.province"
+            "c.community_name", "c.province",
+            "c.latitude as community_latitude", "c.longitude as community_longitude"
         )
         .orderBy("e.entry_date", "desc");
 
@@ -340,6 +390,11 @@ async function publicImpactEntries(db) {
             ? photoPath
             : null;
         entry.photo_caption = safePhoto ? safePhoto.caption : null;
+        let pin = mapCoordsForEntry(entry);
+        if (pin) {
+            entry.latitude = pin.latitude;
+            entry.longitude = pin.longitude;
+        }
     });
 
     return entries;
@@ -390,6 +445,8 @@ function thisWeekHours(weeks) {
 module.exports = {
     asNumber,
     asDate,
+    coordsForName,
+    mapCoordsForEntry,
     mondayOf,
     parseJson,
     payloadFromBody,

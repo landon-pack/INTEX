@@ -1358,10 +1358,15 @@ app.get("/field/record", requireFieldStaff, async (req, res) => {
 
 app.get("/field/api/bootstrap", requireFieldStaff, async (req, res) => {
     let lists = await fieldLists();
+    let reviews = await getDb()("field_entry")
+        .where({ recorded_by: req.staff.staff_id })
+        .whereNotNull("client_id")
+        .select("client_id", "review_status");
     res.json({
         staff: { name: req.staff.name },
         projects: lists.projects,
-        communities: lists.communities
+        communities: lists.communities,
+        reviews: reviews
     });
 });
 
@@ -1632,7 +1637,9 @@ app.get("/admin/entries", requireStaff, requireRole("admin", "editor"), async (r
         row.community_name = row.community_name || row.reported_place;
         row.recorder_name = displayName({ first_name: row.rec_first, last_name: row.rec_last });
     });
-    res.render("admin-entries", { staff: req.staff, entries: entries, query: req.query });
+    let done = req.session.entryReviewDone || "";
+    delete req.session.entryReviewDone;
+    res.render("admin-entries", { staff: req.staff, entries: entries, query: req.query, done: done });
 });
 
 app.get("/admin/entries/:id", requireStaff, requireRole("admin", "editor"), async (req, res) => {
@@ -1667,7 +1674,8 @@ app.post("/admin/entries/:id/review", requireStaff, requireRole("admin", "editor
         reviewed_by: req.staff.staff_id,
         reviewed_at: new Date()
     });
-    res.redirect("/admin/entries/" + req.params.id);
+    req.session.entryReviewDone = status;
+    res.redirect("/admin/entries");
 });
 
 app.get("/admin/conflicts", requireStaff, requireRole("admin", "editor"), async (req, res) => {

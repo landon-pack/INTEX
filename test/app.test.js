@@ -15,6 +15,9 @@ test('field dates stay YYYY-MM-DD for postgres Date values', () => {
   assert.equal(fieldWork.asDate('2026-12-01'), '2026-12-01');
   assert.equal(fieldWork.asDate(new Date('2026-12-01T00:00:00.000Z')), '2026-12-01');
   assert.equal(fieldWork.mondayOf('2026-12-03'), '2026-11-30');
+  const honiara = fieldWork.coordsForName('Honiara');
+  assert.ok(honiara);
+  assert.equal(fieldWork.mapCoordsForEntry({ community_name: 'Honiara' }).latitude, honiara.latitude);
 });
 
 test('deployment endpoints respond over HTTP', async (t) => {
@@ -577,4 +580,126 @@ test('admin can list, edit, and publish a page; field and editor cannot', async 
   const live = await fetch(`${base}/${slug}`);
   assert.equal(live.status, 200);
   assert.match(await live.text(), /Night test/);
+});
+
+test('approving an entry returns to the list with a success notice', async (t) => {
+  let sqliteOk = true;
+  try {
+    require('sqlite3');
+  } catch {
+    sqliteOk = false;
+  }
+  if (!sqliteOk) {
+    t.skip('sqlite3 native module is not available');
+    return;
+  }
+  const { getDb } = require('../src/db');
+  await app.ensureTables();
+  const { server, base } = await start();
+  t.after(async () => {
+    await new Promise(resolve => server.close(resolve));
+    await app.closeDb();
+  });
+
+  const db = getDb();
+  const fieldStaff = await db('staff').where({ email: 'field@solomonrise.org' }).first();
+  const project = await db('project').first();
+  assert.ok(fieldStaff);
+  assert.ok(project);
+  const inserted = await db('field_entry').insert({
+    project_id: project.project_id,
+    recorded_by: fieldStaff.staff_id,
+    entry_date: '2026-12-02',
+    entry_type: 'visit',
+    people_served: 4,
+    hours_worked: 2,
+    review_status: 'pending',
+    client_id: crypto.randomUUID()
+  });
+  const entryId = inserted[0];
+  const admin = await loginAdmin(base, 'demo@solomonrise.org', 'demo123');
+  assert.ok(admin.cookie);
+  const review = await fetch(`${base}/admin/entries/${entryId}/review`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: admin.cookie },
+    body: new URLSearchParams({ review_status: 'approved' }),
+    redirect: 'manual'
+  });
+  assert.equal(review.status, 302);
+  assert.equal(review.headers.get('location'), '/admin/entries');
+  const listCookie = [admin.cookie, cookieHeader(review)].filter(Boolean).join('; ');
+  const list = await fetch(`${base}/admin/entries`, { headers: { cookie: listCookie } });
+  assert.equal(list.status, 200);
+  const html = await list.text();
+  assert.match(html, /<dialog class="sf-notice" open>/);
+  assert.match(html, /Entry approved/);
+  const row = await db('field_entry').where({ entry_id: entryId }).first();
+  assert.equal(row.review_status, 'approved');
+});
+
+test('approved visits plot on the impact map from the place name', async (t) => {
+  let sqliteOk = true;
+  try {
+    require('sqlite3');
+  } catch {
+    sqliteOk = false;
+  }
+  if (!sqliteOk) {
+    t.skip('sqlite3 native module is not available');
+    return;
+  }
+  const { getDb } = require('../src/db');
+  await app.ensureTables();
+  const { server, base } = await start();
+  t.after(async () => {
+    await new Promise(resolve => server.close(resolve));
+    await app.closeDb();
+  });
+
+  const field = await loginField(base, 'field@solomonrise.org', 'demo123');
+  const boot = await fetch(`${base}/field/api/bootstrap`, { headers: { cookie: field.cookie } });
+  const lists = await boot.json();
+  const honiara = lists.communities.find(row => row.community_name === 'Honiara');
+  const project = lists.projects.find(row => row.project_name === 'School fees') || lists.projects[0];
+  assert.ok(honiara);
+  assert.ok(project);
+  const clientId = crypto.randomUUID();
+  const saved = await fetch(`${base}/field/api/sync`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', cookie: field.cookie },
+    body: JSON.stringify({
+      entries: [{
+        client_id: clientId,
+        project_id: project.project_id,
+        community_id: honiara.community_id,
+        place_name: 'Honiara',
+        project_name: project.project_name,
+        entry_date: '2026-12-02',
+        people_served: 6,
+        hours_worked: 2
+      }]
+    })
+  });
+  assert.equal(saved.status, 200);
+  const db = getDb();
+  const entry = await db('field_entry').where({ client_id: clientId }).first();
+  assert.equal(entry.latitude, null);
+  const admin = await loginAdmin(base, 'demo@solomonrise.org', 'demo123');
+  const review = await fetch(`${base}/admin/entries/${entry.entry_id}/review`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: admin.cookie },
+    body: new URLSearchParams({ review_status: 'approved' }),
+    redirect: 'manual'
+  });
+  assert.equal(review.status, 302);
+  const impact = await fetch(`${base}/impact`);
+  const html = await impact.text();
+  assert.match(html, /data-latitude="-9\.445/);
+  assert.match(html, /data-longitude="159\.97/);
+  assert.match(html, /Honiara/);
+  const after = await fetch(`${base}/field/api/bootstrap`, { headers: { cookie: field.cookie } });
+  const reviews = (await after.json()).reviews || [];
+  const mine = reviews.find(row => String(row.client_id) === clientId);
+  assert.ok(mine);
+  assert.equal(mine.review_status, 'approved');
 });

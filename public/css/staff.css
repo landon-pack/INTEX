@@ -611,6 +611,45 @@ table.sf-grid a {
     font-weight: 700;
 }
 
+.sf-notice {
+    width: min(90vw, 22rem);
+    padding: 1rem;
+    border: 1px solid var(--sf-line);
+    background: var(--sf-white);
+    color: var(--sf-text);
+    border-radius: 4px;
+}
+
+.sf-notice[open] {
+    position: fixed;
+    z-index: 41;
+    inset: 0;
+    margin: auto;
+    height: fit-content;
+}
+
+body:has(.sf-notice[open])::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: #14344F;
+    opacity: 0.45;
+    z-index: 40;
+}
+
+.sf-notice h2 {
+    margin: 0 0 0.5rem;
+    font-size: 1.35rem;
+}
+
+.sf-notice p {
+    margin: 0 0 0.85rem;
+}
+
+.sf-notice form {
+    margin: 0;
+}
+
 .sf-row-actions {
     display: flex;
     gap: 0.5rem;

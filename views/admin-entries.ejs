@@ -4,9 +4,26 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Entries</title>
-    <link rel="stylesheet" href="/css/staff.css?v=14">
+    <link rel="stylesheet" href="/css/staff.css?v=15">
 </head>
 <body>
+    <% if (typeof done !== "undefined" && done === "approved") { %>
+    <dialog class="sf-notice" open>
+        <h2>Entry approved</h2>
+        <p>That visit is now included in reporting.</p>
+        <form method="dialog">
+            <button class="sf-btn sf-btn-brand" type="submit">OK</button>
+        </form>
+    </dialog>
+    <% } else if (typeof done !== "undefined" && done === "rejected") { %>
+    <dialog class="sf-notice" open>
+        <h2>Entry rejected</h2>
+        <p>That visit will not be used in reporting.</p>
+        <form method="dialog">
+            <button class="sf-btn sf-btn-brand" type="submit">OK</button>
+        </form>
+    </dialog>
+    <% } %>
     <header class="sf-global">
         <a class="sf-mark" href="/admin/prospects"><span class="sf-badge" aria-hidden="true">SR<span>&amp;C</span></span><span>Solomon Rise &amp; Care<small>STAFF</small></span></a>
         <div class="sf-account">

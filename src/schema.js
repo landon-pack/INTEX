@@ -94,6 +94,8 @@ async function createAppTables(db) {
         table.increments("community_id");
         table.string("community_name").notNullable();
         table.string("province").notNullable();
+        table.decimal("latitude", 9, 6);
+        table.decimal("longitude", 9, 6);
         table.unique(["community_name", "province"]);
     });
 
@@ -352,9 +354,16 @@ async function migrateFieldColumns(db) {
     await addColumnIfMissing(db, "field_entry", "reported_place", function (table) {
         table.string("reported_place");
     });
+    await addColumnIfMissing(db, "community", "latitude", function (table) {
+        table.decimal("latitude", 9, 6);
+    });
+    await addColumnIfMissing(db, "community", "longitude", function (table) {
+        table.decimal("longitude", 9, 6);
+    });
 }
 
 async function seedFieldCatalog(db) {
+    let fieldWork = require("./field-work");
     let education = await db("pillar").where({ pillar_name: "Education" }).first();
     let needs = await db("pillar").where({ pillar_name: "Basic human needs" }).first();
     let jobs = await db("pillar").where({ pillar_name: "Job creation" }).first();
@@ -363,8 +372,34 @@ async function seedFieldCatalog(db) {
         { community_name: "Auki", province: "Malaita" }
     ];
     for (let place of places) {
-        let row = await db("community").where(place).first();
-        if (!row) await db("community").insert(place);
+        let coords = fieldWork.coordsForName(place.community_name);
+        let row = await db("community").where({
+            community_name: place.community_name,
+            province: place.province
+        }).first();
+        if (!row) {
+            await db("community").insert({
+                community_name: place.community_name,
+                province: place.province,
+                latitude: coords ? coords.latitude : null,
+                longitude: coords ? coords.longitude : null
+            });
+        } else if (coords && (row.latitude == null || row.longitude == null)) {
+            await db("community").where({ community_id: row.community_id }).update({
+                latitude: coords.latitude,
+                longitude: coords.longitude
+            });
+        }
+    }
+    let existingPlaces = await db("community");
+    for (let row of existingPlaces) {
+        if (row.latitude != null && row.longitude != null) continue;
+        let coords = fieldWork.coordsForName(row.community_name);
+        if (!coords) continue;
+        await db("community").where({ community_id: row.community_id }).update({
+            latitude: coords.latitude,
+            longitude: coords.longitude
+        });
     }
     let projects = [
         { project_name: "School fees", pillar_id: education && education.pillar_id, project_kind: "project" },

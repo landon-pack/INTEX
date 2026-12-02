@@ -68,6 +68,17 @@
         });
     }
 
+    function deleteEntry(clientId) {
+        return withStore("readwrite", function (store) {
+            store.delete(clientId);
+        });
+    }
+
+    function isClearedFromLog(row) {
+        var status = row && row.review_status;
+        return status === "approved" || status === "rejected" || (row && row.send_status === "locked");
+    }
+
     function allEntries() {
         return openDb().then(function (db) {
             return new Promise(function (resolve, reject) {
@@ -364,7 +375,7 @@
                 if (fromButton) {
                     setSyncStatus("Nothing to sync.");
                 }
-                return;
+                return refreshFromOffice();
             }
             return fetch("/field/api/sync", {
                 method: "POST",
@@ -387,13 +398,12 @@
                         var status = found ? (found.status || found.send_status || "") : "";
                         var review = found ? (found.review_status || "") : "";
                         var ok = details.length === 0 || status === "saved" || status === "sent" || status === "ok" || status === "conflict";
-                        if (status === "locked" || review === "approved") {
+                        if (status === "locked" || review === "approved" || review === "rejected") {
                             row.review_status = review || "approved";
-                            row.send_status = "locked";
                             return sendPhotos(row).catch(function () {
                                 return null;
                             }).then(function () {
-                                return putEntry(row);
+                                return deleteEntry(row.client_id);
                             });
                         }
                         if (!ok) {
@@ -425,10 +435,12 @@
                     return { failed: true };
                 });
             }).then(function (result) {
-                drawSaves();
-                if (fromButton && !(result && result.failed)) {
-                    setSyncStatus("Sync finished.");
-                }
+                return refreshFromOffice().then(function () {
+                    if (fromButton && !(result && result.failed)) {
+                        setSyncStatus("Sync finished.");
+                    }
+                    return result;
+                });
             });
         }).catch(function () {
             if (fromButton) {
@@ -436,6 +448,36 @@
             }
         }).then(function () {
             syncing = false;
+        });
+    }
+
+    function refreshFromOffice() {
+        if (!navigator.onLine) {
+            return drawSaves();
+        }
+        return fetch("/field/api/bootstrap", { credentials: "same-origin" }).then(function (res) {
+            if (!res.ok) {
+                throw new Error("boot");
+            }
+            return res.json();
+        }).then(function (data) {
+            var reviews = data.reviews || [];
+            return allEntries().then(function (rows) {
+                var chain = Promise.resolve();
+                rows.forEach(function (row) {
+                    var found = resultFor(reviews, row.client_id);
+                    if (found && (found.review_status === "approved" || found.review_status === "rejected")) {
+                        chain = chain.then(function () {
+                            return deleteEntry(row.client_id);
+                        });
+                    }
+                });
+                return chain;
+            });
+        }).then(function () {
+            return drawSaves();
+        }).catch(function () {
+            return drawSaves();
         });
     }
 
@@ -471,6 +513,21 @@
             return;
         }
         allEntries().then(function (rows) {
+            var keep = [];
+            var chain = Promise.resolve();
+            rows.forEach(function (row) {
+                if (isClearedFromLog(row)) {
+                    chain = chain.then(function () {
+                        return deleteEntry(row.client_id);
+                    });
+                } else {
+                    keep.push(row);
+                }
+            });
+            return chain.then(function () {
+                return keep;
+            });
+        }).then(function (rows) {
             rows.sort(function (a, b) {
                 if (a.entry_date === b.entry_date) {
                     return 0;

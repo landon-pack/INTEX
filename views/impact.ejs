@@ -94,11 +94,11 @@ entries.forEach(function (entry, index) {
                     <div id="impact-static-popup-content"></div>
                 </div>
             </div>
-            <p class="impact-map-caption">The island shapes are illustrative. Markers use approved field app GPS coordinates.</p>
+            <p class="impact-map-caption">The island shapes are illustrative. Markers use the visit place, such as Honiara, even when GPS was not recorded.</p>
             <% if (!entries.length) { %>
                 <p class="note">No approved field visits are available to display yet.</p>
             <% } else if (!entries.some(function (entry) { return entry.map_x !== null && entry.map_y !== null; })) { %>
-                <p class="note">Approved visits are listed below. Their field entries do not include coordinates for the map.</p>
+                <p class="note">Approved visits are listed below. A named Solomon Islands place is needed to put them on the map.</p>
             <% } %>
             <div id="impact-map-data" hidden>
                 <% mapEntries.forEach(function (entry, index) { %>
