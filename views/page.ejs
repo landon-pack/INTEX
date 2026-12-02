@@ -8,13 +8,13 @@ let rows = typeof blocks !== "undefined" && blocks ? blocks : [];
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><%= pageMeta.name %> | Solomon Rise &amp; Care</title>
-    <link rel="stylesheet" href="/css/brand.css?v=public-modern-3">
+    <link rel="stylesheet" href="/css/brand.css?v=mobile-only-explore">
 </head>
 <body>
     <a class="home-skip" href="#main">Skip to content</a>
     <% if (typeof previewNote !== "undefined" && previewNote) { %><p class="note"><%= previewNote %></p><% } %>
     <header class="home-header">
-        <a class="home-brand" href="/" aria-label="Solomon Rise and Care home"><span class="home-mark" aria-hidden="true">SR<span>&amp;C</span></span><span>Solomon Rise &amp; Care<small>SOLOMON ISLANDS</small></span></a>
+        <a class="home-brand" href="/" aria-label="Solomon Rise and Care home"><img class="home-logo" src="/images/shave-ice-mark.png" width="54" height="54" alt=""><span>Solomon Rise &amp; Care<small>SOLOMON ISLANDS</small></span></a>
         <nav class="home-primary" aria-label="Primary"><a href="/"<%= pageMeta.path === "/" ? " aria-current=\"page\"" : "" %>>Home</a><a href="/about"<%= pageMeta.path === "/about" ? " aria-current=\"page\"" : "" %>>About</a><a href="/work"<%= pageMeta.path === "/work" ? " aria-current=\"page\"" : "" %>>Our Work</a><a href="/impact"<%= pageMeta.path === "/impact" ? " aria-current=\"page\"" : "" %>>Impact Map</a><a href="/businesses"<%= pageMeta.path === "/businesses" ? " aria-current=\"page\"" : "" %>>Our Businesses</a><a href="/accountability"<%= pageMeta.path === "/accountability" ? " aria-current=\"page\"" : "" %>>Accountability</a><a href="/get-involved"<%= pageMeta.path === "/get-involved" ? " aria-current=\"page\"" : "" %>>Get Involved</a><a href="/contact"<%= pageMeta.path === "/contact" ? " aria-current=\"page\"" : "" %>>Contact</a></nav>
         <div class="home-header-actions">
             <details class="home-menu"><summary>Explore <span aria-hidden="true">+</span></summary><nav aria-label="More pages"><a href="/"<%= pageMeta.path === "/" ? " aria-current=\"page\"" : "" %>>Home</a><a href="/about"<%= pageMeta.path === "/about" ? " aria-current=\"page\"" : "" %>>About</a><a href="/work"<%= pageMeta.path === "/work" ? " aria-current=\"page\"" : "" %>>Our Work</a><a href="/impact"<%= pageMeta.path === "/impact" ? " aria-current=\"page\"" : "" %>>Impact Map</a><a href="/businesses"<%= pageMeta.path === "/businesses" ? " aria-current=\"page\"" : "" %>>Our Businesses</a><a href="/accountability"<%= pageMeta.path === "/accountability" ? " aria-current=\"page\"" : "" %>>Accountability</a><a href="/get-involved"<%= pageMeta.path === "/get-involved" ? " aria-current=\"page\"" : "" %>>Get Involved</a><a href="/contact"<%= pageMeta.path === "/contact" ? " aria-current=\"page\"" : "" %>>Contact</a></nav></details>
@@ -71,6 +71,6 @@ let rows = typeof blocks !== "undefined" && blocks ? blocks : [];
             <% } %>
         <% }); %>
     </main>
-    <footer class="home-footer"><div class="wrap home-footer-grid"><div><a class="home-footer-brand" href="/">Solomon Rise &amp; Care</a><p>Rising together. Caring forever.</p><p class="home-footer-location">Honiara, Solomon Islands</p></div><nav aria-label="Footer"><a href="/about">Our story</a><a href="/work">Our work</a><a href="/businesses">Our businesses</a><a href="/impact">Impact map</a><a href="/accountability">Accountability</a><a href="/contact">Contact</a><a href="/donate">Donate</a><a href="/admin">Staff sign in</a></nav></div><div class="wrap home-footer-bottom">Solomon Rise &amp; Care Association <span>Education. Basic needs. Opportunity.</span></div></footer>
+    <footer class="home-footer"><div class="wrap home-footer-grid"><div><a class="home-footer-brand" href="/">Solomon Rise &amp; Care</a><p>Rising together. Caring forever.</p><p class="home-footer-location">Honiara, Solomon Islands</p></div><nav aria-label="Footer"><a href="/about">About</a><a href="/work">Our Work</a><a href="/businesses">Our Businesses</a><a href="/impact">Impact Map</a><a href="/accountability">Accountability</a><a href="/contact">Contact</a><a href="/donate">Donate</a><a href="/admin">Staff sign in</a></nav></div><div class="wrap home-footer-bottom">Solomon Rise &amp; Care Association <span>Education. Basic needs. Opportunity.</span></div></footer>
 </body>
 </html>

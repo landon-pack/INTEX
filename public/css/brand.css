@@ -145,24 +145,11 @@ h2 {
     font-weight: 500;
 }
 
-.home-mark {
-    font-family: Georgia, "Times New Roman", serif;
-    font-weight: 400;
-    font-size: 25px;
-    border: 1px solid #c5d4d8;
+.home-logo {
     width: 54px;
     height: 54px;
     border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    letter-spacing: -2px;
     flex-shrink: 0;
-}
-
-.home-mark span {
-    font-size: 15px;
-    letter-spacing: -1px;
 }
 
 .home-primary,
@@ -218,7 +205,13 @@ h2 {
     min-height: 48px;
 }
 
+.home-donate[aria-current="page"] {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
 .home-menu {
+    display: none;
     position: relative;
 }
 
@@ -435,6 +428,35 @@ h2 {
     line-height: 1.25;
     letter-spacing: -0.025em;
     color: var(--srca-ocean);
+}
+
+.giving-options .card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.giving-options .card > .btn {
+    justify-content: center;
+    min-height: 3.5rem;
+    margin-top: auto;
+    text-align: center;
+}
+
+@media (min-width: 900px) {
+    .giving-options .card {
+        display: grid;
+        grid-row: span 3;
+        grid-template-rows: subgrid;
+    }
+
+    .giving-options .card > p {
+        align-self: start;
+    }
+
+    .giving-options .card > .btn {
+        margin-top: 0;
+    }
 }
 
 #all-businesses .card + .card {
@@ -660,7 +682,8 @@ button.btn {
     margin-top: 1rem;
 }
 
-.spot-dot {
+.spot-dot,
+.spot-playback {
     position: relative;
     display: inline-grid;
     place-items: center;
@@ -703,7 +726,21 @@ button.btn {
     }
 }
 
-.spot-dot:focus-visible {
+.spot-playback svg {
+    fill: currentColor;
+}
+
+.spot-playback .spot-pause-icon,
+.spot-playback[data-playing="true"] .spot-play-icon {
+    display: none;
+}
+
+.spot-playback[data-playing="true"] .spot-pause-icon {
+    display: block;
+}
+
+.spot-dot:focus-visible,
+.spot-playback:focus-visible {
     outline: 3px solid var(--srca-clay);
     outline-offset: 3px;
 }
@@ -1360,9 +1397,60 @@ img {
     }
 }
 
-@media (max-width: 1200px) {
+@media (min-width: 1024px) {
+    .home-header {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    }
+
+    .home-primary {
+        justify-content: center;
+    }
+
+    .home-header-actions {
+        justify-self: end;
+    }
+}
+
+@media (min-width: 1024px) and (max-width: 1200px) {
+    .home-header {
+        gap: 16px;
+        padding-inline: 24px;
+    }
+
+    .home-primary {
+        column-gap: 12px;
+    }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+    .home-header {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 0 16px;
+        padding: 16px 24px;
+    }
+
+    .home-primary {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        justify-content: center;
+        column-gap: 12px;
+    }
+
+    .home-header-actions {
+        grid-column: 2;
+        grid-row: 1;
+    }
+}
+
+@media (max-width: 767px) {
     .home-primary {
         display: none;
+    }
+
+    .home-menu {
+        display: block;
     }
 }
 
@@ -1379,8 +1467,9 @@ img {
         gap: 8px;
     }
 
-    .home-mark {
-        display: none;
+    .home-logo {
+        width: 32px;
+        height: 32px;
     }
 
     .home-header-actions {
