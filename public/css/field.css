@@ -444,3 +444,80 @@ textarea {
 .fl-help:not(.is-ios) .install-android {
     display: block;
 }
+
+/* Desktop demo: sit the field app in a phone-sized frame. Real phones stay full screen. */
+@media (min-width: 45rem) and (hover: hover) {
+    html,
+    body {
+        height: 100%;
+        overflow: hidden;
+    }
+
+    body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--sf-muted);
+        padding: 1.25rem;
+    }
+
+    .fl-phone {
+        display: flex;
+        flex-direction: column;
+        width: 23.5rem;
+        height: 50.5rem;
+        max-height: calc(100vh - 2.5rem);
+        background: var(--sf-page);
+        border: 10px solid var(--sf-brand-dark);
+        border-radius: 1.85rem;
+        overflow: hidden;
+    }
+
+    .fl-phone::before,
+    .fl-phone::after {
+        content: "";
+        flex-shrink: 0;
+        display: block;
+        margin-left: auto;
+        margin-right: auto;
+        background: var(--sf-brand-dark);
+        border-radius: 0.2rem;
+    }
+
+    .fl-phone::before {
+        width: 6.5rem;
+        height: 0.4rem;
+        margin-top: 0.5rem;
+        margin-bottom: 0.15rem;
+    }
+
+    .fl-phone::after {
+        width: 7.5rem;
+        height: 0.28rem;
+        margin-top: 0.35rem;
+        margin-bottom: 0.45rem;
+    }
+
+    .fl-bar {
+        flex-shrink: 0;
+        padding-top: 0.85rem;
+    }
+
+    .fl-wrap,
+    .fl-box {
+        flex: 1 1 auto;
+        overflow: auto;
+        max-width: none;
+        margin: 0;
+        border-radius: 0;
+    }
+
+    .fl-box {
+        border-left: 0;
+        border-right: 0;
+    }
+
+    .fl-home {
+        min-height: 0;
+    }
+}
