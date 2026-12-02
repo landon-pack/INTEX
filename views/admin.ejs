@@ -28,7 +28,10 @@
                 <label for="password">Password</label>
                 <input type="password" id="password" name="password" autocomplete="current-password" required>
             </p>
-            <p><button class="sf-btn sf-btn-brand" type="submit">Continue</button></p>
+            <p class="sf-login-actions">
+                <a class="sf-btn" href="/">Back</a>
+                <button class="sf-btn sf-btn-brand" type="submit">Continue</button>
+            </p>
         </form>
         <p>Next you will enter a code from your authenticator app.</p>
         <% if (typeof localDemo !== "undefined" && localDemo) { %>
