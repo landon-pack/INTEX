@@ -957,21 +957,6 @@
             navigator.standalone === true;
     }
 
-    function showComputerMessage() {
-        var main = document.querySelector("main");
-        var box = document.createElement("div");
-        var help = document.getElementById("install-help");
-        box.className = "fl-desk";
-        box.innerHTML = "<h1>Use a phone</h1><p>SRC Field is for phones. Open this page on a phone, then add it to your home screen.</p>";
-        if (main && main.parentNode) {
-            main.hidden = true;
-            main.parentNode.insertBefore(box, main);
-        }
-        if (help && help.parentNode) {
-            help.parentNode.removeChild(help);
-        }
-    }
-
     function setupInstallHelp() {
         var help = document.getElementById("install-help");
         var ok;
@@ -1008,37 +993,33 @@
         }
     }
 
-    if (!isFieldPhone()) {
-        showComputerMessage();
-    } else {
-        if ("serviceWorker" in navigator) {
-            navigator.serviceWorker.register("/field/sw.js", { scope: "/field" });
-        }
+    if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("/field/sw.js", { scope: "/field" });
+    }
 
-        drawSaves();
-        setupRecord();
-        setupInstallHelp();
+    drawSaves();
+    setupRecord();
+    setupInstallHelp();
 
-        var syncBtn = document.getElementById("sync-now");
-        if (syncBtn) {
-            syncBtn.addEventListener("click", function () {
-                sendPending(true);
-            });
-        }
+    var syncBtn = document.getElementById("sync-now");
+    if (syncBtn) {
+        syncBtn.addEventListener("click", function () {
+            sendPending(true);
+        });
+    }
 
-        if (document.getElementById("saves")) {
+    if (document.getElementById("saves")) {
+        sendPending(false);
+        window.addEventListener("online", function () {
             sendPending(false);
-            window.addEventListener("online", function () {
-                sendPending(false);
-            });
-            if (!isSlowLink()) {
-                fetch("/field/record", { credentials: "same-origin" }).catch(function () {});
-            }
-        } else if (document.getElementById("record-form") && !editingId) {
-            sendPending(false);
-            window.addEventListener("online", function () {
-                sendPending(false);
-            });
+        });
+        if (!isSlowLink()) {
+            fetch("/field/record", { credentials: "same-origin" }).catch(function () {});
         }
+    } else if (document.getElementById("record-form") && !editingId) {
+        sendPending(false);
+        window.addEventListener("online", function () {
+            sendPending(false);
+        });
     }
 })();
