@@ -9,6 +9,7 @@
     var formLocked = false;
     var loadedEntry = null;
 
+    // Assign the visit ID before going online so a retry can refer to the same visit.
     function newId() {
         if (typeof crypto !== "undefined" && crypto.randomUUID) {
             return crypto.randomUUID();
@@ -29,6 +30,7 @@
         return d.getFullYear() + "-" + m + "-" + day;
     }
 
+    // IndexedDB keeps drafts and photo blobs available after a reload or loss of signal.
     function openDb() {
         return new Promise(function (resolve, reject) {
             var req = indexedDB.open(DB_NAME, 1);
@@ -329,6 +331,7 @@
         return true;
     }
 
+    // Upload photos one at a time after sync has created the visit they belong to.
     function sendPhotos(entry) {
         var list = entry.photos || [];
         var chain = Promise.resolve();
@@ -355,6 +358,8 @@
         return chain;
     }
 
+    // The Sync button and the connection event share this queue. A guard prevents
+    // two sends from this page running at the same time.
     function sendPending(fromButton) {
         if (!navigator.onLine) {
             if (fromButton) {
@@ -410,6 +415,7 @@
                             row.send_status = "failed";
                             return putEntry(row);
                         }
+                        // Keep a visit eligible for retry if its photo upload fails.
                         return sendPhotos(row).then(function () {
                             row.send_status = "sent";
                             return putEntry(row);
@@ -571,6 +577,7 @@
         });
     }
 
+    // Resize and encode photos on the device to keep offline storage and uploads smaller.
     function compressPhoto(file, done) {
         var img = new Image();
         var url = URL.createObjectURL(file);
@@ -908,6 +915,7 @@
             for (i = 0; i < keptPhotos.length; i += 1) {
                 photos.push(keptPhotos[i]);
             }
+            // Only include newly staged photos with recorded consent and guardian details when needed.
             photosDraft.forEach(function (item) {
                 var consent = radioValue(item.consentName);
                 var child = radioValue(item.childName) === "yes";
@@ -956,6 +964,7 @@
                 send_status: "saved",
                 photos: photos
             };
+            // Wait for the local write before leaving the form. Sync can happen later.
             putEntry(entry).then(function () {
                 location.href = "/field";
             });
@@ -1070,6 +1079,7 @@
         window.addEventListener("online", function () {
             sendPending(false);
         });
+        // Warm the record page for offline use without prefetching on slow links.
         if (!isSlowLink()) {
             fetch("/field/record", { credentials: "same-origin" }).catch(function () {});
         }

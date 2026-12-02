@@ -1268,6 +1268,7 @@ function finishFieldLogin(req, res, staff) {
     res.redirect("/field");
 }
 
+// Serve the worker under the field path so it controls the field app pages.
 app.get("/field/sw.js", (req, res) => {
     res.set("Service-Worker-Allowed", "/field");
     res.type("js");
@@ -1374,10 +1375,12 @@ app.post("/field/api/sync", requireFieldStaff, async (req, res) => {
     try {
         let items = Array.isArray(req.body && req.body.entries) ? req.body.entries : [];
         let results = [];
+        // Return a result for each client ID so the device can update its local queue.
         for (let i = 0; i < items.length; i += 1) {
             try {
                 results.push(await fieldWork.syncOneEntry(getDb(), insertAndId, req.staff, items[i]));
             } catch (err) {
+                // A uniqueness error may mean a retry raced with an earlier request.
                 if (String(err && err.message).indexOf("UNIQUE") !== -1 || err.code === "23505") {
                     let existing = await getDb()("field_entry").where({ client_id: items[i].client_id }).first();
                     results.push({
@@ -1403,6 +1406,7 @@ app.post("/field/api/photos", requireFieldStaff, fieldPhotos.single("file"), asy
             return res.status(400).json({ error: "missing file" });
         }
         let clientId = req.body.client_id;
+        // The visit ID and photo order let an upload retry reuse the same photo slot.
         let order = fieldWork.asNumber(req.body.photo_order) || 1;
         let entry = await getDb()("field_entry").where({ client_id: clientId }).first();
         if (!entry) {
