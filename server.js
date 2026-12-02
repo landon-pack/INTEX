@@ -1383,7 +1383,8 @@ app.get("/admin/prospects/:id", requireStaff, async (req, res) => {
             owners: owners,
             statuses: PROSPECT_STATUSES,
             canEdit: canEditCrm(req.staff),
-            sameEmailCount: Number(sameEmail.total || 1)
+            sameEmailCount: Number(sameEmail.total || 1),
+            celebrate: req.query.celebrate === "1" && (prospect.current_status || "") === "Closed"
         });
     } catch (err) {
         console.error(err);
@@ -1484,7 +1485,8 @@ app.post("/admin/prospects/:id/status", requireStaff, requireRole("admin", "edit
         to_status_id: toStatus,
         changed_by_staff_id: req.staff.staff_id
     });
-    res.redirect("/admin/prospects/" + req.params.id);
+    let closed = req.body.status_name === "Closed";
+    res.redirect("/admin/prospects/" + req.params.id + (closed ? "?celebrate=1" : ""));
 });
 
 app.post("/admin/prospects/:id/owner", requireStaff, requireRole("admin", "editor"), async (req, res) => {
@@ -1518,7 +1520,13 @@ app.post("/admin/prospects/:id/notes", requireStaff, requireRole("admin", "edito
 app.get("/admin/staff", requireStaff, requireRole("admin"), async (req, res) => {
     let people = await getDb()("staff").orderBy("last_name").orderBy("first_name");
     people.forEach(function (person) { withDisplayName(person); });
-    res.render("admin-staff", { staff: req.staff, people: people });
+    res.render("admin-staff", {
+        staff: req.staff,
+        people: people,
+        saved: req.query.saved === "1",
+        deleted: req.query.deleted === "1",
+        error: req.query.error || ""
+    });
 });
 
 app.get("/admin/staff/new", requireStaff, requireRole("admin"), (req, res) => {
@@ -1544,7 +1552,7 @@ app.post("/admin/staff/new", requireStaff, requireRole("admin"), async (req, res
             password_hash: passwordHash
         });
         void passwordSet;
-        res.redirect("/admin/staff");
+        res.redirect("/admin/staff?saved=1");
     } catch (err) {
         console.error(err);
         res.status(503).send("The user could not be saved.");
@@ -1576,10 +1584,52 @@ app.post("/admin/staff/:id/edit", requireStaff, requireRole("admin"), async (req
             updates.mfa_secret = null;
         }
         await getDb()("staff").where({ staff_id: req.params.id }).update(updates);
-        res.redirect("/admin/staff");
+        res.redirect("/admin/staff?saved=1");
     } catch (err) {
         console.error(err);
         res.status(503).send("The user could not be saved.");
+    }
+});
+
+async function reassignStaffWork(db, fromId, toId) {
+    await db("prospect").where({ owner_staff_id: fromId }).update({ owner_staff_id: null });
+    await db("login_attempt").where({ staff_id: fromId }).update({ staff_id: null });
+    await db("status_change").where({ changed_by_staff_id: fromId }).update({ changed_by_staff_id: null });
+    await db("audit_log").where({ staff_id: fromId }).update({ staff_id: null });
+    if (await db.schema.hasTable("field_entry")) {
+        await db("field_entry").where({ reviewed_by: fromId }).update({ reviewed_by: null });
+        await db("field_entry").where({ recorded_by: fromId }).update({ recorded_by: toId });
+    }
+    await db("prospect_note").where({ author_staff_id: fromId }).update({ author_staff_id: toId });
+    await db("page_version").where({ saved_by: fromId }).update({ saved_by: toId });
+}
+
+app.get("/admin/staff/:id/delete", requireStaff, requireRole("admin"), async (req, res) => {
+    let person = withDisplayName(await getDb()("staff").where({ staff_id: req.params.id }).first());
+    if (!person) return res.status(404).send("Staff member not found.");
+    res.render("admin-staff-delete", { staff: req.staff, person: person });
+});
+
+app.post("/admin/staff/:id/delete", requireStaff, requireRole("admin"), async (req, res) => {
+    try {
+        let db = getDb();
+        let person = await db("staff").where({ staff_id: req.params.id }).first();
+        if (!person) return res.status(404).send("Staff member not found.");
+        if (String(person.staff_id) === String(req.staff.staff_id)) {
+            return res.redirect("/admin/staff?error=self");
+        }
+        if (person.role === "admin") {
+            let admins = await db("staff").where({ role: "admin", active: true });
+            if (admins.length <= 1) {
+                return res.redirect("/admin/staff?error=lastadmin");
+            }
+        }
+        await reassignStaffWork(db, person.staff_id, req.staff.staff_id);
+        await db("staff").where({ staff_id: person.staff_id }).del();
+        res.redirect("/admin/staff?deleted=1");
+    } catch (err) {
+        console.error(err);
+        res.status(503).send("The user could not be deleted.");
     }
 });
 

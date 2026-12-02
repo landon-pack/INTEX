@@ -40,6 +40,8 @@ test('staff CRM routes redirect when there is no session', async (t) => {
   assert.equal(prospects.headers.get('location'), '/admin');
   const users = await fetch(`${base}/admin/staff`, { redirect: 'manual' });
   assert.equal(users.status, 302);
+  const deleteUser = await fetch(`${base}/admin/staff/1/delete`, { redirect: 'manual' });
+  assert.equal(deleteUser.status, 302);
   const pages = await fetch(`${base}/admin/pages`, { redirect: 'manual' });
   assert.equal(pages.status, 302);
   const csv = await fetch(`${base}/admin/prospects.csv`, { redirect: 'manual' });
