@@ -386,9 +386,13 @@ async function publicImpactEntries(db) {
             });
         });
         let photoPath = safePhoto ? String(safePhoto.photo_file_key || "") : "";
-        entry.photo_url = photoPath.indexOf("/uploads/field/") === 0 && !photoPath.includes("..")
-            ? photoPath
-            : null;
+        if (photoPath.indexOf("s3://") === 0 && safePhoto) {
+            entry.photo_url = "/impact/photo/" + safePhoto.photo_id;
+        } else {
+            entry.photo_url = photoPath.indexOf("/uploads/field/") === 0 && !photoPath.includes("..")
+                ? photoPath
+                : null;
+        }
         entry.photo_caption = safePhoto ? safePhoto.caption : null;
         let pin = mapCoordsForEntry(entry);
         if (pin) {

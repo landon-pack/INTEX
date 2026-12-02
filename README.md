@@ -39,6 +39,28 @@ The homepage renders `views/index.ejs`. Add routes in `server.js` and render oth
 templates with `res.render('template-name', { /* template data */ })`. Form and JSON
 request bodies are available as `req.body`.
 
+## Shared field photos
+
+Multer receives each field photo. Without `FIELD_PHOTO_BUCKET`, the app keeps the
+photo in the local `public/uploads/field` folder, so another computer cannot see
+that file. The foundation template can create a private S3 bucket and grant the
+Beanstalk instance role access. Update the `intex-foundation` stack from an
+authenticated AWS shell with:
+
+```sh
+aws cloudformation deploy --stack-name intex-foundation --template-file infra/foundation.json --capabilities CAPABILITY_NAMED_IAM --region us-east-2
+```
+
+Then set the Beanstalk environment property `FIELD_PHOTO_BUCKET` to the
+`FieldPhotoBucket` stack output and deploy the app. The bucket blocks public
+access; impact-map images are served with short-lived links only after the entry
+is approved and its photo consent is still active. Local development uses the
+same bucket only when `FIELD_PHOTO_BUCKET` is set and the developer has AWS
+credentials with access to that bucket. To migrate photos already on one computer,
+run `node scripts/migrate-field-photos-to-s3.js` there with the shared PostgreSQL
+settings, `FIELD_PHOTO_BUCKET`, and AWS credentials set. It skips files that are
+not present on that computer.
+
 `knex` and `pg` are installed for your Supabase PostgreSQL database. Once you have
 your connection string, supply it as a `DATABASE_URL` environment variable and
 initialize Knex in your database module:

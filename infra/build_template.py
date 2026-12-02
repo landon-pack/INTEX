@@ -69,6 +69,21 @@ instance = add('InstanceRole', 'IAM::Role', RoleName='intex-beanstalk-instance',
                ManagedPolicyArns=[sub('arn:${AWS::Partition}:iam::aws:policy/AWSElasticBeanstalkWebTier'),
                                   sub('arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore')])
 profile = add('InstanceProfile', 'IAM::InstanceProfile', InstanceProfileName='intex-beanstalk-instance', Roles=[instance])
+photo_bucket = add('FieldPhotoBucket', 'S3::Bucket',
+                   BucketName=sub('intex-field-photos-${AWS::AccountId}-${AWS::Region}'),
+                   PublicAccessBlockConfiguration={k: True for k in ['BlockPublicAcls', 'IgnorePublicAcls', 'BlockPublicPolicy', 'RestrictPublicBuckets']},
+                   BucketEncryption={'ServerSideEncryptionConfiguration': [{'ServerSideEncryptionByDefault': {'SSEAlgorithm': 'AES256'}}]},
+                   Tags=tags('intex-field-photos'))
+resources['FieldPhotoBucket']['DeletionPolicy'] = 'Retain'
+resources['FieldPhotoBucket']['UpdateReplacePolicy'] = 'Retain'
+add('FieldPhotoBucketPolicy', 'S3::BucketPolicy', Bucket=photo_bucket, PolicyDocument={
+    'Version': '2012-10-17', 'Statement': [{'Effect': 'Deny', 'Principal': '*', 'Action': 's3:*',
+    'Resource': [att('FieldPhotoBucket', 'Arn'), sub('${FieldPhotoBucket.Arn}/*')],
+    'Condition': {'Bool': {'aws:SecureTransport': 'false'}}}]})
+add('FieldPhotoAccess', 'IAM::Policy', PolicyName='intex-field-photo-access', Roles=[instance],
+    PolicyDocument={'Version': '2012-10-17', 'Statement': [{'Effect': 'Allow',
+        'Action': ['s3:GetObject', 's3:PutObject'],
+        'Resource': sub('${FieldPhotoBucket.Arn}/uploads/field/*')}]})
 bucket = add('ArtifactBucket', 'S3::Bucket', BucketName=sub('elasticbeanstalk-intex-${AWS::AccountId}-${AWS::Region}'),
              PublicAccessBlockConfiguration={k: True for k in ['BlockPublicAcls', 'IgnorePublicAcls', 'BlockPublicPolicy', 'RestrictPublicBuckets']},
              BucketEncryption={'ServerSideEncryptionConfiguration': [{'ServerSideEncryptionByDefault': {'SSEAlgorithm': 'AES256'}}]},
@@ -140,7 +155,8 @@ add('Application', 'ElasticBeanstalk::Application', ApplicationName='INTEX',
     Description='INTEX Node.js and Express; persistent application, independently disposable environment')
 for name, value in {'VpcId': vpc, 'LoadBalancerSecurityGroup': alb, 'ApplicationSecurityGroup': app_sg,
                     'ServiceRoleArn': att('BeanstalkServiceRole', 'Arn'), 'InstanceProfile': profile,
-                    'ArtifactBucket': bucket, 'GitHubDeployRoleArn': att('GitHubDeployRole', 'Arn')}.items():
+                    'ArtifactBucket': bucket, 'FieldPhotoBucket': photo_bucket,
+                    'GitHubDeployRoleArn': att('GitHubDeployRole', 'Arn')}.items():
     outputs[name] = {'Value': value}
 template = {'AWSTemplateFormatVersion': '2010-09-09',
             'Description': 'INTEX independent six-subnet foundation in Ohio. No NAT or database.',
