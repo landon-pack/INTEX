@@ -353,8 +353,26 @@ function requireStaff(req, res, next) {
     }).catch(next);
 }
 
-function keepSignedIn(req) {
-    req.session.cookie.maxAge = 90 * 24 * 60 * 60 * 1000;
+let SESSION_COOKIE = "connect.sid";
+let REMEMBER_MS = 14 * 24 * 60 * 60 * 1000;
+
+function setRememberFlag(req) {
+    req.session.rememberMe = req.body && req.body.remember === "yes";
+}
+
+function applySessionLength(req) {
+    if (req.session.rememberMe) {
+        req.session.cookie.maxAge = REMEMBER_MS;
+    } else {
+        req.session.cookie.expires = false;
+    }
+}
+
+function destroyStaffSession(req, res, dest) {
+    req.session.destroy(function () {
+        res.clearCookie(SESSION_COOKIE, { path: "/" });
+        res.redirect(dest);
+    });
 }
 
 function requireFieldStaff(req, res, next) {
@@ -1244,7 +1262,7 @@ async function fieldLists() {
 }
 
 function finishFieldLogin(req, res, staff) {
-    keepSignedIn(req);
+    applySessionLength(req);
     req.session.staffId = staff.staff_id;
     req.session.pendingStaffId = null;
     res.redirect("/field");
@@ -1277,6 +1295,7 @@ app.post("/field/login", async (req, res) => {
             await recordLogin(staff ? staff.staff_id : null, "failure", ip, email);
             return res.redirect("/field/login?error=1");
         }
+        setRememberFlag(req);
         if (staff.mfa_enrolled && staff.mfa_secret) {
             req.session.pendingStaffId = staff.staff_id;
             return res.redirect("/field/mfa");
@@ -1321,9 +1340,7 @@ app.post("/field/mfa", async (req, res) => {
 });
 
 app.get("/field/logout", (req, res) => {
-    req.session.destroy(function () {
-        res.redirect("/field/login");
-    });
+    destroyStaffSession(req, res, "/field/login");
 });
 
 app.get("/field", requireFieldStaff, (req, res) => {
@@ -1474,6 +1491,7 @@ app.post("/admin/login", async (req, res) => {
             return res.redirect("/field/login");
         }
         // Password is good. Do not set staffId yet — they still need the app code.
+        setRememberFlag(req);
         req.session.pendingStaffId = staff.staff_id;
         res.redirect("/admin/mfa");
     } catch (err) {
@@ -1543,9 +1561,7 @@ app.post("/admin/mfa", async (req, res) => {
         }
         await getDb()("staff").where({ staff_id: staff.staff_id }).update({ mfa_enrolled: true });
         await recordLogin(staff.staff_id, "success", ip, staff.email);
-        req.session.staffId = staff.staff_id;
-        req.session.pendingStaffId = null;
-        keepSignedIn(req);
+        applySessionLength(req);
         req.session.staffId = staff.staff_id;
         req.session.pendingStaffId = null;
         res.redirect(staff.role === "field" ? "/field" : "/admin/prospects");
@@ -1556,9 +1572,7 @@ app.post("/admin/mfa", async (req, res) => {
 });
 
 app.get("/admin/logout", (req, res) => {
-    req.session.destroy(function () {
-        res.redirect("/admin");
-    });
+    destroyStaffSession(req, res, "/admin");
 });
 
 async function loadEntry(id) {

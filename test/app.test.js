@@ -37,7 +37,9 @@ test('staff login is shown to anonymous visitors', async (t) => {
   t.after(() => new Promise(resolve => server.close(resolve)));
   const login = await fetch(`${base}/admin`);
   assert.equal(login.status, 200);
-  assert.match(await login.text(), /Staff sign in/);
+  const html = await login.text();
+  assert.match(html, /Staff sign in/);
+  assert.match(html, /Remember me for 14 days/);
 });
 
 test('staff CRM routes redirect when there is no session', async (t) => {
@@ -114,14 +116,26 @@ function cookieHeader(res) {
   return raw.map(part => part.split(';')[0]).join('; ');
 }
 
-async function loginField(base, email, password) {
+function sidCookie(res) {
+  const raw = typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : [];
+  return raw.find(part => part.indexOf('connect.sid=') === 0) || raw[0] || '';
+}
+
+async function loginField(base, email, password, remember) {
+  const body = { email, password };
+  if (remember) body.remember = 'yes';
   const res = await fetch(`${base}/field/login`, {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ email, password }),
+    body: new URLSearchParams(body),
     redirect: 'manual'
   });
-  return { status: res.status, location: res.headers.get('location'), cookie: cookieHeader(res) };
+  return {
+    status: res.status,
+    location: res.headers.get('location'),
+    cookie: cookieHeader(res),
+    setCookie: sidCookie(res)
+  };
 }
 
 async function loginAdmin(base, email, password) {
@@ -159,6 +173,7 @@ test('field app is isolated from the public site and CRM', async (t) => {
   assert.equal(login.status, 200);
   const html = await login.text();
   assert.match(html, /Sign in/);
+  assert.match(html, /Remember me for 14 days/);
   assert.match(html, /id="install-help"/);
   assert.match(html, /Put this app on your phone/);
   assert.doesNotMatch(html, /href="\/admin"/);
@@ -166,6 +181,54 @@ test('field app is isolated from the public site and CRM', async (t) => {
   const home = await fetch(`${base}/field`, { redirect: 'manual' });
   assert.equal(home.status, 302);
   assert.equal(home.headers.get('location'), '/field/login');
+});
+
+test('remember me keeps a field session for 14 days until sign out', async (t) => {
+  let sqliteOk = true;
+  try {
+    require('sqlite3');
+  } catch {
+    sqliteOk = false;
+  }
+  if (!sqliteOk) {
+    t.skip('sqlite3 native module is not available');
+    return;
+  }
+  await app.ensureTables();
+  const { server, base } = await start();
+  t.after(async () => {
+    await new Promise(resolve => server.close(resolve));
+    await app.closeDb();
+  });
+
+  const sessionOnly = await loginField(base, 'field@solomonrise.org', 'demo123');
+  assert.equal(sessionOnly.status, 302);
+  assert.doesNotMatch(sessionOnly.setCookie, /Expires=/);
+
+  const remembered = await loginField(base, 'field@solomonrise.org', 'demo123', true);
+  assert.equal(remembered.status, 302);
+  assert.match(remembered.setCookie, /Expires=/);
+  const expiresMatch = remembered.setCookie.match(/Expires=([^;]+)/);
+  assert.ok(expiresMatch);
+  const remainingMs = Date.parse(expiresMatch[1]) - Date.now();
+  assert.ok(remainingMs > 13 * 24 * 60 * 60 * 1000);
+  assert.ok(remainingMs < 15 * 24 * 60 * 60 * 1000);
+  const stillIn = await fetch(`${base}/field`, { headers: { cookie: remembered.cookie } });
+  assert.equal(stillIn.status, 200);
+
+  const logout = await fetch(`${base}/field/logout`, {
+    headers: { cookie: remembered.cookie },
+    redirect: 'manual'
+  });
+  assert.equal(logout.status, 302);
+  assert.equal(logout.headers.get('location'), '/field/login');
+  assert.match(sidCookie(logout), /Max-Age=0|Expires=Thu, 01 Jan 1970/i);
+  const afterOut = await fetch(`${base}/field`, {
+    headers: { cookie: remembered.cookie },
+    redirect: 'manual'
+  });
+  assert.equal(afterOut.status, 302);
+  assert.equal(afterOut.headers.get('location'), '/field/login');
 });
 
 test('field login, idempotent sync, conflicts, and approved totals', async (t) => {
