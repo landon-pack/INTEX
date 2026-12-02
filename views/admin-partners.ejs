@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Potential partners</title>
+    <link rel="stylesheet" href="/css/staff.css?v=15">
+</head>
+<body>
+    <header class="sf-global">
+        <a class="sf-mark" href="/admin/prospects"><span class="sf-badge" aria-hidden="true">SR<span>&amp;C</span></span><span>Solomon Rise &amp; Care<small>STAFF</small></span></a>
+        <div class="sf-account">
+            <div class="sf-account-top">
+                <p class="sf-who"><%= staff.name %></p>
+                <a class="sf-launch" href="/field">Launch field app</a>
+            </div>
+            <a class="sf-logout" href="/admin/logout">Log out</a>
+        </div>
+    </header>
+    <nav class="sf-appnav" aria-label="Staff">
+        <a href="/admin/prospects">Inquiries</a>
+        <% if (staff.role === "admin") { %>
+        <a href="/admin/pages">Pages</a>
+        <a href="/admin/partners" aria-current="page">Potential partners</a>
+        <% } %>
+        <% if (staff.role === "admin" || staff.role === "editor") { %>
+        <a href="/admin/entries">Entries</a>
+        <a href="/admin/conflicts">Conflicts</a>
+        <% } %>
+        <% if (staff.role === "admin") { %>
+        <a href="/admin/staff">Staff</a>
+        <% } %>
+    </nav>
+    <main class="sf-workspace">
+        <div class="sf-page-layout">
+            <div class="sf-page-side">
+                <a class="sf-home-link" href="/">&larr; Back to Home</a>
+            </div>
+            <div class="sf-page-content">
+        <section class="sf-list-head">
+            <p class="sf-object">Prospecting</p>
+            <h1>Potential partners</h1>
+            <p class="sf-meta">Gemini looks for real nonprofits whose missions line up with education, basic needs, and local jobs in the Solomon Islands. Staff should still confirm every organization before outreach.</p>
+            <% if (saved) { %><p class="sf-flash">New suggestions added. Review them below.</p><% } %>
+            <% if (cleared) { %><p class="sf-flash">Saved suggestions were cleared.</p><% } %>
+            <% if (error === "nokey") { %><p class="sf-flash">Set GEMINI_API_KEY on the server, then try again.</p><% } %>
+            <% if (error === "none") { %><p class="sf-flash">Gemini did not return any new organizations. Try a different focus.</p><% } %>
+            <% if (error === "1") { %><p class="sf-flash">Suggestions could not be loaded. Try again in a few minutes.</p><% } %>
+            <% if (!hasKey) { %><p class="sf-meta">This computer does not have a Gemini API key yet. Add GEMINI_API_KEY, restart the app, then run a search.</p><% } %>
+            <form class="filter-bar" action="/admin/partners" method="post">
+                <p>
+                    <label for="focus">Optional focus</label>
+                    <input id="focus" type="text" name="focus" value="<%= focus || "" %>" maxlength="500" placeholder="For example: WASH in Malaita">
+                </p>
+                <p class="sf-toolbar">
+                    <button class="sf-btn sf-btn-brand" type="submit" <%= hasKey ? "" : "disabled" %>>Find partners</button>
+                </p>
+            </form>
+            <% if (partners.length) { %>
+            <form action="/admin/partners/clear" method="post">
+                <p class="sf-toolbar">
+                    <button class="sf-btn" type="submit">Clear list</button>
+                </p>
+            </form>
+            <% } %>
+            <p class="sf-meta"><%= partners.length %> saved suggestions</p>
+        </section>
+
+        <% if (!partners.length) { %>
+        <section class="sf-highlight">
+            <p>No suggestions saved yet. Run a search to start a list you can review.</p>
+        </section>
+        <% } %>
+
+        <% partners.forEach(function (row) { %>
+        <article class="sf-partner">
+            <h2><%= row.organization_name %></h2>
+            <p class="sf-meta"><%= row.location || "Location not listed" %><% if (row.search_focus) { %> · Focus: <%= row.search_focus %><% } %></p>
+            <% if (row.website && /^https?:\/\//i.test(row.website)) { %>
+            <p><a href="<%= row.website %>" rel="noopener noreferrer"><%= row.website %></a></p>
+            <% } else if (row.website) { %>
+            <p><%= row.website %></p>
+            <% } %>
+            <% if (row.mission_summary) { %><p><%= row.mission_summary %></p><% } %>
+            <% if (row.alignment_reason) { %>
+            <details>
+                <summary>Why they fit</summary>
+                <p><%= row.alignment_reason %></p>
+            </details>
+            <% } %>
+            <% if (row.partnership_idea) { %>
+            <details>
+                <summary>Partnership idea</summary>
+                <p><%= row.partnership_idea %></p>
+            </details>
+            <% } %>
+            <% if (row.contact_hint) { %><p class="sf-meta">Public contact: <%= row.contact_hint %></p><% } %>
+        </article>
+        <% }); %>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

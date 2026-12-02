@@ -59,6 +59,9 @@ test('staff CRM routes redirect when there is no session', async (t) => {
   assert.equal(pages.status, 302);
   const csv = await fetch(`${base}/admin/prospects.csv`, { redirect: 'manual' });
   assert.equal(csv.status, 302);
+  const partners = await fetch(`${base}/admin/partners`, { redirect: 'manual' });
+  assert.equal(partners.status, 302);
+  assert.equal(partners.headers.get('location'), '/admin');
   const mfa = await fetch(`${base}/admin/mfa`, { redirect: 'manual' });
   assert.equal(mfa.status, 302);
   assert.equal(mfa.headers.get('location'), '/admin');
@@ -489,6 +492,7 @@ test('field login, idempotent sync, conflicts, and approved totals', async (t) =
   const inquiriesHtml = await inquiries.text();
   assert.match(inquiriesHtml, /Launch field app/);
   assert.match(inquiriesHtml, /class="sf-logout"/);
+  assert.match(inquiriesHtml, /Potential partners/);
   assert.doesNotMatch(inquiriesHtml, /sf-appnav[\s\S]*Log out/);
 });
 
@@ -703,3 +707,133 @@ test('approved visits plot on the impact map from the place name', async (t) => 
   assert.ok(mine);
   assert.equal(mine.review_status, 'approved');
 });
+
+test('Gemini partner JSON is parsed and normalized', () => {
+  const partners = require('../src/partners');
+  const rows = partners.parsePartnersJson(`
+\`\`\`json
+{"partners":[{"name":" WaterAid ","website":"wateraid.org","location":"Pacific","mission":"WASH","alignment":"water","partnership_idea":"stations","contact_hint":"partnerships page"}]}
+\`\`\`
+`);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].name, 'WaterAid');
+  assert.equal(rows[0].website, 'https://wateraid.org');
+  const empty = partners.parsePartnersJson('{"partners":[]}');
+  assert.equal(empty.length, 0);
+});
+
+test('suggestPartners reads Gemini candidate text', async () => {
+  const partners = require('../src/partners');
+  const found = await partners.suggestPartners({
+    apiKey: 'test-key',
+    fetchImpl: async () => ({
+      ok: true,
+      json: async () => ({
+        candidates: [{
+          content: {
+            parts: [{
+              text: '{"partners":[{"name":"A","website":"https://a.org","location":"x","mission":"m","alignment":"a","partnership_idea":"p","contact_hint":"c"}]}'
+            }]
+          }
+        }]
+      })
+    })
+  });
+  assert.equal(found.length, 1);
+  assert.equal(found[0].name, 'A');
+});
+
+test('only admins can prospect partners; Gemini results are saved', async (t) => {
+  let sqliteOk = true;
+  try {
+    require('sqlite3');
+  } catch {
+    sqliteOk = false;
+  }
+  if (!sqliteOk) {
+    t.skip('sqlite3 native module is not available');
+    return;
+  }
+  const bcrypt = require('bcryptjs');
+  const { getDb } = require('../src/db');
+  const partners = require('../src/partners');
+  const originalSuggest = partners.suggestPartners;
+  const previousKey = process.env.GEMINI_API_KEY;
+  process.env.GEMINI_API_KEY = previousKey || 'test-gemini-key';
+  const orgName = `Pacific WASH Alliance ${Date.now()}`;
+  partners.suggestPartners = async () => [{
+    name: orgName,
+    website: 'https://example.org/wash',
+    location: 'Honiara',
+    mission: 'Clean water',
+    alignment: 'Matches basic needs',
+    partnership_idea: 'Shared WASH training',
+    contact_hint: 'Programs page'
+  }];
+  t.after(() => {
+    partners.suggestPartners = originalSuggest;
+    if (previousKey == null) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = previousKey;
+  });
+  await app.ensureTables();
+  const { server, base } = await start();
+  t.after(async () => {
+    await new Promise(resolve => server.close(resolve));
+    await app.closeDb();
+  });
+
+  const editorEmail = `editor-partners-${Date.now()}@solomonrise.org`;
+  await getDb()('staff').insert({
+    email: editorEmail,
+    first_name: 'Partner',
+    last_name: 'Editor',
+    role: 'editor',
+    active: true,
+    mfa_enrolled: false,
+    password_hash: await bcrypt.hash('demo123', 10)
+  });
+  const editor = await loginAdmin(base, editorEmail, 'demo123');
+  assert.ok(editor.cookie);
+  const editorPage = await fetch(`${base}/admin/partners`, {
+    headers: { cookie: editor.cookie },
+    redirect: 'manual'
+  });
+  assert.equal(editorPage.status, 403);
+  const editorInquiries = await fetch(`${base}/admin/prospects`, { headers: { cookie: editor.cookie } });
+  assert.doesNotMatch(await editorInquiries.text(), /Potential partners/);
+
+  const admin = await loginAdmin(base, 'demo@solomonrise.org', 'demo123');
+  assert.ok(admin.cookie);
+  const page = await fetch(`${base}/admin/partners`, { headers: { cookie: admin.cookie } });
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.match(html, /Potential partners/);
+  assert.match(html, /Find partners/);
+
+  const generated = await fetch(`${base}/admin/partners`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: admin.cookie },
+    body: new URLSearchParams({ focus: 'WASH in Malaita' }),
+    redirect: 'manual'
+  });
+  assert.equal(generated.status, 302);
+  assert.equal(generated.headers.get('location'), '/admin/partners?saved=1');
+  const listed = await fetch(`${base}/admin/partners`, { headers: { cookie: admin.cookie } });
+  const listedHtml = await listed.text();
+  assert.match(listedHtml, new RegExp(orgName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  assert.match(listedHtml, /Why they fit/);
+  assert.match(listedHtml, /WASH in Malaita/);
+  const row = await getDb()('partner_suggestion').where({ organization_name: orgName }).first();
+  assert.ok(row);
+  assert.equal(row.search_focus, 'WASH in Malaita');
+  const cleared = await fetch(`${base}/admin/partners/clear`, {
+    method: 'POST',
+    headers: { cookie: admin.cookie },
+    redirect: 'manual'
+  });
+  assert.equal(cleared.status, 302);
+  assert.equal(cleared.headers.get('location'), '/admin/partners?cleared=1');
+  const empty = await getDb()('partner_suggestion').where({ organization_name: orgName }).first();
+  assert.equal(empty, undefined);
+});
+

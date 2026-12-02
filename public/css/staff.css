@@ -321,6 +321,11 @@ textarea:focus-visible {
     color: #fff;
 }
 
+.sf-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
 .sf-login-actions {
     display: flex;
     flex-wrap: wrap;
@@ -728,6 +733,38 @@ body:has(.sf-notice[open])::before {
     font-size: 0.75rem;
     color: var(--sf-muted);
     margin-bottom: 0.2rem;
+}
+
+.sf-partner {
+    background: var(--sf-white);
+    border: 1px solid var(--sf-line);
+    border-radius: 5px;
+    padding: 0.85rem 1rem 1rem;
+    margin-bottom: 0.75rem;
+}
+
+.sf-partner h2 {
+    margin: 0 0 0.35rem;
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 400;
+    font-size: 1.25rem;
+    color: var(--sf-brand-dark);
+}
+
+.sf-partner details {
+    margin: 0.5rem 0 0;
+}
+
+.sf-partner summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.sf-partner details p {
+    margin: 0.35rem 0 0.5rem;
 }
 
 .confetti-layer {

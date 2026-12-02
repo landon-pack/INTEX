@@ -18,6 +18,7 @@ function isLocalDemo() {
 const { getDb, closeDb } = require("./src/db");
 const { resetLegacyAppTables, createAppTables, seedLookups, migrateFieldColumns, seedFieldCatalog } = require("./src/schema");
 const fieldWork = require("./src/field-work");
+const partners = require("./src/partners");
 
 let STAFF_ROLES = ["admin", "editor", "viewer", "field"];
 let FIELD_UPLOAD_DIR = path.join(__dirname, "public", "uploads", "field");
@@ -2253,6 +2254,77 @@ app.post("/admin/prospects/:id/notes", requireStaff, requireRole("admin", "edito
         note_text: req.body.note_text.trim()
     });
     res.redirect("/admin/prospects/" + req.params.id);
+});
+
+app.get("/admin/partners", requireStaff, requireRole("admin"), async (req, res) => {
+    let rows = await getDb()("partner_suggestion").orderBy("generated_at", "desc").orderBy("suggestion_id", "desc");
+    res.render("admin-partners", {
+        staff: req.staff,
+        partners: rows,
+        hasKey: Boolean(process.env.GEMINI_API_KEY),
+        focus: req.query.focus || "",
+        error: req.query.error || "",
+        saved: req.query.saved === "1",
+        cleared: req.query.cleared === "1"
+    });
+});
+
+app.post("/admin/partners", requireStaff, requireRole("admin"), async (req, res) => {
+    let focus = String(req.body.focus || "").trim().slice(0, 500);
+    if (!process.env.GEMINI_API_KEY) {
+        return res.redirect("/admin/partners?error=nokey");
+    }
+    try {
+        let found = await partners.suggestPartners({
+            apiKey: process.env.GEMINI_API_KEY,
+            model: process.env.GEMINI_MODEL,
+            focus: focus
+        });
+        let db = getDb();
+        let existing = await db("partner_suggestion").select("organization_name");
+        let seen = {};
+        existing.forEach(function (row) {
+            seen[String(row.organization_name || "").trim().toLowerCase()] = true;
+        });
+        let inserted = 0;
+        for (let i = 0; i < found.length; i += 1) {
+            let name = found[i].name;
+            let key = name.toLowerCase();
+            if (seen[key]) continue;
+            seen[key] = true;
+            await db("partner_suggestion").insert({
+                organization_name: name,
+                website: found[i].website || null,
+                location: found[i].location || null,
+                mission_summary: found[i].mission || null,
+                alignment_reason: found[i].alignment || null,
+                partnership_idea: found[i].partnership_idea || null,
+                contact_hint: found[i].contact_hint || null,
+                search_focus: focus || null,
+                generated_by: req.staff.staff_id,
+                generated_at: new Date()
+            });
+            inserted += 1;
+        }
+        if (!inserted) {
+            return res.redirect("/admin/partners?error=none" + (focus ? "&focus=" + encodeURIComponent(focus) : ""));
+        }
+        res.redirect("/admin/partners?saved=1");
+    } catch (err) {
+        console.error(err);
+        let code = err && err.code === "missing_key" ? "nokey" : "1";
+        res.redirect("/admin/partners?error=" + code);
+    }
+});
+
+app.post("/admin/partners/clear", requireStaff, requireRole("admin"), async (req, res) => {
+    try {
+        await getDb()("partner_suggestion").del();
+        res.redirect("/admin/partners?cleared=1");
+    } catch (err) {
+        console.error(err);
+        res.redirect("/admin/partners?error=1");
+    }
 });
 
 // Users tab. Matches the staff table on the ERD.

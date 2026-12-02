@@ -327,6 +327,20 @@ async function createAppTables(db) {
         table.timestamp("occurred_at").notNullable().defaultTo(db.fn.now());
         table.text("details");
     });
+
+    await createTable(db, "partner_suggestion", function (table) {
+        table.increments("suggestion_id");
+        table.string("organization_name").notNullable();
+        table.string("website");
+        table.string("location");
+        table.text("mission_summary");
+        table.text("alignment_reason");
+        table.text("partnership_idea");
+        table.string("contact_hint");
+        table.string("search_focus");
+        table.integer("generated_by").references("staff_id").inTable("staff");
+        table.timestamp("generated_at").notNullable().defaultTo(db.fn.now());
+    });
 }
 
 async function addColumnIfMissing(db, tableName, column, build) {

@@ -35,6 +35,19 @@ See Google's
 [Advanced Markers setup](https://developers.google.com/maps/documentation/javascript/advanced-markers/start),
 and [current pricing](https://developers.google.com/maps/billing-and-pricing/pricing).
 
+Admin-only **Potential partners** uses Gemini on the server. Set a Gemini API key
+(do not commit it) and restart:
+
+```powershell
+$env:GEMINI_API_KEY = "your Gemini API key"
+npm start
+```
+
+Create the key in Google AI Studio, restrict it, and store `GEMINI_API_KEY` in
+Beanstalk for production. Optional `GEMINI_MODEL` defaults to `gemini-2.0-flash`.
+The key never appears in the browser. Staff with the admin role can open
+`/admin/partners`; other staff roles cannot.
+
 The homepage renders `views/index.ejs`. Add routes in `server.js` and render other
 templates with `res.render('template-name', { /* template data */ })`. Form and JSON
 request bodies are available as `req.body`.
