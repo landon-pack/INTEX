@@ -1,4 +1,4 @@
-var CACHE = "src-field-v5";
+var CACHE = "src-field-v6";
 var PRECACHE = [
     "/field/login",
     "/css/field.css",

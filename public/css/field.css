@@ -397,7 +397,6 @@ textarea {
 
 .fl-help.is-ios .install-ios,
 .fl-help.is-android .install-android,
-.fl-help:not(.is-ios):not(.is-android) .install-ios,
-.fl-help:not(.is-ios):not(.is-android) .install-android {
+.fl-help:not(.is-ios) .install-android {
     display: block;
 }

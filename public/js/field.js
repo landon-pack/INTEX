@@ -989,7 +989,7 @@
         } catch (err) {}
         ios = /iPhone|iPad|iPod/i.test(navigator.userAgent || "") ||
             (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-        help.className = help.className + (ios ? " is-ios" : " is-android");
+        help.className = "fl-help " + (ios ? "is-ios" : "is-android");
         ok = document.getElementById("install-help-ok");
         if (ok) {
             ok.addEventListener("click", function () {
