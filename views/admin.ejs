@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Staff sign in</title>
-    <link rel="stylesheet" href="/css/staff.css?v=3">
+    <link rel="stylesheet" href="/css/staff.css?v=8">
 </head>
 <body>
     <header class="sf-global">
@@ -26,7 +26,10 @@
                 <label for="password">Password</label>
                 <input type="password" id="password" name="password" autocomplete="current-password" required>
             </p>
-            <p><button class="sf-btn sf-btn-brand" type="submit">Continue</button></p>
+            <p class="sf-login-actions">
+                <a class="sf-btn" href="/">Back</a>
+                <button class="sf-btn sf-btn-brand" type="submit">Continue</button>
+            </p>
         </form>
         <p>Next you will enter a code from your authenticator app.</p>
         <% if (typeof localDemo !== "undefined" && localDemo) { %>
