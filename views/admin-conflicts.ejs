@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conflicts</title>
+    <link rel="stylesheet" href="/css/staff.css?v=5">
+</head>
+<body>
+    <header class="sf-global">
+        <a class="sf-mark" href="/admin/prospects">Solomon Rise &amp; Care</a>
+        <p class="sf-who"><%= staff.name %></p>
+    </header>
+    <nav class="sf-appnav" aria-label="Staff">
+        <a href="/admin/prospects">Inquiries</a>
+        <% if (staff.role === "admin" || staff.role === "editor") { %>
+        <a href="/admin/pages">Pages</a>
+        <a href="/admin/entries">Entries</a>
+        <a href="/admin/conflicts" aria-current="page">Conflicts</a>
+        <% } %>
+        <% if (staff.role === "admin") { %>
+        <a href="/admin/staff">Staff</a>
+        <% } %>
+        <a href="/admin/logout">Log out</a>
+    </nav>
+    <main class="sf-workspace">
+        <section class="sf-list-head">
+            <p class="sf-object">Field</p>
+            <h1>Conflicts</h1>
+            <p class="sf-meta"><%= conflicts.length %> records</p>
+        </section>
+        <div class="sf-table-wrap">
+            <table class="sf-grid">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Project</th>
+                        <th>Place</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (!conflicts.length) { %>
+                    <tr><td colspan="5">No conflicts to resolve.</td></tr>
+                    <% } %>
+                    <% conflicts.forEach(function (row) { %>
+                    <tr>
+                        <td><%= row.entry_date ? String(row.entry_date).slice(0, 10) : "—" %></td>
+                        <td><%= row.project_name || "—" %></td>
+                        <td><%= row.community_name || "—" %></td>
+                        <td><%= row.status || "—" %></td>
+                        <td><a href="/admin/conflicts/<%= row.conflict_id %>">Open</a></td>
+                    </tr>
+                    <% }); %>
+                </tbody>
+            </table>
+        </div>
+    </main>
+</body>
+</html>

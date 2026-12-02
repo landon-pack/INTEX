@@ -1,4 +1,6 @@
 local.sqlite
+public/uploads/field/*
+!public/uploads/field/.gitkeep
 node_modules/
 node_modules.nosync/
 dist/

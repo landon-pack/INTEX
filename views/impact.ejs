@@ -21,5 +21,34 @@
                 <a href="/contact">Contact</a>
             </nav>
     </header>
+    <main class="wrap">
+        <%
+        let totals = typeof impactTotals !== "undefined" && impactTotals ? impactTotals : { hasApproved: false, people_served: 0, employees: 0, hours_worked: 0, monthly_revenue: 0, as_of: null };
+        %>
+        <h1>Impact</h1>
+        <p>Numbers below come from approved field visits. The map itself will come later.</p>
+        <h2><%= totals.hasApproved ? ("Results as of " + totals.as_of) : "Results" %></h2>
+        <div class="stats">
+            <article class="stat">
+                <p class="stat-number"><%= totals.people_served %></p>
+                <p>people served</p>
+            </article>
+            <article class="stat">
+                <p class="stat-number"><%= totals.employees %></p>
+                <p>local employees</p>
+            </article>
+            <article class="stat">
+                <p class="stat-number"><%= totals.hours_worked %></p>
+                <p>hours worked</p>
+            </article>
+            <article class="stat">
+                <p class="stat-number"><%= totals.monthly_revenue %></p>
+                <p>monthly revenue recorded (SBD)</p>
+            </article>
+        </div>
+        <% if (!totals.hasApproved) { %>
+        <p class="note">No approved field entries yet. Public totals stay at zero until an admin accepts a visit.</p>
+        <% } %>
+    </main>
 </body>
 </html>

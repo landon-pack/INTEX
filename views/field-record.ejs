@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1F5F8B">
+    <title>Record</title>
+    <link rel="manifest" href="/manifest-field.json">
+    <link rel="stylesheet" href="/css/field.css">
+</head>
+<body>
+    <header class="fl-bar">
+        <p class="fl-mark">SRC Field</p>
+        <% if (typeof staff !== "undefined" && staff && staff.name) { %>
+        <p class="fl-who"><%= staff.name %></p>
+        <% } %>
+    </header>
+    <main class="fl-wrap">
+        <h1>Record</h1>
+        <form id="record-form">
+            <p>
+                <label for="project_name">Project</label>
+                <span class="fl-hint">Which work was this visit for?</span>
+                <input id="project_name" name="project_name" list="project-names" required autocomplete="off">
+                <datalist id="project-names">
+                    <% (typeof projects !== "undefined" && projects ? projects : []).forEach(function (row) { %>
+                    <option value="<%= row.project_name %>" data-id="<%= row.project_id %>"></option>
+                    <% }); %>
+                </datalist>
+            </p>
+            <p>
+                <label for="place_name">Place</label>
+                <span class="fl-hint">Village or town</span>
+                <input id="place_name" name="place_name" list="place-names" required autocomplete="off">
+                <datalist id="place-names">
+                    <% (typeof communities !== "undefined" && communities ? communities : []).forEach(function (row) { %>
+                    <option value="<%= row.community_name %>" data-id="<%= row.community_id %>"><% if (row.province) { %><%= row.community_name %> — <%= row.province %><% } else { %><%= row.community_name %><% } %></option>
+                    <% }); %>
+                </datalist>
+            </p>
+            <p>
+                <label for="entry_date">Date</label>
+                <span class="fl-hint">The day you were there. Change this if you are reporting late.</span>
+                <input type="date" id="entry_date" name="entry_date" required>
+            </p>
+            <p>
+                <label for="people_served">People helped</label>
+                <span class="fl-hint">How many people did you help on this visit?</span>
+                <input type="number" id="people_served" name="people_served" min="0" inputmode="numeric">
+            </p>
+            <p>
+                <label for="hours_worked">Hours at this visit</label>
+                <span class="fl-hint">How long were you there?</span>
+                <input type="number" id="hours_worked" name="hours_worked" min="0" step="0.5" inputmode="decimal">
+            </p>
+            <div class="fl-money">
+                <p class="fl-check">
+                    <label for="money_collected">
+                        <input class="check" type="checkbox" id="money_collected" name="money_collected" value="yes">
+                        Money was collected
+                    </label>
+                </p>
+                <p class="fl-money-amount">
+                    <label for="monthly_revenue">Amount</label>
+                    <span class="fl-hint">How much, in Solomon Islands dollars?</span>
+                    <input type="number" id="monthly_revenue" name="monthly_revenue" min="0" step="0.01" inputmode="decimal">
+                </p>
+            </div>
+            <div class="fl-loc">
+                <div>
+                    <span class="fl-label">Location</span>
+                    <span class="fl-hint">Only if the phone can share it</span>
+                    <p id="location-status">No location yet.</p>
+                </div>
+                <button type="button" id="use-location">Use my current location</button>
+            </div>
+            <p>
+                <label for="note">Note</label>
+                <span class="fl-hint">Anything else about this visit</span>
+                <textarea id="note" name="note" rows="3"></textarea>
+            </p>
+            <div id="photo-list"></div>
+            <p>
+                <label class="fl-btn fl-btn-file" for="add-photo">Add photo</label>
+                <span class="fl-hint">Only if people said yes</span>
+                <input class="fl-file" type="file" id="add-photo" accept="image/*" capture="environment">
+            </p>
+            <p><button class="fl-btn fl-btn-main" type="submit">Save</button></p>
+        </form>
+        <p><a class="fl-btn fl-btn-back" href="/field">Back</a></p>
+    </main>
+    <script src="/js/field.js"></script>
+</body>
+</html>

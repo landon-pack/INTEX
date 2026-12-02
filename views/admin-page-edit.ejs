@@ -14,8 +14,12 @@
     <nav class="sf-appnav" aria-label="Staff">
         <a href="/admin/prospects">Inquiries</a>
         <a href="/admin/pages" aria-current="page">Pages</a>
+        <% if (staff.role === "admin" || staff.role === "editor") { %>
+        <a href="/admin/entries">Entries</a>
+        <a href="/admin/conflicts">Conflicts</a>
+        <% } %>
         <% if (staff.role === "admin") { %>
-        <a href="/admin/staff">Users</a>
+        <a href="/admin/staff">Staff</a>
         <% } %>
         <a href="/admin/logout">Log out</a>
     </nav>

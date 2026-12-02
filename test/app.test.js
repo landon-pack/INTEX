@@ -1,5 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const app = require('../server');
 
 async function start() {
@@ -8,6 +9,13 @@ async function start() {
   const base = `http://127.0.0.1:${server.address().port}`;
   return { server, base };
 }
+
+test('field dates stay YYYY-MM-DD for postgres Date values', () => {
+  const fieldWork = require('../src/field-work');
+  assert.equal(fieldWork.asDate('2026-12-01'), '2026-12-01');
+  assert.equal(fieldWork.asDate(new Date('2026-12-01T00:00:00.000Z')), '2026-12-01');
+  assert.equal(fieldWork.mondayOf('2026-12-03'), '2026-11-30');
+});
 
 test('deployment endpoints respond over HTTP', async (t) => {
   const { server, base } = await start();
@@ -94,4 +102,206 @@ test('contact form POST creates an inquiry and redirects', async (t) => {
   });
   assert.equal(res.status, 302);
   assert.equal(res.headers.get('location'), '/contact?sent=1');
+});
+
+function cookieHeader(res) {
+  const raw = typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : [];
+  return raw.map(part => part.split(';')[0]).join('; ');
+}
+
+async function loginField(base, email, password) {
+  const res = await fetch(`${base}/field/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ email, password }),
+    redirect: 'manual'
+  });
+  return { status: res.status, location: res.headers.get('location'), cookie: cookieHeader(res) };
+}
+
+test('field app is isolated from the public site and CRM', async (t) => {
+  const { server, base } = await start();
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const login = await fetch(`${base}/field/login`);
+  assert.equal(login.status, 200);
+  const html = await login.text();
+  assert.match(html, /Sign in/);
+  assert.doesNotMatch(html, /href="\/admin"/);
+  assert.doesNotMatch(html, /href="\/"/);
+  const home = await fetch(`${base}/field`, { redirect: 'manual' });
+  assert.equal(home.status, 302);
+  assert.equal(home.headers.get('location'), '/field/login');
+});
+
+test('field login, idempotent sync, conflicts, and approved totals', async (t) => {
+  let sqliteOk = true;
+  try {
+    require('sqlite3');
+  } catch {
+    sqliteOk = false;
+  }
+  if (!sqliteOk) {
+    t.skip('sqlite3 native module is not available');
+    return;
+  }
+  const bcrypt = require('bcryptjs');
+  const { getDb } = require('../src/db');
+  await app.ensureTables();
+  const { server, base } = await start();
+  t.after(async () => {
+    await new Promise(resolve => server.close(resolve));
+    await app.closeDb();
+  });
+
+  const first = await loginField(base, 'field@solomonrise.org', 'demo123');
+  assert.equal(first.status, 302);
+  assert.equal(first.location, '/field');
+  assert.ok(first.cookie);
+
+  const fieldHome = await fetch(`${base}/field`, { headers: { cookie: first.cookie } });
+  assert.equal(fieldHome.status, 200);
+  const fieldHtml = await fieldHome.text();
+  assert.match(fieldHtml, />Record</);
+  const recordPage = await fetch(`${base}/field/record`, { headers: { cookie: first.cookie } });
+  const recordHtml = await recordPage.text();
+  assert.match(recordHtml, /People helped/);
+  assert.match(recordHtml, /Hours at this visit/);
+  assert.match(recordHtml, /Money was collected/);
+  assert.match(recordHtml, /type="date"/);
+  assert.doesNotMatch(recordHtml, /People working here/);
+  assert.doesNotMatch(recordHtml, /Money this month/);
+  assert.match(recordHtml, /Use my current location/);
+  assert.match(recordHtml, /name="project_name"/);
+  assert.doesNotMatch(fieldHtml, /href="\/admin"/);
+  assert.doesNotMatch(fieldHtml, /href="\/"/);
+
+  const crm = await fetch(`${base}/admin/prospects`, {
+    headers: { cookie: first.cookie },
+    redirect: 'manual'
+  });
+  assert.equal(crm.status, 302);
+  assert.equal(crm.headers.get('location'), '/field');
+
+  const boot = await fetch(`${base}/field/api/bootstrap`, { headers: { cookie: first.cookie } });
+  assert.equal(boot.status, 200);
+  const lists = await boot.json();
+  const projectId = lists.projects[0].project_id;
+  const communityId = lists.communities[0].community_id;
+  const clientId = crypto.randomUUID();
+  const payload = {
+    entries: [{
+      client_id: clientId,
+      project_id: projectId,
+      community_id: communityId,
+      entry_date: '2026-12-01',
+      people_served: 2,
+      employees: 1,
+      hours_worked: 4,
+      monthly_revenue: 10,
+      currency: 'SBD',
+      note: 'first visit'
+    }]
+  };
+  const syncOnce = await fetch(`${base}/field/api/sync`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', cookie: first.cookie },
+    body: JSON.stringify(payload)
+  });
+  assert.equal(syncOnce.status, 200);
+  const onceBody = await syncOnce.json();
+  assert.equal(onceBody.results[0].status, 'saved');
+  const entryId = onceBody.results[0].entry_id;
+
+  const syncTwice = await fetch(`${base}/field/api/sync`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', cookie: first.cookie },
+    body: JSON.stringify(payload)
+  });
+  const twiceBody = await syncTwice.json();
+  assert.equal(twiceBody.results[0].entry_id, entryId);
+
+  const db = getDb();
+  const dupes = await db('field_entry').where({ client_id: clientId });
+  assert.equal(dupes.length, 1);
+
+  let other = await db('staff').where({ email: 'field2@solomonrise.org' }).first();
+  if (!other) {
+    await db('staff').insert({
+      email: 'field2@solomonrise.org',
+      first_name: 'Second',
+      last_name: 'Field',
+      role: 'field',
+      active: true,
+      mfa_enrolled: false,
+      password_hash: await bcrypt.hash('demo123', 10)
+    });
+  }
+  const second = await loginField(base, 'field2@solomonrise.org', 'demo123');
+  const otherSync = await fetch(`${base}/field/api/sync`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', cookie: second.cookie },
+    body: JSON.stringify({
+      entries: [{
+        client_id: crypto.randomUUID(),
+        project_id: projectId,
+        community_id: communityId,
+        entry_date: '2026-12-01',
+        people_served: 5,
+        hours_worked: 2,
+        note: 'other visit'
+      }]
+    })
+  });
+  assert.equal(otherSync.status, 200);
+  const conflicts = await db('field_conflict').where({ status: 'open' });
+  assert.ok(conflicts.length >= 1);
+
+  function peopleServed(html) {
+    const match = html.match(/<p class="stat-number">([\d.]+)<\/p>\s*<p>people served<\/p>/);
+    return match ? Number(match[1]) : 0;
+  }
+  const before = peopleServed(await (await fetch(`${base}/impact`)).text());
+
+  const demo = await db('staff').where({ email: 'demo@solomonrise.org' }).first();
+  await db('field_entry').where({ entry_id: entryId }).update({
+    review_status: 'approved',
+    reviewed_by: demo.staff_id,
+    reviewed_at: new Date()
+  });
+  const after = peopleServed(await (await fetch(`${base}/impact`)).text());
+  assert.equal(after, before + 2);
+  const home = await fetch(base);
+  assert.match(await home.text(), /people served/);
+
+  const namedId = crypto.randomUUID();
+  const namedSync = await fetch(`${base}/field/api/sync`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', cookie: first.cookie },
+    body: JSON.stringify({
+      entries: [{
+        client_id: namedId,
+        project_name: 'New well at the school',
+        place_name: 'Tulagi',
+        entry_date: '2026-12-02',
+        people_served: 3,
+        hours_worked: 1,
+        latitude: -9.1031,
+        longitude: 160.1482,
+        note: 'typed names'
+      }]
+    })
+  });
+  assert.equal(namedSync.status, 200);
+  const namedBody = await namedSync.json();
+  assert.equal(namedBody.results[0].status, 'saved');
+  const namedRow = await db('field_entry as e')
+    .leftJoin('project as p', 'p.project_id', 'e.project_id')
+    .leftJoin('community as c', 'c.community_id', 'e.community_id')
+    .where('e.client_id', namedId)
+    .select('e.*', 'p.project_name', 'c.community_name')
+    .first();
+  assert.equal(namedRow.review_status, 'pending');
+  assert.equal(namedRow.project_name, 'New well at the school');
+  assert.equal(namedRow.community_name, 'Tulagi');
+  assert.ok(namedRow.latitude);
 });

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1F5F8B">
+    <title>SRC Field</title>
+    <link rel="manifest" href="/manifest-field.json">
+    <link rel="stylesheet" href="/css/field.css">
+</head>
+<body>
+    <header class="fl-bar">
+        <p class="fl-mark">SRC Field</p>
+        <% if (typeof staff !== "undefined" && staff && staff.name) { %>
+        <p class="fl-who"><%= staff.name %></p>
+        <% } %>
+    </header>
+    <main class="fl-wrap">
+        <p><a class="fl-btn fl-btn-giant" href="/field/record">Record</a></p>
+        <h1>Saves</h1>
+        <div id="saves"></div>
+        <p class="fl-out"><a href="/field/logout">Log out</a></p>
+    </main>
+    <script src="/js/field.js"></script>
+</body>
+</html>

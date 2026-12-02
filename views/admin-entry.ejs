@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Entry <%= entry.entry_id %></title>
+    <link rel="stylesheet" href="/css/staff.css?v=5">
+</head>
+<body>
+    <header class="sf-global">
+        <a class="sf-mark" href="/admin/prospects">Solomon Rise &amp; Care</a>
+        <p class="sf-who"><%= staff.name %></p>
+    </header>
+    <nav class="sf-appnav" aria-label="Staff">
+        <a href="/admin/prospects">Inquiries</a>
+        <% if (staff.role === "admin" || staff.role === "editor") { %>
+        <a href="/admin/pages">Pages</a>
+        <a href="/admin/entries" aria-current="page">Entries</a>
+        <a href="/admin/conflicts">Conflicts</a>
+        <% } %>
+        <% if (staff.role === "admin") { %>
+        <a href="/admin/staff">Staff</a>
+        <% } %>
+        <a href="/admin/logout">Log out</a>
+    </nav>
+    <main class="sf-workspace">
+        <section class="sf-highlight">
+            <p class="sf-object">Entry</p>
+            <h1><%= entry.project_name || "Field entry" %></h1>
+            <div class="sf-toolbar">
+                <a class="sf-btn" href="/admin/entries">Back to list</a>
+            </div>
+            <div class="sf-fields">
+                <div>
+                    <span class="sf-field-label">Date</span>
+                    <%= entry.entry_date ? String(entry.entry_date).slice(0, 10) : "—" %>
+                </div>
+                <div>
+                    <span class="sf-field-label">Type</span>
+                    <%= entry.entry_type || "—" %>
+                </div>
+                <div>
+                    <span class="sf-field-label">Project</span>
+                    <%= entry.project_name || "—" %>
+                </div>
+                <div>
+                    <span class="sf-field-label">Place</span>
+                    <%= entry.community_name || "—" %>
+                </div>
+                <div>
+                    <span class="sf-field-label">Recorded by</span>
+                    <%= entry.recorder_name || "—" %>
+                </div>
+                <div>
+                    <span class="sf-field-label">Review status</span>
+                    <%= entry.review_status || "—" %>
+                </div>
+                <div>
+                    <span class="sf-field-label">Reviewed by</span>
+                    <%= entry.reviewer_name || "—" %>
+                </div>
+                <div>
+                    <span class="sf-field-label">Reviewed at</span>
+                    <%= entry.reviewed_at ? String(entry.reviewed_at).slice(0, 16) : "—" %>
+                </div>
+                <div>
+                    <span class="sf-field-label">People served</span>
+                    <%= entry.people_served != null && entry.people_served !== "" ? entry.people_served : "—" %>
+                </div>
+                <div>
+                    <span class="sf-field-label">Employees</span>
+                    <%= entry.employees != null && entry.employees !== "" ? entry.employees : "—" %>
+                </div>
+                <div>
+                    <span class="sf-field-label">Hours worked</span>
+                    <%= entry.hours_worked != null && entry.hours_worked !== "" ? entry.hours_worked : "—" %>
+                </div>
+                <div>
+                    <span class="sf-field-label">Monthly revenue</span>
+                    <%= entry.monthly_revenue != null && entry.monthly_revenue !== "" ? ((entry.currency || "") + " " + entry.monthly_revenue).trim() : "—" %>
+                </div>
+                <div>
+                    <span class="sf-field-label">Latitude</span>
+                    <%= entry.latitude != null && entry.latitude !== "" ? entry.latitude : "—" %>
+                </div>
+                <div>
+                    <span class="sf-field-label">Longitude</span>
+                    <%= entry.longitude != null && entry.longitude !== "" ? entry.longitude : "—" %>
+                </div>
+            </div>
+            <p>
+                <span class="sf-field-label">Note</span>
+                <%= entry.note || "—" %>
+            </p>
+            <p>
+                <span class="sf-field-label">Story</span>
+                <%= entry.story_text || "—" %>
+            </p>
+            <% if (entry.consent_summary) { %>
+            <p>
+                <span class="sf-field-label">Consent</span>
+                <%= entry.consent_summary %>
+            </p>
+            <% } else if (entry.story_consents && entry.story_consents.length) { %>
+            <p>
+                <span class="sf-field-label">Consent</span>
+                <%= entry.story_consents.length %> story consent<%= entry.story_consents.length === 1 ? "" : "s" %> on file.
+            </p>
+            <% } %>
+        </section>
+
+        <% if (photos && photos.length) { %>
+        <section class="sf-panel">
+            <h2>Photos</h2>
+            <ul class="sf-photo-list">
+                <% photos.forEach(function (photo) { %>
+                <li>
+                    <figure>
+                        <% if (photo.url) { %>
+                        <img src="<%= photo.url %>" alt="<%= photo.caption || "Field photo" %>">
+                        <% } %>
+                        <% if (photo.caption) { %><figcaption><%= photo.caption %></figcaption><% } %>
+                    </figure>
+                </li>
+                <% }); %>
+            </ul>
+        </section>
+        <% } %>
+
+        <section class="sf-panel">
+            <h2>Review</h2>
+            <p class="sf-meta">Approve to include this record in reporting. Reject if it should not be used.</p>
+            <div class="sf-toolbar">
+                <form action="/admin/entries/<%= entry.entry_id %>/review" method="post">
+                    <input type="hidden" name="review_status" value="approved">
+                    <button class="sf-btn sf-btn-brand" type="submit">Approve</button>
+                </form>
+                <form action="/admin/entries/<%= entry.entry_id %>/review" method="post">
+                    <input type="hidden" name="review_status" value="rejected">
+                    <button class="sf-btn sf-btn-danger" type="submit">Reject</button>
+                </form>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

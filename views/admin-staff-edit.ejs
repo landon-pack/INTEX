@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><%= isNew ? "Add user" : "Edit user" %></title>
-    <link rel="stylesheet" href="/css/staff.css?v=4">
+    <title><%= isNew ? "Add staff" : "Edit staff" %></title>
+    <link rel="stylesheet" href="/css/staff.css?v=5">
 </head>
 <body>
     <header class="sf-global">
@@ -14,13 +14,19 @@
     <nav class="sf-appnav" aria-label="Staff">
         <a href="/admin/prospects">Inquiries</a>
         <a href="/admin/pages">Pages</a>
-        <a href="/admin/staff" aria-current="page">Users</a>
+        <% if (staff.role === "admin" || staff.role === "editor") { %>
+        <a href="/admin/entries">Entries</a>
+        <a href="/admin/conflicts">Conflicts</a>
+        <% } %>
+        <% if (staff.role === "admin") { %>
+        <a href="/admin/staff" aria-current="page">Staff</a>
+        <% } %>
         <a href="/admin/logout">Log out</a>
     </nav>
     <main class="sf-workspace">
         <section class="sf-panel">
-        <p class="sf-object">User</p>
-        <h1><%= isNew ? "New User" : "Edit User" %></h1>
+        <p class="sf-object">Staff</p>
+        <h1><%= isNew ? "New staff" : "Edit staff" %></h1>
         <form class="sf-form" action="<%= isNew ? "/admin/staff/new" : "/admin/staff/" + person.staff_id + "/edit" %>" method="post">
             <p>
                 <label for="first_name">First name</label><br>
@@ -50,6 +56,14 @@
                 </select>
             </p>
             <p>
+                <label for="hourly_wage">Hourly wage</label><br>
+                <input type="number" id="hourly_wage" name="hourly_wage" min="0" step="0.01" value="<%= person.hourly_wage != null ? person.hourly_wage : "" %>">
+            </p>
+            <p>
+                <label for="wage_currency">Wage currency</label><br>
+                <input type="text" id="wage_currency" name="wage_currency" maxlength="3" value="<%= person.wage_currency || "SBD" %>">
+            </p>
+            <p>
                 <label for="password">Password<%= isNew ? "" : " (leave blank to keep)" %></label><br>
                 <input type="password" id="password" name="password" <%= isNew ? "required" : "" %> autocomplete="new-password">
             </p>
@@ -65,6 +79,49 @@
             </p>
         </form>
         </section>
+        <% if (!isNew) { %>
+        <section class="sf-panel">
+            <h2>Weekly totals</h2>
+            <% if (!weeks || !weeks.length) { %>
+            <p class="sf-meta">No weekly totals yet.</p>
+            <% } else { %>
+            <div class="sf-table-wrap">
+                <table class="sf-grid">
+                    <thead>
+                        <tr>
+                            <th>Week starting</th>
+                            <th>Hours</th>
+                            <th>Revenue</th>
+                            <th>Owed</th>
+                            <th>Paid</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% weeks.forEach(function (week) { %>
+                        <tr>
+                            <td><%= week.week_start ? String(week.week_start).slice(0, 10) : "—" %></td>
+                            <td><%= week.hours != null && week.hours !== "" ? week.hours : "—" %></td>
+                            <td><%= week.revenue != null && week.revenue !== "" ? week.revenue : "—" %></td>
+                            <td><%= week.owed != null && week.owed !== "" ? week.owed : "—" %></td>
+                            <td>
+                                <% if (week.paid) { %>
+                                Yes
+                                <% } else { %>
+                                <form class="sf-form" action="/admin/staff/<%= person.staff_id %>/pay-week" method="post">
+                                    <input type="hidden" name="week_start" value="<%= week.week_start ? String(week.week_start).slice(0, 10) : week.week_start %>">
+                                    <input type="hidden" name="paid" value="yes">
+                                    <button class="sf-btn" type="submit">Mark paid</button>
+                                </form>
+                                <% } %>
+                            </td>
+                        </tr>
+                        <% }); %>
+                    </tbody>
+                </table>
+            </div>
+            <% } %>
+        </section>
+        <% } %>
     </main>
 </body>
 </html>

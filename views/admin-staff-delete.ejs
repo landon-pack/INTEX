@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Delete user</title>
-    <link rel="stylesheet" href="/css/staff.css?v=4">
+    <title>Delete staff</title>
+    <link rel="stylesheet" href="/css/staff.css?v=5">
 </head>
 <body>
     <header class="sf-global">
@@ -14,17 +14,23 @@
     <nav class="sf-appnav" aria-label="Staff">
         <a href="/admin/prospects">Inquiries</a>
         <a href="/admin/pages">Pages</a>
-        <a href="/admin/staff" aria-current="page">Users</a>
+        <% if (staff.role === "admin" || staff.role === "editor") { %>
+        <a href="/admin/entries">Entries</a>
+        <a href="/admin/conflicts">Conflicts</a>
+        <% } %>
+        <% if (staff.role === "admin") { %>
+        <a href="/admin/staff" aria-current="page">Staff</a>
+        <% } %>
         <a href="/admin/logout">Log out</a>
     </nav>
     <main class="sf-workspace">
         <section class="sf-panel">
-            <p class="sf-object">User</p>
+            <p class="sf-object">Staff</p>
             <h1>Delete <%= person.name %></h1>
             <p>This removes <%= person.email %> from the staff list. Notes and page versions they saved stay, and are attributed to you. You cannot undo this.</p>
             <form class="sf-form" action="/admin/staff/<%= person.staff_id %>/delete" method="post">
                 <p class="sf-toolbar">
-                    <button class="sf-btn sf-btn-danger" type="submit">Delete user</button>
+                    <button class="sf-btn sf-btn-danger" type="submit">Delete staff</button>
                     <a class="sf-btn" href="/admin/staff/<%= person.staff_id %>/edit">Cancel</a>
                 </p>
             </form>
