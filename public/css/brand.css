@@ -990,7 +990,6 @@ img {
     min-height: 17rem;
     margin-top: 1rem;
     border: 1px solid var(--srca-line);
-    border-radius: 5px;
     background-color: #dceaf0;
     background-image: linear-gradient(rgba(255, 255, 255, 0.2) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.2) 1px, transparent 1px);
     background-size: 2rem 2rem;
@@ -1001,7 +1000,6 @@ img {
     height: clamp(24rem, 55vw, 42rem);
     margin-top: 1rem;
     border: 1px solid var(--srca-line);
-    border-radius: 5px;
     background: #dceaf0;
 }
 
@@ -1062,8 +1060,9 @@ img {
     overflow: auto;
     padding: 1rem;
     border: 1px solid var(--srca-line);
-    border-radius: 5px;
+    border-top: 4px solid var(--srca-sea);
     background: var(--srca-paper);
+    box-shadow: 0 3px 14px rgba(0, 0, 0, 0.22);
     color: var(--srca-ink);
 }
 
@@ -1138,13 +1137,13 @@ img {
 
 .impact-map-marker:focus-visible,
 .impact-map-marker:hover {
-    outline: 3px solid var(--srca-clay);
+    outline: 3px solid var(--srca-ocean);
     outline-offset: 2px;
 }
 
 .impact-map-caption,
 .impact-kind {
-    color: var(--srca-muted);
+    color: #514b43;
     font-size: 0.9rem;
 }
 
@@ -1174,7 +1173,6 @@ img {
     min-width: 0;
     padding: 0.65rem;
     background: var(--srca-sand);
-    border-radius: 5px;
 }
 
 .impact-details dt {
@@ -1202,7 +1200,7 @@ img {
     min-height: 10rem;
     padding: 0.9rem;
     border: 1px solid var(--srca-line);
-    border-radius: 5px;
+    border-top: 4px solid var(--srca-sea);
     background: var(--srca-paper);
 }
 
