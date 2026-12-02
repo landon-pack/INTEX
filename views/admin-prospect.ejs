@@ -92,16 +92,13 @@
                 <h2>Details</h2>
                 <div class="sf-fields">
                     <div><span class="sf-field-label">Kind</span><%= prospect.prospect_kind || "—" %></div>
+                    <div><span class="sf-field-label">Inquiry type</span><%= prospect.inquiry_type || "—" %></div>
                     <div><span class="sf-field-label">Email</span><%= prospect.email %></div>
                     <div><span class="sf-field-label">Phone</span><%= prospect.phone || "—" %></div>
                     <div><span class="sf-field-label">Contact</span><%= prospect.contact_name || "—" %></div>
-                    <div><span class="sf-field-label">Relationship</span><%= prospect.relationship || "—" %></div>
-                    <div><span class="sf-field-label">Org role</span><%= prospect.org_role || "—" %></div>
                     <div><span class="sf-field-label">Country</span><%= prospect.country || "—" %></div>
                     <div><span class="sf-field-label">University</span><%= prospect.university_program || "—" %></div>
-                    <div><span class="sf-field-label">Source</span><%= prospect.source || "—" %></div>
                     <div><span class="sf-field-label">Source page</span><%= prospect.source_page || "—" %></div>
-                    <div><span class="sf-field-label">Interest project</span><%= prospect.interest_project || "—" %></div>
                     <div><span class="sf-field-label">Consent</span><%= prospect.consent_to_contact ? "Yes" : "No" %></div>
                     <div><span class="sf-field-label">Newsletter</span><%= prospect.newsletter ? "Yes" : "No" %></div>
                     <div><span class="sf-field-label">Pillars</span><%= pillars.map(function (row) { return row.pillar; }).join(", ") || "—" %></div>

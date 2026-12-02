@@ -76,7 +76,8 @@ test('contact form POST creates an inquiry and redirects', async (t) => {
   });
   const body = new URLSearchParams({
     inquiryType: 'donor',
-    name: 'Website Tester',
+    first_name: 'Website',
+    last_name: 'Tester',
     email: 'website.tester@example.com',
     country: 'United States',
     message: 'I would like to help.',
