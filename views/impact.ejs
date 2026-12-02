@@ -36,30 +36,31 @@ entries.forEach(function (entry, index) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Impact Map | Solomon Rise &amp; Care</title>
-    <link rel="stylesheet" href="/css/brand.css?v=impact-map-5">
+    <link rel="stylesheet" href="/css/brand.css?v=public-modern-3">
 </head>
 <body>
+    <a class="home-skip" href="#main">Skip to content</a>
     <% if (typeof previewNote !== "undefined" && previewNote) { %><p class="note"><%= previewNote %></p><% } %>
-    <header class="site-header">
-        <a class="brand" href="/">Solomon Rise &amp; Care</a>
-        <nav aria-label="Primary">
-            <a href="/">Home</a>
-            <a href="/about">About</a>
-            <a href="/work">Our Work</a>
-            <a href="/impact" aria-current="page">Impact Map</a>
-            <a href="/businesses">Our Businesses</a>
-            <a href="/accountability">Accountability</a>
-            <a href="/donate">Donate</a>
-            <a href="/get-involved">Get Involved</a>
-            <a href="/contact">Contact</a>
-        </nav>
+    <header class="home-header">
+        <a class="home-brand" href="/" aria-label="Solomon Rise and Care home"><span class="home-mark" aria-hidden="true">SR<span>&amp;C</span></span><span>Solomon Rise &amp; Care<small>SOLOMON ISLANDS</small></span></a>
+        <nav class="home-primary" aria-label="Primary"><a href="/">Home</a><a href="/about">About</a><a href="/work">Our Work</a><a href="/impact" aria-current="page">Impact Map</a><a href="/businesses">Our Businesses</a><a href="/accountability">Accountability</a><a href="/get-involved">Get Involved</a><a href="/contact">Contact</a></nav>
+        <div class="home-header-actions">
+            <details class="home-menu"><summary>Explore <span aria-hidden="true">+</span></summary><nav aria-label="More pages"><a href="/">Home</a><a href="/about">About</a><a href="/work">Our Work</a><a href="/impact" aria-current="page">Impact Map</a><a href="/businesses">Our Businesses</a><a href="/accountability">Accountability</a><a href="/get-involved">Get Involved</a><a href="/contact">Contact</a></nav></details>
+            <a class="home-donate" href="/donate">Donate <span aria-hidden="true">↗</span></a>
+        </div>
     </header>
-    <main class="wrap impact-page">
-        <% if (pick("kicker").heading) { %><p class="kicker"><%= pick("kicker").heading %></p><% } %>
-        <h1><%= pick("hero").heading || "Impact across the Solomon Islands" %></h1>
-        <p class="lead"><%= pick("hero").text || pick("body").text || "Explore approved field visits and the projects and local businesses they support." %></p>
+    <main id="main">
+        <section class="hero">
+            <div class="wrap">
+                <p class="kicker"><%= pick("kicker").heading || "Approved field visits" %></p>
+                <h1><%= pick("hero").heading || "Impact across the Solomon Islands" %></h1>
+                <p class="lead"><%= pick("hero").text || pick("body").text || "Explore approved field visits and the projects and local businesses they support." %></p>
+            </div>
+        </section>
 
+        <div class="wrap impact-page">
         <section aria-labelledby="impact-results-heading">
+            <p class="kicker">REPORTED RESULTS</p>
             <h2 id="impact-results-heading"><%= totals.hasApproved ? ("Results as of " + totals.as_of) : "Results" %></h2>
             <div class="stats">
                 <article class="stat"><p class="stat-number"><%= totals.people_served %></p><p>people served</p></article>
@@ -70,6 +71,7 @@ entries.forEach(function (entry, index) {
         </section>
 
         <section class="impact-map-section" aria-labelledby="impact-map-heading">
+            <p class="kicker">FIELD VISITS</p>
             <h2 id="impact-map-heading">Approved field visits</h2>
             <p>Select a marker to see the approved project or local business visit. Locations come from field app coordinates.</p>
             <div id="impact-google-map" class="impact-google-map" data-api-key="<%= impactMapApiKey %>" data-map-id="<%= impactMapId %>" role="region" aria-label="Interactive map of project locations in the Solomon Islands" hidden></div>
@@ -125,6 +127,7 @@ entries.forEach(function (entry, index) {
         </section>
 
         <section class="impact-visits" aria-labelledby="visit-details-heading">
+            <p class="kicker">VISIT DETAILS</p>
             <h2 id="visit-details-heading">Project and business highlights</h2>
             <% if (projectHighlights.length) { %>
                 <div class="impact-project-list">
@@ -156,7 +159,9 @@ entries.forEach(function (entry, index) {
             <% } %>
         </section>
         <% if (!totals.hasApproved) { %><p class="note">Public results stay at zero until an admin approves field entries.</p><% } %>
+        </div>
     </main>
+    <footer class="home-footer"><div class="wrap home-footer-grid"><div><a class="home-footer-brand" href="/">Solomon Rise &amp; Care</a><p>Rising together. Caring forever.</p><p class="home-footer-location">Honiara, Solomon Islands</p></div><nav aria-label="Footer"><a href="/about">Our story</a><a href="/work">Our work</a><a href="/businesses">Our businesses</a><a href="/impact">Impact map</a><a href="/accountability">Accountability</a><a href="/contact">Contact</a><a href="/donate">Donate</a><a href="/admin">Staff sign in</a></nav></div><div class="wrap home-footer-bottom">Solomon Rise &amp; Care Association <span>Education. Basic needs. Opportunity.</span></div></footer>
     <script src="/js/impact-map.js?v=10" defer></script>
 </body>
 </html>

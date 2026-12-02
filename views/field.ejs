@@ -3,15 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#1F5F8B">
+    <meta name="theme-color" content="#14344F">
     <title>SRC Field</title>
     <link rel="manifest" href="/manifest-field.json">
     <link rel="apple-touch-icon" href="/icons/field-180.png">
-    <link rel="stylesheet" href="/css/field.css">
+    <link rel="stylesheet" href="/css/field.css?v=2">
 </head>
 <body>
     <header class="fl-bar">
-        <p class="fl-mark">SRC Field</p>
+        <p class="fl-mark"><span class="fl-badge" aria-hidden="true">SR<span>&amp;C</span></span> SRC Field</p>
         <% if (typeof staff !== "undefined" && staff && staff.name) { %>
         <p class="fl-who"><%= staff.name %></p>
         <% } %>
@@ -20,6 +20,7 @@
         <p><a class="fl-btn fl-btn-giant" href="/field/record">New Log</a></p>
         <p><button class="fl-btn" type="button" id="sync-now">Sync</button></p>
         <p id="sync-status" class="fl-hint" role="status"></p>
+        <p class="fl-kicker">On this phone</p>
         <h1>Saves</h1>
         <p class="fl-hint">You can save many visits on this phone. Sync when you have a signal.</p>
         <div id="saves"></div>

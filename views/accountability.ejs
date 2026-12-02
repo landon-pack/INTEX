@@ -1,65 +1,158 @@
-<%
-function pick(type, i) {
-    i = i || 0;
-    let list = typeof blocks !== "undefined" && blocks ? blocks.filter(function (row) { return row.block_type === type; }) : [];
-    return list[i] || {};
-}
-%>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Accountability</title>
-    <link rel="stylesheet" href="/css/brand.css?v=public-layout">
+    <title>Accountability | Solomon Rise &amp; Care</title>
+    <link rel="stylesheet" href="/css/brand.css?v=public-modern-3">
 </head>
 <body>
+    <a class="home-skip" href="#main">Skip to content</a>
     <% if (typeof previewNote !== "undefined" && previewNote) { %><p class="note"><%= previewNote %></p><% } %>
-    <header class="site-header">
-        <a class="brand" href="/">Solomon Rise & Care</a>
-        <nav aria-label="Primary">
-                <a href="/">Home</a>
-                <a href="/about">About</a>
-                <a href="/work">Our Work</a>
-                <a href="/impact">Impact Map</a>
-                <a href="/businesses">Our Businesses</a>
-                <a href="/accountability" aria-current="page">Accountability</a>
-                <a href="/donate">Donate</a>
-                <a href="/get-involved">Get Involved</a>
-                <a href="/contact">Contact</a>
-            </nav>
+    <header class="home-header">
+        <a class="home-brand" href="/" aria-label="Solomon Rise and Care home"><span class="home-mark" aria-hidden="true">SR<span>&amp;C</span></span><span>Solomon Rise &amp; Care<small>SOLOMON ISLANDS</small></span></a>
+        <nav class="home-primary" aria-label="Primary"><a href="/">Home</a><a href="/about">About</a><a href="/work">Our Work</a><a href="/impact">Impact Map</a><a href="/businesses">Our Businesses</a><a href="/accountability" aria-current="page">Accountability</a><a href="/get-involved">Get Involved</a><a href="/contact">Contact</a></nav>
+        <div class="home-header-actions">
+            <details class="home-menu"><summary>Explore <span aria-hidden="true">+</span></summary><nav aria-label="More pages"><a href="/">Home</a><a href="/about">About</a><a href="/work">Our Work</a><a href="/impact">Impact Map</a><a href="/businesses">Our Businesses</a><a href="/accountability" aria-current="page">Accountability</a><a href="/get-involved">Get Involved</a><a href="/contact">Contact</a></nav></details>
+            <a class="home-donate" href="/donate">Donate <span aria-hidden="true">↗</span></a>
+        </div>
     </header>
-
-    <main>
+    <main id="main">
         <section class="hero">
             <div class="wrap">
-                <% if (pick("kicker").heading) { %><p class="kicker"><%= pick("kicker").heading %></p><% } %>
-                <h1><%= pick("hero").heading || "Accountability" %></h1>
-                <p class="lead"><%= pick("hero").text || "See what your support helps fund and where to request financial and governance records." %></p>
+                <p class="kicker">Stewardship</p>
+                <h1>Stewardship &amp; public filings</h1>
+                <p class="lead">Solomon Rise and Care (established 2025) is primarily funded by Orchard Charities, a 501(c)(3) in Orem, Utah. Public IRS Form 990-PF records for that funder are below.</p>
             </div>
         </section>
 
-        <section class="wrap" aria-labelledby="spending">
-            <h2 id="spending"><%= pick("heading").heading || "Where the money goes" %></h2>
-            <ul>
-                <li><strong>Education.</strong> School fees and supplies for students whose families need support.</li>
-                <li><strong>Basic needs.</strong> Water and sanitation facilities, repairs to homes, and food support.</li>
-                <li><strong>Job creation.</strong> Local businesses that provide paid work and practical experience.</li>
+        <section class="wrap acct" aria-labelledby="ratio">
+            <p class="kicker">Public IRS record</p>
+            <h2 id="ratio">Orchard Charities disbursement ratio</h2>
+            <p>EIN 87-1167341. Directors: Janis Lindley and Corey Lindley (IRS ruling February 2022). Choose a tax year to see how much went to charitable grants versus operating costs.</p>
+            <div class="acct-years" role="group" aria-label="Tax year">
+                <button type="button" class="acct-year is-on" data-year="2024" aria-pressed="true">FY 2024</button>
+                <button type="button" class="acct-year" data-year="2023" aria-pressed="false">FY 2023</button>
+                <button type="button" class="acct-year" data-year="2022" aria-pressed="false">FY 2022</button>
+            </div>
+            <div class="acct-chart card" id="acct-chart">
+                <p class="acct-year-label" id="acct-year-label">FY 2024 IRS Form 990-PF</p>
+                <p class="acct-bar-label">Direct charitable grants paid</p>
+                <div class="acct-bar" aria-hidden="true">
+                    <span class="acct-bar-grants" id="acct-bar-grants" style="width: 96.2%"></span>
+                </div>
+                <p class="stat-number" id="acct-grants-pct">96.2%</p>
+                <p id="acct-grants-amt">$887,500</p>
+                <p class="acct-bar-label">Administrative and operating expenses</p>
+                <div class="acct-bar acct-bar-admin-track" aria-hidden="true">
+                    <span class="acct-bar-admin" id="acct-bar-admin" style="width: 3.8%"></span>
+                </div>
+                <p class="stat-number" id="acct-admin-pct">3.8%</p>
+                <p id="acct-admin-amt">$35,278</p>
+                <p class="acct-live" id="acct-live" role="status">FY 2024: grants 96.2% ($887,500). Operating 3.8% ($35,278).</p>
+            </div>
+            <p>Three-year total (2022–2024): $1,663,905 of $1,703,709 in grants (97.7%). Multi-cause private foundation; SR&amp;C audit forthcoming.</p>
+            <div class="acct-table-wrap">
+                <table class="acct-table">
+                    <caption>Orchard Charities Form 990-PF, public IRS record</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Tax year</th>
+                            <th scope="col">Revenue</th>
+                            <th scope="col">Total expenses</th>
+                            <th scope="col">Grants paid</th>
+                            <th scope="col">Direct %</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <th scope="row">FY 2024</th>
+                            <td>$950,000</td>
+                            <td>$922,778</td>
+                            <td>$887,500</td>
+                            <td>96.2%</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">FY 2023</th>
+                            <td>$435,000</td>
+                            <td>$452,755</td>
+                            <td>$451,305</td>
+                            <td>99.7%</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">FY 2022</th>
+                            <td>$360,760</td>
+                            <td>$328,176</td>
+                            <td>$325,100</td>
+                            <td>99.1%</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="wrap acct-docs" aria-labelledby="filings">
+            <p class="kicker">Records and governance</p>
+            <h2 id="filings">Public filings and governance</h2>
+            <p>These are the public records, not a request form. Open the IRS 990-PF on ProPublica. SR&amp;C’s Solomon Islands registration is on About.</p>
+            <ul class="acct-files">
+                <li class="card">
+                    <h3>SR&amp;C registration (CT 134 of 2026)</h3>
+                    <p>Charitable Trust Act · Unit F, Ace Compound, Kukum Highway, Honiara · cash-based accounting and monthly reports to donors and authorities.</p>
+                    <p class="actions"><a class="btn btn-ghost" href="/about">Registration details on About</a></p>
+                </li>
+                <li class="card">
+                    <h3>Orchard Charities IRS Form 990-PF (2022–2024)</h3>
+                    <p>Public IRS record · EIN 87-1167341 · ProPublica Nonprofit Explorer. Full returns for each tax year, including PDFs when the IRS has released them.</p>
+                    <p class="actions"><a class="btn" href="https://projects.propublica.org/nonprofits/organizations/871167341" rel="noopener noreferrer">Open the 990-PF filings on ProPublica</a></p>
+                </li>
+                <li class="card">
+                    <h3>November 2026 program briefing</h3>
+                    <p>School fees, WASH stations, food support, and local staff counts from SR&amp;C program data.</p>
+                    <p class="actions"><a class="btn btn-ghost" href="/impact">View impact figures</a></p>
+                </li>
+                <li class="card">
+                    <h3>Funder packet</h3>
+                    <p>Need a packet for a foundation or grant review? Write the Honiara team.</p>
+                    <p class="actions"><a class="btn" href="/contact?type=funder">Contact us about filings</a></p>
+                </li>
             </ul>
-            <p><%= pick("body").text || "Funding has come primarily from Corey and Janis Lindley in the United States, with other donors and potential Church grants. The association uses cash-based accounting. Expenditures are reviewed and approved, and monthly reports go to donors and authorities." %></p>
-        </section>
-
-        <section class="wrap" aria-labelledby="reports">
-            <h2 id="reports"><%= pick("heading", 1).heading || "Reports" %></h2>
-            <p><%= pick("body", 1).text || "Monthly reports are prepared for donors. Annual reports will be posted here when the association releases them. Until then, request them through the contact form." %></p>
-            <p><a href="<%= pick("cta").button_link || "/contact?type=funder" %>"><%= pick("cta").button_label || "Request financial reports" %></a></p>
-        </section>
-
-        <section class="wrap" aria-labelledby="governance">
-            <h2 id="governance"><%= pick("heading", 2).heading || "Legal status" %></h2>
-            <p><%= pick("body", 2).text || "Solomon Rise and Care Association is registered in the Solomon Islands as CT 134 of 2026 under the Charitable Trust Act. It operates as a non-profit. Decisions are made by a committee in consultation with donors and partners." %></p>
-            <p><a href="<%= pick("cta", 1).button_link || "/contact?type=funder" %>"><%= pick("cta", 1).button_label || "Request governance documents" %></a></p>
         </section>
     </main>
+    <footer class="home-footer"><div class="wrap home-footer-grid"><div><a class="home-footer-brand" href="/">Solomon Rise &amp; Care</a><p>Rising together. Caring forever.</p><p class="home-footer-location">Honiara, Solomon Islands</p></div><nav aria-label="Footer"><a href="/about">Our story</a><a href="/work">Our work</a><a href="/businesses">Our businesses</a><a href="/impact">Impact map</a><a href="/accountability">Accountability</a><a href="/contact">Contact</a><a href="/donate">Donate</a><a href="/admin">Staff sign in</a></nav></div><div class="wrap home-footer-bottom">Solomon Rise &amp; Care Association <span>Education. Basic needs. Opportunity.</span></div></footer>
+    <script>
+    (function () {
+        var years = {
+            "2024": { label: "FY 2024 IRS Form 990-PF", grantsPct: "96.2%", grantsAmt: "$887,500", adminPct: "3.8%", adminAmt: "$35,278" },
+            "2023": { label: "FY 2023 IRS Form 990-PF", grantsPct: "99.7%", grantsAmt: "$451,305", adminPct: "0.3%", adminAmt: "$1,450" },
+            "2022": { label: "FY 2022 IRS Form 990-PF", grantsPct: "99.1%", grantsAmt: "$325,100", adminPct: "0.9%", adminAmt: "$3,076" }
+        };
+        var buttons = document.querySelectorAll(".acct-year");
+        function show(year) {
+            var row = years[year];
+            var i;
+            if (!row) {
+                return;
+            }
+            document.getElementById("acct-year-label").textContent = row.label;
+            document.getElementById("acct-grants-pct").textContent = row.grantsPct;
+            document.getElementById("acct-grants-amt").textContent = row.grantsAmt;
+            document.getElementById("acct-admin-pct").textContent = row.adminPct;
+            document.getElementById("acct-admin-amt").textContent = row.adminAmt;
+            document.getElementById("acct-bar-grants").style.width = row.grantsPct;
+            document.getElementById("acct-bar-admin").style.width = row.adminPct;
+            document.getElementById("acct-live").textContent = year + ": grants " + row.grantsPct + " (" + row.grantsAmt + "). Operating " + row.adminPct + " (" + row.adminAmt + ").";
+            for (i = 0; i < buttons.length; i += 1) {
+                buttons[i].className = buttons[i].getAttribute("data-year") === year ? "acct-year is-on" : "acct-year";
+                buttons[i].setAttribute("aria-pressed", buttons[i].getAttribute("data-year") === year ? "true" : "false");
+            }
+        }
+        for (var b = 0; b < buttons.length; b += 1) {
+            buttons[b].addEventListener("click", function () {
+                show(this.getAttribute("data-year"));
+            });
+        }
+    })();
+    </script>
 </body>
 </html>

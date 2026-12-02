@@ -794,7 +794,7 @@ function starterBlocks(slug) {
             { block_type: "stat", heading: "600+", text: "microloans given while the earlier small-business loan model was tested" },
             { block_type: "body", text: "These figures are SR&C program data as of November 2026. Headline results will later be calculated from approved field entries, each with an as-of date." },
             { block_type: "heading", heading: "Three ways the work happens" },
-            { block_type: "pillar", heading: "Education", text: "Tuition from nursery through Form 7, the local equivalent of K–12. SRCA is an authorized provider of Church P-13 education funds. Uniforms, books, and supplies go only to families with no income. Mentoring covers academic and spiritual growth.", photo_file: "/images/education-visit.jpg", caption: "A classroom visit with students in green uniforms." },
+            { block_type: "pillar", heading: "Education", text: "Tuition from nursery through Form 7, the local equivalent of K–12. SR&C is an authorized provider of Church P-13 education funds. Uniforms, books, and supplies go only to families with no income. Mentoring covers academic and spiritual growth.", photo_file: "/images/education-visit.jpg", caption: "A classroom visit with students in green uniforms." },
             { block_type: "pillar", heading: "Clean water and shelter", text: "Water tanks, sinks, and sanitation at family homes. Structural repairs for widows, the elderly, and single parents, and homes reinforced against cyclones. Local crews do the building, so the work also creates jobs.", photo_file: "/images/home-construction.jpg", caption: "Local crews building a house." },
             { block_type: "pillar", heading: "Job creation", text: "About 9,000 young Solomon Islanders enter the job market each year, and only about 2,100 formal jobs are created. Most of the microloans did not last, because most borrowers had never held a job. The model now is a job first, then a business of their own.", button_label: "Our businesses", button_link: "/businesses" },
             { block_type: "cta", button_label: "Our work", button_link: "/work" },
@@ -842,12 +842,12 @@ function starterBlocks(slug) {
             { block_type: "kicker", heading: "Education, homes, water, and work" },
             { block_type: "hero", heading: "Our work starts with what a family needs.", text: "Solomon Rise and Care helps children stay in school, repairs homes, installs clean water, and hires people so they can learn a job." },
             { block_type: "heading", heading: "Program areas" },
-            { block_type: "pillar", heading: "Education support", text: "Tuition from nursery through Form 7. SRCA is an authorized provider of Church P-13 funds, so school fees are channelled according to the welfare principles of The Church of Jesus Christ of Latter-day Saints. Uniforms, books, and supplies go only to families with no income. Mentoring covers academic and spiritual growth. Higher education and vocational training are supported where possible.", photo_file: "/images/education.jpg", caption: "Students in green school uniforms sitting at desks in a classroom." },
+            { block_type: "pillar", heading: "Education support", text: "Tuition from nursery through Form 7. SR&C is an authorized provider of Church P-13 funds, so school fees are channelled according to the welfare principles of The Church of Jesus Christ of Latter-day Saints. Uniforms, books, and supplies go only to families with no income. Mentoring covers academic and spiritual growth. Higher education and vocational training are supported where possible.", photo_file: "/images/education.jpg", caption: "Students in green school uniforms sitting at desks in a classroom." },
             { block_type: "pillar", heading: "Housing repair", text: "Structural repairs for widows, the elderly, and single parents. Homes are reinforced against cyclones and other disasters so families have a safe, liveable place to live.", photo_file: "/images/home-repair-before.jpg", caption: "A house with damaged corrugated metal siding and exposed framing." },
             { block_type: "pillar", heading: "Clean water and sanitation", text: "Water tanks, washing sinks, and sanitation so families have safe drinking water and a place to wash. Local crews install the stations.", photo_file: "/images/water-tank.jpg", caption: "A water tank installed beside a house." },
             { block_type: "heading", heading: "Humanitarian assistance and jobs" },
             { block_type: "body", text: "The association also extends aid during emergencies, in partnership with local Church leaders, and supports widows, the elderly, and families with disabilities." },
-            { block_type: "body", text: "On the job-creation side, SRCA starts businesses it owns and hires community members so they learn to hold a job before running a business of their own. That followed an earlier round of more than 600 microloans, most of which did not last." },
+            { block_type: "body", text: "On the job-creation side, SR&C starts businesses it owns and hires community members so they learn to hold a job before running a business of their own. That followed an earlier round of more than 600 microloans, most of which did not last." },
             { block_type: "cta", button_label: "Our businesses", button_link: "/businesses" },
             { block_type: "cta", button_label: "Ask about the work", button_link: "/contact" }
         ];
@@ -862,8 +862,8 @@ function starterBlocks(slug) {
     if (slug === "businesses") {
         return [
             { block_type: "kicker", heading: "A job first, then a business" },
-            { block_type: "hero", heading: "Businesses SRCA owns, so people can learn a job", text: "Two 6-month pilots are how Solomon Rise and Care is building businesses it owns." },
-            { block_type: "body", text: "The association employs local Church members on education, water, and housing projects. Most of its 600-plus microloans did not lead to lasting businesses. Many borrowers had never held a job, and some needed the money for family expenses. SRCA now helps people gain work experience before they start a business of their own." },
+            { block_type: "hero", heading: "Businesses SR&C owns, so people can learn a job", text: "Two 6-month pilots are how Solomon Rise and Care is building businesses it owns." },
+            { block_type: "body", text: "The association employs local Church members on education, water, and housing projects. Most of its 600-plus microloans did not lead to lasting businesses. Many borrowers had never held a job, and some needed the money for family expenses. SR&C now helps people gain work experience before they start a business of their own." },
             { block_type: "heading", heading: "Café and shave ice shop" },
             { block_type: "body", text: "6-month pilot, not yet open. Led by the SR&C women's team. The shop is meant for local customers, not hotel guests. A location is still being chosen outside the hotels. The shop is not trading yet, so it is not self-sustaining." },
             { block_type: "heading", heading: "Farming and gardens" },
@@ -876,16 +876,13 @@ function starterBlocks(slug) {
     }
     if (slug === "accountability") {
         return [
-            { block_type: "hero", heading: "Accountability", text: "See what your support helps fund and where to request financial and governance records." },
-            { block_type: "heading", heading: "Where the money goes" },
-            { block_type: "body", text: "Education. School fees and supplies for students whose families need support. Basic needs. Water and sanitation facilities, repairs to homes, and food support. Job creation. Local businesses that provide paid work and practical experience." },
-            { block_type: "body", text: "Funding has come primarily from Corey and Janis Lindley in the United States, with other donors and potential Church grants. The association uses cash-based accounting. Expenditures are reviewed and approved, and monthly reports go to donors and authorities." },
-            { block_type: "heading", heading: "Reports" },
-            { block_type: "body", text: "Monthly reports are prepared for donors. Annual reports will be posted here when the association releases them. Until then, request them through the contact form." },
-            { block_type: "cta", button_label: "Request financial reports", button_link: "/contact?type=funder" },
-            { block_type: "heading", heading: "Legal status" },
-            { block_type: "body", text: "Solomon Rise and Care Association is registered in the Solomon Islands as CT 134 of 2026 under the Charitable Trust Act. It operates as a non-profit. Decisions are made by a committee in consultation with donors and partners." },
-            { block_type: "cta", button_label: "Request governance documents", button_link: "/contact?type=funder" }
+            { block_type: "kicker", heading: "Stewardship" },
+            { block_type: "hero", heading: "Stewardship & public filings", text: "Solomon Rise and Care (established 2025) is primarily funded by Orchard Charities, a 501(c)(3) in Orem, Utah. Public IRS Form 990-PF records for that funder are below." },
+            { block_type: "heading", heading: "Orchard Charities disbursement ratio" },
+            { block_type: "body", text: "These are the public records, not a request form. Open the IRS 990-PF on ProPublica. SR&C’s Solomon Islands registration is on About." },
+            { block_type: "heading", heading: "Public filings and governance" },
+            { block_type: "cta", button_label: "Open the 990-PF filings on ProPublica", button_link: "https://projects.propublica.org/nonprofits/organizations/871167341" },
+            { block_type: "cta", button_label: "Registration details on About", button_link: "/about" }
         ];
     }
     if (slug === "donate") {
@@ -976,6 +973,12 @@ async function seedManagedPages() {
         }
         await db("page").where({ page_id: pageId }).update({ published_version_id: versionId });
     }
+    await db("block").where("heading", "like", "%SRCA%").update({
+        heading: db.raw("replace(heading, 'SRCA', 'SR&C')")
+    });
+    await db("block").where("body_text", "like", "%SRCA%").update({
+        body_text: db.raw("replace(body_text, 'SRCA', 'SR&C')")
+    });
 }
 
 async function pageBySlug(slug) {

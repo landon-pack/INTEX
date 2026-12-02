@@ -1,11 +1,12 @@
-/* Staff CRM. Same SRC colors as the public site. No JS, no shadow, no animation. */
+/* Staff CRM. Homepage language, darker ocean chrome. No JS, no shadow, no new animation. */
 
 :root {
     --sf-brand: #1F5F8B;
     --sf-brand-dark: #14344F;
-    --sf-text: #1C1917;
-    --sf-muted: #57534E;
-    --sf-line: #E4D9C8;
+    --sf-text: #14344F;
+    --sf-muted: #52626b;
+    --sf-line: #dcded3;
+    --sf-line-warm: #E4D9C8;
     --sf-page: #F4EFE6;
     --sf-white: #FFFCF7;
     --sf-clay: #C6522A;
@@ -29,6 +30,13 @@ body {
     line-height: 1.4;
 }
 
+h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 400;
+    letter-spacing: -0.03em;
+    color: var(--sf-brand-dark);
+}
+
 a {
     color: var(--sf-brand);
 }
@@ -48,7 +56,7 @@ textarea:focus-visible {
     flex-wrap: wrap;
     align-items: center;
     gap: 0.75rem 1rem;
-    padding: 0.4rem 1rem;
+    padding: 0.85rem 1.5rem;
     background: var(--sf-brand-dark);
     color: #fff;
 }
@@ -60,6 +68,37 @@ textarea:focus-visible {
     min-height: 44px;
     display: inline-flex;
     align-items: center;
+    gap: 0.75rem;
+    font-size: 0.92rem;
+}
+
+.sf-mark small {
+    display: block;
+    font-size: 0.55rem;
+    letter-spacing: 0.23em;
+    margin-top: 4px;
+    font-weight: 500;
+}
+
+.sf-badge {
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 400;
+    font-size: 1.15rem;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 1px solid #dcded3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    letter-spacing: -2px;
+    flex-shrink: 0;
+    color: #fff;
+}
+
+.sf-badge span {
+    font-size: 0.7rem;
+    letter-spacing: -1px;
 }
 
 .sf-home-link {
@@ -70,13 +109,13 @@ textarea:focus-visible {
     border: 0;
     background: transparent;
     box-shadow: none;
-    color: #444;
+    color: var(--sf-brand-dark);
     font-weight: 600;
     text-decoration: none;
 }
 
 .sf-home-link:hover {
-    color: #222;
+    color: var(--sf-text);
     text-decoration: underline;
 }
 
@@ -127,11 +166,13 @@ textarea:focus-visible {
 
 .sf-search input {
     width: 100%;
-    min-height: 36px;
-    border: 1px solid var(--sf-line);
+    min-height: 40px;
+    border: 1px solid #dcded3;
+    border-radius: 4px;
     padding: 0.3rem 0.6rem;
     font: inherit;
     background: var(--sf-white);
+    color: var(--sf-text);
 }
 
 .sf-who {
@@ -182,7 +223,7 @@ textarea:focus-visible {
     display: flex;
     flex-wrap: wrap;
     gap: 0.15rem 1.1rem;
-    padding: 0 1rem;
+    padding: 0 1.5rem;
     background: var(--sf-brand-dark);
 }
 
@@ -206,18 +247,19 @@ textarea:focus-visible {
 }
 
 .sf-object {
-    margin: 0;
+    margin: 0 0 0.35rem;
     color: var(--sf-muted);
-    font-size: 0.75rem;
+    font-size: 0.7rem;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.16em;
+    line-height: 1.5;
 }
 
 .sf-list-head,
 .sf-highlight {
     background: var(--sf-white);
     border: 1px solid var(--sf-line);
-    border-top: 4px solid var(--sf-brand);
+    border-radius: 5px;
     padding: 0.85rem 1rem 1rem;
     margin-bottom: 0.75rem;
 }
@@ -237,10 +279,11 @@ textarea:focus-visible {
 }
 
 .sf-list-head h1,
-.sf-highlight h1 {
+.sf-highlight h1,
+.sf-login h1,
+.sf-panel h1 {
     margin: 0.1rem 0 0.6rem;
-    font-size: 1.5rem;
-    font-weight: 700;
+    font-size: 1.65rem;
 }
 
 .sf-toolbar {
@@ -263,7 +306,8 @@ textarea:focus-visible {
     justify-content: center;
     min-height: 44px;
     padding: 0.4rem 0.9rem;
-    border: 2px solid var(--sf-clay);
+    border: 1px solid var(--sf-clay);
+    border-radius: 4px;
     background: var(--sf-white);
     color: var(--sf-clay);
     text-decoration: none;
@@ -289,6 +333,7 @@ textarea:focus-visible {
     overflow-x: auto;
     background: var(--sf-white);
     border: 1px solid var(--sf-line);
+    border-radius: 5px;
 }
 
 table.sf-grid {
@@ -308,9 +353,11 @@ table.sf-grid td {
 
 table.sf-grid th {
     background: var(--sf-page);
-    font-size: 0.75rem;
+    font-size: 0.7rem;
     font-weight: 700;
-    color: var(--sf-muted);
+    color: var(--sf-brand-dark);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
 }
 
 table.sf-grid tbody tr:last-child td {
@@ -369,6 +416,7 @@ table.sf-grid a {
     width: 100%;
     min-height: 44px;
     border: 1px solid var(--sf-line);
+    border-radius: 4px;
     background: var(--sf-page);
     color: var(--sf-text);
     font: inherit;
@@ -417,7 +465,7 @@ table.sf-grid a {
 .sf-panel {
     background: var(--sf-white);
     border: 1px solid var(--sf-line);
-    border-top: 4px solid var(--sf-brand);
+    border-radius: 5px;
     padding: 0.85rem 1rem 1rem;
 }
 
@@ -437,7 +485,7 @@ table.sf-grid a {
     margin: 2rem auto;
     background: var(--sf-white);
     border: 1px solid var(--sf-line);
-    border-top: 4px solid var(--sf-brand);
+    border-radius: 5px;
     padding: 1.25rem;
 }
 
@@ -472,23 +520,22 @@ table.sf-grid a {
     margin-bottom: 0.2rem;
 }
 
-.sf-form input,
+.sf-form input:not(.check),
 .sf-form select,
 .sf-form textarea {
     width: 100%;
     min-height: 40px;
     margin-bottom: 0.75rem;
-    border: 0;
-    border-bottom: 1px solid var(--sf-line);
-    background: transparent;
+    border: 1px solid var(--sf-line);
+    border-radius: 4px;
+    background: var(--sf-white);
+    color: var(--sf-text);
     font: inherit;
-    padding: 0.35rem 0;
+    padding: 0.35rem 0.55rem;
 }
 
 .sf-form textarea {
     min-height: 6rem;
-    border: 1px solid var(--sf-line);
-    padding: 0.4rem;
 }
 
 .sf-form .check {
@@ -499,6 +546,7 @@ table.sf-grid a {
 
 .form-error {
     border: 1px solid var(--sf-danger);
+    border-radius: 4px;
     color: var(--sf-danger);
     padding: 0.6rem 0.75rem;
 }
@@ -526,7 +574,9 @@ table.sf-grid a {
     width: 100%;
     min-height: 40px;
     border: 1px solid var(--sf-line);
+    border-radius: 4px;
     background: var(--sf-white);
+    color: var(--sf-text);
     font: inherit;
     padding: 0.3rem 0.45rem;
 }
@@ -589,6 +639,7 @@ table.sf-grid a {
     height: auto;
     display: block;
     border: 1px solid var(--sf-line);
+    border-radius: 5px;
 }
 
 .sf-photo-list figcaption {
@@ -605,7 +656,9 @@ table.sf-grid a {
 
 .sf-compare-field {
     border: 1px solid var(--sf-line);
+    border-radius: 5px;
     padding: 0.75rem;
+    background: var(--sf-white);
 }
 
 .sf-compare-field h3 {

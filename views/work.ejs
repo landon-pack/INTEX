@@ -11,26 +11,21 @@ function pick(type, i) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Our Work | Solomon Rise &amp; Care</title>
-    <link rel="stylesheet" href="/css/brand.css?v=housing-repair-2">
+    <link rel="stylesheet" href="/css/brand.css?v=public-modern-3">
 </head>
 <body>
+    <a class="home-skip" href="#main">Skip to content</a>
     <% if (typeof previewNote !== "undefined" && previewNote) { %><p class="note"><%= previewNote %></p><% } %>
-    <header class="site-header">
-        <a class="brand" href="/">Solomon Rise &amp; Care</a>
-        <nav aria-label="Primary">
-            <a href="/">Home</a>
-            <a href="/about">About</a>
-            <a href="/work" aria-current="page">Our Work</a>
-            <a href="/impact">Impact Map</a>
-            <a href="/businesses">Our Businesses</a>
-            <a href="/accountability">Accountability</a>
-            <a href="/donate">Donate</a>
-            <a href="/get-involved">Get Involved</a>
-            <a href="/contact">Contact</a>
-        </nav>
+    <header class="home-header">
+        <a class="home-brand" href="/" aria-label="Solomon Rise and Care home"><span class="home-mark" aria-hidden="true">SR<span>&amp;C</span></span><span>Solomon Rise &amp; Care<small>SOLOMON ISLANDS</small></span></a>
+        <nav class="home-primary" aria-label="Primary"><a href="/">Home</a><a href="/about">About</a><a href="/work" aria-current="page">Our Work</a><a href="/impact">Impact Map</a><a href="/businesses">Our Businesses</a><a href="/accountability">Accountability</a><a href="/get-involved">Get Involved</a><a href="/contact">Contact</a></nav>
+        <div class="home-header-actions">
+            <details class="home-menu"><summary>Explore <span aria-hidden="true">+</span></summary><nav aria-label="More pages"><a href="/">Home</a><a href="/about">About</a><a href="/work" aria-current="page">Our Work</a><a href="/impact">Impact Map</a><a href="/businesses">Our Businesses</a><a href="/accountability">Accountability</a><a href="/get-involved">Get Involved</a><a href="/contact">Contact</a></nav></details>
+            <a class="home-donate" href="/donate">Donate <span aria-hidden="true">↗</span></a>
+        </div>
     </header>
 
-    <main>
+    <main id="main">
         <section class="hero">
             <div class="wrap">
                 <p class="kicker"><%= pick("kicker").heading || "Education, homes, water, and work" %></p>
@@ -40,6 +35,7 @@ function pick(type, i) {
         </section>
 
         <section class="wrap">
+            <p class="kicker">OUR FOCUS</p>
             <h2><%= pick("heading").heading || "Program areas" %></h2>
             <div class="pillars">
                 <article class="card">
@@ -47,7 +43,7 @@ function pick(type, i) {
                         <img src="/images/education.jpg" width="1200" height="900" alt="Students in green school uniforms sitting at desks in a classroom.">
                     </figure>
                     <h3><%= pick("pillar").heading || "Education support" %></h3>
-                    <p><%= pick("pillar").text || "Tuition from nursery through Form 7. SRCA is an authorized provider of Church P-13 funds, so school fees are channelled according to the welfare principles of The Church of Jesus Christ of Latter-day Saints. Uniforms, books, and supplies go only to families with no income. Mentoring covers academic and spiritual growth. Higher education and vocational training are supported where possible." %></p>
+                    <p><%= pick("pillar").text || "Tuition from nursery through Form 7. SR&C is an authorized provider of Church P-13 funds, so school fees are channelled according to the welfare principles of The Church of Jesus Christ of Latter-day Saints. Uniforms, books, and supplies go only to families with no income. Mentoring covers academic and spiritual growth. Higher education and vocational training are supported where possible." %></p>
                 </article>
                 <article class="card">
                     <figure class="photo">
@@ -71,9 +67,10 @@ function pick(type, i) {
 
         <section class="band">
             <div class="wrap">
+                <p class="kicker">AID AND OPPORTUNITY</p>
                 <h2><%= pick("heading", 1).heading || "Humanitarian assistance and jobs" %></h2>
                 <p><%= pick("body").text || "The association also extends aid during emergencies, in partnership with local Church leaders, and supports widows, the elderly, and families with disabilities." %></p>
-                <p><%= pick("body", 1).text || "On the job-creation side, SRCA starts businesses it owns and hires community members so they learn to hold a job before running a business of their own. That followed an earlier round of more than 600 microloans, most of which did not last." %></p>
+                <p><%= pick("body", 1).text || "On the job-creation side, SR&C starts businesses it owns and hires community members so they learn to hold a job before running a business of their own. That followed an earlier round of more than 600 microloans, most of which did not last." %></p>
                 <p class="actions">
                     <a class="btn" href="<%= pick("cta").button_link || "/businesses" %>"><%= pick("cta").button_label || "Our businesses" %></a>
                     <a class="btn btn-ghost" href="<%= pick("cta", 1).button_link || "/contact" %>"><%= pick("cta", 1).button_label || "Ask about the work" %></a>
@@ -81,5 +78,6 @@ function pick(type, i) {
             </div>
         </section>
     </main>
+    <footer class="home-footer"><div class="wrap home-footer-grid"><div><a class="home-footer-brand" href="/">Solomon Rise &amp; Care</a><p>Rising together. Caring forever.</p><p class="home-footer-location">Honiara, Solomon Islands</p></div><nav aria-label="Footer"><a href="/about">Our story</a><a href="/work">Our work</a><a href="/businesses">Our businesses</a><a href="/impact">Impact map</a><a href="/accountability">Accountability</a><a href="/contact">Contact</a><a href="/donate">Donate</a><a href="/admin">Staff sign in</a></nav></div><div class="wrap home-footer-bottom">Solomon Rise &amp; Care Association <span>Education. Basic needs. Opportunity.</span></div></footer>
 </body>
 </html>

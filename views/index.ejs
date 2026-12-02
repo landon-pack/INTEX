@@ -23,42 +23,41 @@ let aboutCta = pick("cta", 3);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Solomon Rise & Care</title>
-    <link rel="stylesheet" href="/css/brand.css?v=home-footer">
+    <link rel="stylesheet" href="/css/brand.css?v=public-modern-3">
+    <link rel="stylesheet" href="/css/home.css?v=3">
 </head>
-<body>
+<body class="home-page">
+    <a class="home-skip" href="#main">Skip to content</a>
     <% if (typeof previewNote !== "undefined" && previewNote) { %><p class="note"><%= previewNote %></p><% } %>
-    <header class="site-header">
-        <a class="brand" href="/">Solomon Rise & Care</a>
-        <nav aria-label="Primary">
-                <!-- Each link goes to an Express route; aria-current marks this page as the current one. -->
-                <a href="/" aria-current="page">Home</a>
-                <a href="/about">About</a>
-                <a href="/work">Our Work</a>
-                <a href="/impact">Impact Map</a>
-                <a href="/businesses">Our Businesses</a>
-                <a href="/accountability">Accountability</a>
-                <a href="/donate">Donate</a>
-                <a href="/get-involved">Get Involved</a>
-                <a href="/contact">Contact</a>
-            </nav>
+    <header class="home-header">
+        <a class="home-brand" href="/" aria-label="Solomon Rise and Care home"><span class="home-mark" aria-hidden="true">SR<span>&amp;C</span></span><span>Solomon Rise &amp; Care<small>SOLOMON ISLANDS</small></span></a>
+        <nav class="home-primary" aria-label="Primary"><a href="/" aria-current="page">Home</a><a href="/about">About</a><a href="/work">Our Work</a><a href="/impact">Impact Map</a><a href="/businesses">Our Businesses</a><a href="/accountability">Accountability</a><a href="/get-involved">Get Involved</a><a href="/contact">Contact</a></nav>
+        <div class="home-header-actions">
+            <details class="home-menu"><summary>Explore <span aria-hidden="true">+</span></summary><nav aria-label="More pages"><a href="/" aria-current="page">Home</a><a href="/about">About</a><a href="/work">Our Work</a><a href="/impact">Impact Map</a><a href="/businesses">Our Businesses</a><a href="/accountability">Accountability</a><a href="/get-involved">Get Involved</a><a href="/contact">Contact</a></nav></details>
+            <a class="home-donate" href="/donate">Donate <span aria-hidden="true">↗</span></a>
+        </div>
     </header>
-
+    <main id="main">
     <!-- The hero introduces the association and gives visitors direct ways to get involved or make contact. -->
-    <section class="hero">
-        <div class="wrap">
+    <section class="home-hero">
+        <div class="home-hero-grid">
+          <div class="home-hero-copy">
             <p class="kicker"><%= kicker.heading || "Rising Together, Caring Forever" %></p>
             <h1><%= hero.heading || "Uplift families by bridging need and opportunity." %></h1>
             <p class="lead"><%= hero.text || "Solomon Rise and Care Association serves families in the Solomon Islands through education, safer homes, clean water, and humanitarian help, one family at a time." %></p>
-            <p><%= intro.text || "The work is guided by gospel principles. Primary beneficiaries are members of The Church of Jesus Christ of Latter-day Saints. Assistance also reaches others in the community when Church leaders direct it." %></p>
+
             <p class="actions">
                 <a class="btn" href="<%= cta1.button_link || "/get-involved" %>"><%= cta1.button_label || "Get involved" %></a>
                 <a class="btn btn-ghost" href="<%= cta2.button_link || "/contact" %>"><%= cta2.button_label || "Contact" %></a>
             </p>
+          </div>
+          <figure class="home-hero-photo"><img src="<%= hero.photo_file || '/images/founders-community.jpg' %>" alt="<%= hero.caption || 'Community members and the founders together by the coast in the Solomon Islands.' %>" width="1200" height="900" fetchpriority="high"><figcaption><span>Rooted in community.</span> Growing opportunity, together.</figcaption></figure>
         </div>
+        <div class="home-mission"><span class="kicker">LOCAL PEOPLE. LASTING CARE.</span><p><%= intro.text || "The work is guided by gospel principles. Primary beneficiaries are members of The Church of Jesus Christ of Latter-day Saints. Assistance also reaches others in the community when Church leaders direct it." %></p></div>
     </section>
 
     <!-- These figures summarize reported program results; the note explains their date and source. -->
-    <section class="wrap">
+    <section class="wrap home-impact">
         <%
         let live = typeof impactTotals !== "undefined" && impactTotals && impactTotals.hasApproved;
         let liveStats = live ? [
@@ -69,7 +68,7 @@ let aboutCta = pick("cta", 3);
         ] : null;
         %>
         <h2><%= live ? ("Results as of " + impactTotals.as_of) : (resultsHeading.heading || "Results as of November 2026") %></h2>
-        <div class="stats">
+        <div class="stats <%= live ? "stats-live" : "stats-reported" %>">
             <%
             if (liveStats) {
                 liveStats.forEach(function (stat) {
@@ -102,24 +101,30 @@ let aboutCta = pick("cta", 3);
     </section>
 
     <!-- These cards describe the main areas of work and link visitors to more detail. -->
-    <section class="band">
+    <section class="home-programs">
         <div class="wrap">
+            <p class="kicker">OUR FOCUS</p>
             <h2><%= pillarsHeading.heading || "Three ways the work happens" %></h2>
             <div class="pillars">
                 <% [0,1,2].forEach(function (i) {
                     let pillar = pick("pillar", i);
                     let defaultPhotos = ["/images/education-visit.jpg", "/images/home-construction.jpg", "/images/field-officers.jpg"];
                     let photo = pillar.photo_file || defaultPhotos[i];
+                    let defaults = [
+                      {heading: 'Education', text: 'Helping children stay in school with school fees, supplies, and mentoring.', link: '/work'},
+                      {heading: 'Clean water and shelter', text: 'Working with local crews to build safer homes and improve access to clean water.', link: '/work'},
+                      {heading: 'Job creation', text: 'Creating opportunities to learn practical skills, earn an income, and build a future.', link: '/businesses'}
+                    ][i];
                 %>
                 <article class="card">
                     <figure class="photo<%= i === 2 ? " home-job-photo" : "" %>">
-                        <img src="<%= photo %>" width="1200" height="900" alt="<%= pillar.caption || pillar.heading || "" %>"<% if (i === 2) { %> loading="lazy" decoding="async"<% } %>>
+                        <img src="<%= photo %>" width="1200" height="900" alt="<%= pillar.caption || pillar.heading || "" %>" loading="lazy" decoding="async">
                     </figure>
-                    <h3><%= pillar.heading || "" %></h3>
-                    <p><%= pillar.text || "" %></p>
-                    <% if (pillar.button_label) { %>
-                    <a href="<%= pillar.button_link || "#" %>"><%= pillar.button_label %></a>
-                    <% } %>
+                    <div class="home-card-copy"><span class="home-card-index">0<%= i + 1 %></span><h3><%= pillar.heading || defaults.heading %></h3>
+                    <% let description = pillar.text || defaults.text; let breakAt = description.indexOf('. '); %>
+                    <p><%= breakAt > 0 ? description.slice(0, breakAt + 1) : description %></p>
+                    <% if (breakAt > 0 && breakAt + 2 < description.length) { %><details class="home-card-details"><summary>Read more</summary><p><%= description.slice(breakAt + 2) %></p></details><% } %>
+                    <a class="home-text-link" href="<%= pillar.button_link || defaults.link %>"><%= pillar.button_label || 'Explore this work' %> <span aria-hidden="true">↗</span></a></div>
                 </article>
                 <% }); %>
             </div>
@@ -130,16 +135,19 @@ let aboutCta = pick("cta", 3);
     </section>
 
     <!-- This section explains how families are identified and links to association and staff pages. -->
-    <section class="wrap">
+    <section class="wrap home-family">
+        <figure><img src="/images/field-officers.jpg" alt="Two Solomon Rise and Care field officers in Honiara." width="1200" height="900" loading="lazy" decoding="async"></figure>
+        <div><p class="kicker">CARE STARTS WITH CONNECTION</p>
         <h2><%= familyHeading.heading || "How a family is included" %></h2>
         <p><%= family.text || "Needs are found by local Church leaders, Relief Society sisters, and ministering visits. A local team in Honiara, including field officers, runs the work. Funding has come mainly from Corey and Janis Lindley in the United States, with other donors and potential Church grants. The association is widening that donor base." %></p>
         <p class="actions">
             <a class="btn" href="<%= aboutCta.button_link || "/about" %>"><%= aboutCta.button_label || "About the association" %></a>
         </p>
+        </div>
     </section>
 
-    <footer class="home-footer">
-        <a class="staff-link" href="/admin">Staff</a>
-    </footer>
+    <section class="home-invitation"><div class="wrap"><p class="kicker">THERE IS A PLACE FOR YOU HERE</p><h2>Help opportunity take root.</h2><p>Bring your support, your skills, or simply a conversation.<br>Find a way to be part of the work.</p><a class="btn" href="<%= cta1.button_link || '/get-involved' %>"><%= cta1.button_label || 'Get involved' %> <span aria-hidden="true">↗</span></a></div></section>
+    </main>
+    <footer class="home-footer"><div class="wrap home-footer-grid"><div><a class="home-footer-brand" href="/">Solomon Rise &amp; Care</a><p>Rising together. Caring forever.</p><p class="home-footer-location">Honiara, Solomon Islands</p></div><nav aria-label="Footer"><a href="/about">Our story</a><a href="/work">Our work</a><a href="/businesses">Our businesses</a><a href="/impact">Impact map</a><a href="/accountability">Accountability</a><a href="/contact">Contact</a><a href="/donate">Donate</a><a href="/admin">Staff sign in</a></nav></div><div class="wrap home-footer-bottom">Solomon Rise &amp; Care Association <span>Education. Basic needs. Opportunity.</span></div></footer>
 </body>
 </html>
