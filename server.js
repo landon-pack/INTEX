@@ -16,12 +16,13 @@ function isLocalDemo() {
     return !process.env.DB_HOST;
 }
 const { getDb, closeDb } = require("./src/db");
+const { resetLegacyAppTables, createAppTables, seedLookups } = require("./src/schema");
 
 let STAFF_ROLES = ["admin", "editor", "viewer"];
 let PROSPECT_STATUSES = ["New", "Contacted", "In conversation", "Partner/Donor", "Closed"];
 let PROSPECT_KINDS = ["Person", "Organization"];
 let PILLARS = ["Education", "Basic human needs", "Job creation"];
-let SUPPORT_TYPES = ["funding", "student projects", "mentoring", "expertise", "in-kind"];
+let SUPPORT_TYPES = ["Funding", "Student projects", "Mentoring", "Expertise", "In-kind support"];
 let PAGE_SIZE = 20;
 let LOGIN_LOCK_AFTER = 5;
 let LOGIN_LOCK_MINUTES = 15;
@@ -83,6 +84,100 @@ function csvCell(value) {
     return text;
 }
 
+function displayName(row) {
+    if (!row) return "";
+    if (row.first_name || row.last_name) {
+        return [row.first_name, row.last_name].filter(Boolean).join(" ");
+    }
+    return row.name || row.prospect_name || "";
+}
+
+function splitName(full) {
+    let text = (full || "").trim();
+    if (!text) return { first_name: "", last_name: null };
+    let space = text.indexOf(" ");
+    if (space === -1) return { first_name: text, last_name: null };
+    return { first_name: text.slice(0, space), last_name: text.slice(space + 1) };
+}
+
+function withDisplayName(row, firstKey, lastKey) {
+    if (!row) return row;
+    row.name = displayName({
+        first_name: row[firstKey || "first_name"],
+        last_name: row[lastKey || "last_name"],
+        name: row.name,
+        prospect_name: row.prospect_name
+    });
+    if (row.password_hash != null && row.password_set == null) {
+        row.password_set = Boolean(row.password_hash);
+    }
+    return row;
+}
+
+function isSqlite() {
+    return getDb().client.config.client === "sqlite3";
+}
+
+function presentBlock(block) {
+    if (!block) return block;
+    if (block.body_text != null && block.text == null) block.text = block.body_text;
+    let key = block.photo_file_key != null ? block.photo_file_key : block.photo_file;
+    if (key && key.indexOf("/images/") !== 0 && (key.indexOf("/contact") === 0 || key.indexOf("http") === 0)) {
+        block.record_type = key;
+        block.photo_file = null;
+    } else {
+        block.photo_file = key || block.photo_file;
+    }
+    return block;
+}
+
+function emptyToNull(value) {
+    let text = (value == null ? "" : String(value)).trim();
+    return text ? text : null;
+}
+
+function namesFromBody(body, firstKey, lastKey, combinedKey) {
+    let first = (body[firstKey] || "").trim();
+    let last = emptyToNull(body[lastKey]);
+    if (!first && combinedKey && body[combinedKey]) {
+        return splitName(body[combinedKey]);
+    }
+    return { first_name: first, last_name: last };
+}
+
+async function splitLegacyNameColumn(db, tableName, pk, fromCol, firstCol, lastCol, requiredFirst) {
+    if (!(await db.schema.hasTable(tableName))) return;
+    let hasOld = await db.schema.hasColumn(tableName, fromCol);
+    let hasFirst = await db.schema.hasColumn(tableName, firstCol);
+    if (!hasFirst) {
+        await db.schema.table(tableName, function (table) {
+            table.string(firstCol);
+            table.string(lastCol);
+        });
+    }
+    if (hasOld) {
+        let rows = await db(tableName).select(pk, fromCol, firstCol);
+        for (let row of rows) {
+            if (row[firstCol]) continue;
+            let parts = splitName(row[fromCol]);
+            let first = parts.first_name || (requiredFirst === false ? null : "Unknown");
+            await db(tableName).where(pk, row[pk]).update({
+                [firstCol]: first,
+                [lastCol]: parts.last_name
+            });
+        }
+        await db.schema.table(tableName, function (table) {
+            table.dropColumn(fromCol);
+        });
+    }
+}
+
+async function staffChoices() {
+    let people = await getDb()("staff").where({ active: true }).orderBy("last_name").orderBy("first_name");
+    people.forEach(function (person) { withDisplayName(person); });
+    return people;
+}
+
 // Optional email for inquiry auto-replies and owner notices. MFA does not use email.
 async function sendMail(to, subject, text) {
     if (!to) return;
@@ -110,179 +205,19 @@ async function sendMail(to, subject, text) {
 // Create the ERD tables if they are missing. Safe to run on every start.
 async function ensureTables() {
     let db = getDb();
+    await resetLegacyAppTables(db);
+    await createAppTables(db);
+    await splitLegacyNameColumn(db, "staff", "staff_id", "name", "first_name", "last_name");
+    await seedLookups(db);
 
-    if (!(await db.schema.hasTable("community"))) {
-        await db.schema.createTable("community", function (table) {
-            table.increments("community_id");
-            table.string("community").notNullable();
-            table.string("province");
-        });
-    }
-
-    if (!(await db.schema.hasTable("project"))) {
-        await db.schema.createTable("project", function (table) {
-            table.increments("project_id");
-            table.integer("community_id").references("community_id").inTable("community");
-            table.string("project").notNullable();
-            table.string("pillar");
-            table.string("kind");
-            table.text("description");
-            table.date("start_date");
-            table.text("self_sustaining_goal");
-        });
-    }
-
-    if (!(await db.schema.hasTable("staff"))) {
-        await db.schema.createTable("staff", function (table) {
-            table.increments("staff_id");
-            table.string("email").notNullable().unique();
-            table.string("name").notNullable();
-            table.string("role").notNullable();
-            table.boolean("active").notNullable().defaultTo(true);
-            table.boolean("password_set").notNullable().defaultTo(false);
-            table.boolean("mfa_enrolled").notNullable().defaultTo(false);
-            // Not on the ERD drawing: we need these two columns to actually log people in.
-            table.string("password_hash");
-            table.string("mfa_secret");
-        });
-    }
     if (!(await db.schema.hasColumn("staff", "password_hash"))) {
         await db.schema.table("staff", function (table) {
-            table.string("password_hash");
+            table.text("password_hash");
         });
     }
     if (!(await db.schema.hasColumn("staff", "mfa_secret"))) {
         await db.schema.table("staff", function (table) {
             table.string("mfa_secret");
-        });
-    }
-
-    if (!(await db.schema.hasTable("login_attempt"))) {
-        await db.schema.createTable("login_attempt", function (table) {
-            table.increments("login_id");
-            table.integer("staff_id").references("staff_id").inTable("staff");
-            table.timestamp("login_time").notNullable().defaultTo(db.fn.now());
-            table.string("result").notNullable();
-            table.string("ip_address");
-        });
-    }
-
-    if (!(await db.schema.hasTable("field_entry"))) {
-        await db.schema.createTable("field_entry", function (table) {
-            table.increments("entry_id");
-            table.integer("project_id").references("project_id").inTable("project");
-            table.integer("recorded_by").references("staff_id").inTable("staff");
-            table.integer("reviewed_by").references("staff_id").inTable("staff");
-            table.date("entry_date");
-            table.string("entry_type");
-            table.decimal("latitude", 10, 6);
-            table.decimal("longitude", 10, 6);
-            table.integer("people_served");
-            table.integer("employees");
-            table.decimal("hours_worked", 10, 2);
-            table.decimal("monthly_revenue", 12, 2);
-            table.text("note");
-            table.string("review_status");
-            table.timestamp("reviewed_at");
-        });
-    }
-
-    if (!(await db.schema.hasTable("entry_photo"))) {
-        await db.schema.createTable("entry_photo", function (table) {
-            table.increments("photo_id");
-            table.integer("entry_id").references("entry_id").inTable("field_entry");
-            table.integer("photo_number");
-            table.string("photo_file");
-            table.string("consent_name");
-            table.date("consent_date");
-            table.boolean("is_child");
-            table.string("guardian_name");
-        });
-    }
-
-    if (!(await db.schema.hasTable("prospect"))) {
-        await db.schema.createTable("prospect", function (table) {
-            table.increments("prospect_id");
-            table.integer("owner_staff_id").references("staff_id").inTable("staff");
-            table.integer("interest_project_id").references("project_id").inTable("project");
-            table.string("email").notNullable();
-            table.string("prospect_name").notNullable();
-            table.string("prospect_kind");
-            table.string("contact_name");
-            table.string("relationship");
-            table.string("source");
-            table.text("message");
-            table.string("source_page");
-            table.string("university_program");
-            table.string("organization");
-            table.string("org_role");
-            table.string("country");
-            table.string("phone");
-            table.string("giving_range");
-            table.decimal("estimated_amount", 12, 2);
-            table.string("currency");
-            table.date("next_follow_up");
-            table.boolean("consent_to_contact");
-            table.boolean("newsletter");
-            table.index("email");
-            table.index("owner_staff_id");
-        });
-    }
-
-    if (!(await db.schema.hasTable("prospect_pillar"))) {
-        await db.schema.createTable("prospect_pillar", function (table) {
-            table.increments("prospect_pillar_id");
-            table.integer("prospect_id").notNullable().references("prospect_id").inTable("prospect");
-            table.string("pillar").notNullable();
-        });
-    }
-
-    if (!(await db.schema.hasTable("prospect_support"))) {
-        await db.schema.createTable("prospect_support", function (table) {
-            table.increments("prospect_support_id");
-            table.integer("prospect_id").notNullable().references("prospect_id").inTable("prospect");
-            table.string("support_type").notNullable();
-        });
-    }
-
-    if (!(await db.schema.hasTable("prospect_note"))) {
-        await db.schema.createTable("prospect_note", function (table) {
-            table.increments("note_id");
-            table.integer("prospect_id").notNullable().references("prospect_id").inTable("prospect");
-            table.integer("author_staff_id").references("staff_id").inTable("staff");
-            table.timestamp("note_at").notNullable().defaultTo(db.fn.now());
-            table.text("note_text").notNullable();
-        });
-    }
-
-    if (!(await db.schema.hasTable("status_change"))) {
-        await db.schema.createTable("status_change", function (table) {
-            table.increments("status_change_id");
-            table.integer("prospect_id").notNullable().references("prospect_id").inTable("prospect");
-            table.string("status_name").notNullable();
-            table.timestamp("status_at").notNullable().defaultTo(db.fn.now());
-            table.index("prospect_id");
-        });
-    }
-
-    if (!(await db.schema.hasTable("page"))) {
-        await db.schema.createTable("page", function (table) {
-            table.increments("page_id");
-            table.string("page_slug").notNullable().unique();
-            table.string("page_name");
-            table.string("page_kind");
-            table.integer("published_version");
-        });
-    }
-
-    if (!(await db.schema.hasTable("page_version"))) {
-        await db.schema.createTable("page_version", function (table) {
-            table.increments("page_version_id");
-            table.integer("page_id").references("page_id").inTable("page");
-            table.integer("saved_by").references("staff_id").inTable("staff");
-            table.integer("version_number");
-            table.timestamp("saved_at").defaultTo(db.fn.now());
-            table.text("change_note");
         });
     }
 
@@ -292,35 +227,50 @@ async function ensureTables() {
         let demo = await db("staff").where({ email: demoEmail }).first();
         if (!demo) {
             let secret = generateSecret();
-            let ids = await db("staff").insert({
+            let staffId = await insertAndId("staff", {
                 email: demoEmail,
-                name: "Demo Admin",
+                first_name: "Demo",
+                last_name: "Admin",
                 role: "admin",
                 active: true,
-                password_set: true,
                 mfa_enrolled: false,
                 password_hash: await bcrypt.hash("demo123", 10),
                 mfa_secret: secret
-            });
-            let staffId = ids[0] && ids[0].staff_id ? ids[0].staff_id : ids[0];
-            let prospectIds = await db("prospect").insert({
-                owner_staff_id: staffId,
+            }, "staff_id");
+            let newStatus = await statusId("New");
+            let contactId = await insertAndId("contact", {
+                first_name: "Maya",
+                last_name: "Chen",
                 email: "maya.chen@example.com",
-                prospect_name: "Maya Chen",
-                prospect_kind: "Person",
-                relationship: "individual donor",
-                source: "website inquiry",
+                phone: "8015550142",
+                country: "United States"
+            }, "contact_id");
+            let now = new Date();
+            let inquiryId = await insertAndId("inquiry", {
+                contact_id: contactId,
+                inquiry_type: "donor",
                 message: "I want to help pay school fees for member families.",
                 source_page: "/donate",
-                country: "United States",
-                phone: "+1-801-555-0142",
                 giving_range: "1000-2000",
                 consent_to_contact: true,
-                newsletter: true
+                consent_recorded_at: now,
+                newsletter: true,
+                submitted_at: now
+            }, "inquiry_id");
+            let prospectId = await insertAndId("prospect", {
+                inquiry_id: inquiryId,
+                owner_staff_id: staffId,
+                current_status_id: newStatus
+            }, "prospect_id");
+            await db("status_change").insert({
+                prospect_id: prospectId,
+                to_status_id: newStatus,
+                changed_by_staff_id: staffId
             });
-            let prospectId = prospectIds[0] && prospectIds[0].prospect_id ? prospectIds[0].prospect_id : prospectIds[0];
-            await db("status_change").insert({ prospect_id: prospectId, status_name: "New" });
-            await db("prospect_pillar").insert({ prospect_id: prospectId, pillar: "Education" });
+            let education = await db("pillar").where({ pillar_name: "Education" }).first();
+            if (education) {
+                await db("prospect_pillar").insert({ prospect_id: prospectId, pillar_id: education.pillar_id });
+            }
             await db("prospect_note").insert({
                 prospect_id: prospectId,
                 author_staff_id: staffId,
@@ -333,50 +283,27 @@ async function ensureTables() {
         let seedEmail = process.env.STAFF_SEED_EMAIL.trim().toLowerCase();
         let existingSeed = await db("staff").where({ email: seedEmail }).first();
         if (!existingSeed) {
+            let seedName = splitName(process.env.STAFF_SEED_NAME || "Admin");
             await db("staff").insert({
                 email: seedEmail,
-                name: process.env.STAFF_SEED_NAME || "Admin",
+                first_name: seedName.first_name || "Admin",
+                last_name: seedName.last_name,
                 role: "admin",
                 active: true,
-                password_set: true,
                 mfa_enrolled: false,
                 password_hash: await bcrypt.hash(process.env.STAFF_SEED_PASSWORD, 10)
             });
         }
     }
 
-    if (!(await db.schema.hasTable("block"))) {
-        await db.schema.createTable("block", function (table) {
-            table.increments("block_id");
-            table.integer("page_version_id").references("page_version_id").inTable("page_version");
-            table.integer("block_order");
-            table.string("block_type");
-            table.string("heading");
-            table.text("text");
-            table.string("photo_file");
-            table.string("caption");
-            table.string("button_label");
-            table.string("button_link");
-            table.string("record_type");
-        });
-    }
-
     await seedManagedPages();
 }
 
-function latestStatusQuery(db) {
-    return db("status_change")
-        .select("prospect_id")
-        .select(db.raw("status_name as current_status"))
-        .select(db.raw("status_at as status_at"))
-        .whereRaw(
-            "status_change_id in (select max(status_change_id) from status_change group by prospect_id)"
-        );
-}
 
 async function loadStaff(staffId) {
     if (!staffId) return null;
-    return getDb()("staff").where({ staff_id: staffId, active: true }).first();
+    let staff = await getDb()("staff").where({ staff_id: staffId, active: true }).first();
+    return withDisplayName(staff);
 }
 
 // Send people to /admin if they are not signed in.
@@ -422,12 +349,133 @@ async function recentFailures(email, ip) {
     return rows.length;
 }
 
-async function recordLogin(staffId, result, ip) {
+async function recordLogin(staffId, result, ip, attemptedEmail) {
     await getDb()("login_attempt").insert({
         staff_id: staffId || null,
+        attempted_email: (attemptedEmail || "").trim().toLowerCase() || "unknown",
         result: result,
-        ip_address: ip
+        ip_address: ip || null
     });
+}
+
+async function statusId(name) {
+    let row = await getDb()("crm_status").where({ status_name: name }).first();
+    return row ? row.crm_status_id : null;
+}
+
+async function findOrCreateContact(person) {
+    let db = getDb();
+    let existing = await db("contact").where({ email: person.email }).first();
+    if (existing) {
+        await db("contact").where({ contact_id: existing.contact_id }).update({
+            first_name: person.first_name || existing.first_name,
+            last_name: person.last_name,
+            phone: person.phone || existing.phone,
+            country: person.country || existing.country
+        });
+        return existing.contact_id;
+    }
+    return insertAndId("contact", {
+        first_name: person.first_name,
+        last_name: person.last_name,
+        email: person.email,
+        phone: person.phone || null,
+        country: person.country || null
+    }, "contact_id");
+}
+
+async function findOrCreateOrganization(name, kind) {
+    let orgName = (name || "").trim();
+    if (!orgName) return null;
+    let db = getDb();
+    let existing = await db("organization").where({ organization_name: orgName }).first();
+    if (existing) return existing.organization_id;
+    return insertAndId("organization", {
+        organization_name: orgName,
+        organization_kind: kind || "other"
+    }, "organization_id");
+}
+
+function orgKindFromInquiry(type) {
+    if (type === "funder") return "funder";
+    if (type === "business") return "business partner";
+    if (type === "university") return "university";
+    return "organization";
+}
+
+function inquiryTypeFromBody(value) {
+    let allowed = ["donor", "funder", "university", "business", "volunteer", "other"];
+    return allowed.indexOf(value) === -1 ? "other" : value;
+}
+
+function givingRangeLabel(value) {
+    let map = {
+        "not-sure": "I am not sure yet",
+        discuss: "I would rather discuss it",
+        "has-range": "I have a range in mind"
+    };
+    return map[value] || emptyToNull(value);
+}
+
+function decorateProspect(row) {
+    if (!row) return row;
+    row.first_name = row.first_name || row.contact_first_name;
+    row.last_name = row.last_name || row.contact_last_name;
+    row.organization = row.organization_name || "";
+    row.prospect_kind = row.inquiry_id ? (row.organization ? "Organization" : "Person") : "Organization";
+    row.prospect_name = row.inquiry_id ? displayName(row) : (row.organization || displayName(row));
+    row.owner_name = displayName({ first_name: row.owner_first_name, last_name: row.owner_last_name });
+    row.contact_name = displayName({ first_name: row.contact_first_name, last_name: row.contact_last_name });
+    return row;
+}
+
+function prospectListQuery(db) {
+    return db("prospect")
+        .leftJoin("inquiry", "inquiry.inquiry_id", "prospect.inquiry_id")
+        .leftJoin("contact", "contact.contact_id", "inquiry.contact_id")
+        .leftJoin("organization as inquiry_org", "inquiry_org.organization_id", "inquiry.organization_id")
+        .leftJoin("organization as prospect_org", "prospect_org.organization_id", "prospect.organization_id")
+        .leftJoin("crm_status", "crm_status.crm_status_id", "prospect.current_status_id")
+        .leftJoin("staff as owner", "owner.staff_id", "prospect.owner_staff_id");
+}
+
+async function loadProspectRecord(id) {
+    let db = getDb();
+    let row = await prospectListQuery(db)
+        .select(
+            "prospect.prospect_id",
+            "prospect.inquiry_id",
+            "prospect.organization_id",
+            "prospect.owner_staff_id",
+            "prospect.current_status_id",
+            "contact.contact_id",
+            "contact.first_name as contact_first_name",
+            "contact.last_name as contact_last_name",
+            "contact.email",
+            "contact.phone",
+            "contact.country",
+            "inquiry.inquiry_type",
+            "inquiry.message",
+            "inquiry.source_page",
+            "inquiry.university_program",
+            "inquiry.giving_range",
+            "inquiry.estimated_amount",
+            "inquiry.currency",
+            "inquiry.consent_to_contact",
+            "inquiry.newsletter",
+            db.raw("coalesce(prospect_org.organization_name, inquiry_org.organization_name) as organization_name"),
+            "owner.first_name as owner_first_name",
+            "owner.last_name as owner_last_name",
+            "crm_status.status_name as current_status"
+        )
+        .where("prospect.prospect_id", id)
+        .first();
+    if (!row) return null;
+    decorateProspect(row);
+    row.status_name = row.current_status;
+    row.source_page = row.source_page;
+    row.university_program = row.university_program;
+    return row;
 }
 
 function applyProspectFilters(db, query, reqQuery) {
@@ -436,25 +484,33 @@ function applyProspectFilters(db, query, reqQuery) {
         query = query.where("prospect.owner_staff_id", reqQuery.staffId);
     }
     if (reqQuery.status) {
-        query = query.where("latest.current_status", reqQuery.status);
+        query = query.where("crm_status.status_name", reqQuery.status);
     }
-    if (reqQuery.kind) {
-        query = query.where("prospect.prospect_kind", reqQuery.kind);
+    if (reqQuery.kind === "Person") {
+        query = query.whereNotNull("prospect.inquiry_id").whereNull("inquiry.organization_id");
+    }
+    if (reqQuery.kind === "Organization") {
+        query = query.where(function () {
+            this.whereNotNull("prospect.organization_id").orWhereNotNull("inquiry.organization_id");
+        });
     }
     if (reqQuery.owner_id) {
         query = query.where("prospect.owner_staff_id", reqQuery.owner_id);
     }
     if (reqQuery.pillar) {
         query = query.whereIn("prospect.prospect_id", function () {
-            this.select("prospect_id").from("prospect_pillar").where("pillar", reqQuery.pillar);
+            this.select("prospect_pillar.prospect_id")
+                .from("prospect_pillar")
+                .join("pillar", "pillar.pillar_id", "prospect_pillar.pillar_id")
+                .where("pillar.pillar_name", reqQuery.pillar);
         });
     }
     let extra = (reqQuery.extra_value || "").trim().toLowerCase();
     if (extra && reqQuery.extra_field === "email") {
-        query = query.whereRaw("lower(prospect.email) like ?", ["%" + extra + "%"]);
+        query = query.whereRaw("lower(coalesce(contact.email, '')) like ?", ["%" + extra + "%"]);
     }
     if (extra && reqQuery.extra_field === "country") {
-        query = query.whereRaw("lower(coalesce(prospect.country, '')) like ?", ["%" + extra + "%"]);
+        query = query.whereRaw("lower(coalesce(contact.country, '')) like ?", ["%" + extra + "%"]);
     }
     return query;
 }
@@ -466,25 +522,15 @@ async function listProspects(reqQuery, staffId, pageSize) {
     let offset = (page - 1) * size;
     let filterQuery = Object.assign({}, reqQuery, { staffId: staffId });
 
-    let base = db("prospect")
-        .leftJoin(latestStatusQuery(db).as("latest"), "latest.prospect_id", "prospect.prospect_id")
-        .leftJoin("staff as owner", "owner.staff_id", "prospect.owner_staff_id");
-
+    let base = prospectListQuery(db);
     base = applyProspectFilters(db, base, filterQuery);
     if (reqQuery.q) {
         let needle = "%" + String(reqQuery.q).toLowerCase() + "%";
         base = base.where(function () {
-            this.whereRaw("lower(prospect.prospect_name) like ?", [needle])
-                .orWhereRaw("lower(coalesce(prospect.email, '')) like ?", [needle])
-                .orWhereRaw("lower(coalesce(prospect.organization, '')) like ?", [needle]);
-        });
-    }
-    if (reqQuery.q) {
-        let needle = "%" + String(reqQuery.q).toLowerCase() + "%";
-        base = base.where(function () {
-            this.whereRaw("lower(prospect.prospect_name) like ?", [needle])
-                .orWhereRaw("lower(coalesce(prospect.email, '')) like ?", [needle])
-                .orWhereRaw("lower(coalesce(prospect.organization, '')) like ?", [needle]);
+            this.whereRaw("lower(trim(coalesce(contact.first_name, '') || ' ' || coalesce(contact.last_name, ''))) like ?", [needle])
+                .orWhereRaw("lower(coalesce(contact.email, '')) like ?", [needle])
+                .orWhereRaw("lower(coalesce(inquiry_org.organization_name, '')) like ?", [needle])
+                .orWhereRaw("lower(coalesce(prospect_org.organization_name, '')) like ?", [needle]);
         });
     }
 
@@ -494,18 +540,21 @@ async function listProspects(reqQuery, staffId, pageSize) {
     let rows = await base.clone()
         .select(
             "prospect.prospect_id",
-            "prospect.prospect_name",
-            "prospect.email",
-            "prospect.prospect_kind",
-            "prospect.organization",
-            "prospect.estimated_amount",
-            "prospect.giving_range",
-            "prospect.currency",
-            "prospect.next_follow_up",
+            "prospect.inquiry_id",
+            "prospect.organization_id",
             "prospect.owner_staff_id",
-            "owner.name as owner_name",
-            "latest.current_status",
-            "latest.status_at"
+            "prospect.created_at",
+            "contact.first_name as contact_first_name",
+            "contact.last_name as contact_last_name",
+            "contact.email",
+            "inquiry.estimated_amount",
+            "inquiry.giving_range",
+            "inquiry.currency",
+            "inquiry.submitted_at",
+            db.raw("coalesce(prospect_org.organization_name, inquiry_org.organization_name) as organization_name"),
+            "owner.first_name as owner_first_name",
+            "owner.last_name as owner_last_name",
+            "crm_status.status_name as current_status"
         )
         .orderBy("prospect.prospect_id", "desc")
         .limit(size)
@@ -521,25 +570,14 @@ async function listProspects(reqQuery, staffId, pageSize) {
     });
 
     rows.forEach(function (row) {
-        let opened = row.status_at || new Date();
+        decorateProspect(row);
+        let opened = row.submitted_at || row.created_at || new Date();
         row.needs_reply = row.current_status === "New"
             && !notesByProspect[row.prospect_id]
             && weekdayCount(opened, new Date()) >= 5;
     });
 
     return { rows: rows, total: total, page: page, pages: Math.max(1, Math.ceil(total / size)) };
-}
-
-function relationshipFromInquiry(type) {
-    let map = {
-        donor: "individual donor",
-        funder: "institutional funder",
-        university: "university",
-        business: "business partnership",
-        volunteer: "volunteer/mentor",
-        other: "other"
-    };
-    return map[type] || type || null;
 }
 
 function pillarLabel(value) {
@@ -553,11 +591,11 @@ function pillarLabel(value) {
 
 function supportLabel(value) {
     let map = {
-        funding: "funding",
-        "student-projects": "student projects",
-        mentoring: "mentoring",
-        expertise: "expertise",
-        "in-kind": "in-kind"
+        funding: "Funding",
+        "student-projects": "Student projects",
+        mentoring: "Mentoring",
+        expertise: "Expertise",
+        "in-kind": "In-kind support"
     };
     return map[value] || value;
 }
@@ -566,20 +604,85 @@ async function savePillarsAndSupport(prospectId, pillars, supports) {
     let db = getDb();
     await db("prospect_pillar").where({ prospect_id: prospectId }).del();
     await db("prospect_support").where({ prospect_id: prospectId }).del();
-    for (let pillar of pillars) {
-        if (!pillar) continue;
-        await db("prospect_pillar").insert({ prospect_id: prospectId, pillar: pillarLabel(pillar) });
+    for (let pillar of pillars || []) {
+        let name = pillarLabel(pillar);
+        if (!name) continue;
+        let row = await db("pillar").where({ pillar_name: name }).first();
+        if (row) await db("prospect_pillar").insert({ prospect_id: prospectId, pillar_id: row.pillar_id });
     }
-    for (let support of supports) {
-        if (!support) continue;
-        await db("prospect_support").insert({ prospect_id: prospectId, support_type: supportLabel(support) });
+    for (let support of supports || []) {
+        let name = supportLabel(support);
+        if (!name) continue;
+        let row = await db("support_type").where({ support_name: name }).first();
+        if (row) await db("prospect_support").insert({ prospect_id: prospectId, support_type_id: row.support_type_id });
     }
+}
+
+async function createInquiryProspect(input, ownerStaffId) {
+    let db = getDb();
+    let type = inquiryTypeFromBody(input.inquiryType);
+    let contactId = await findOrCreateContact({
+        first_name: input.first_name,
+        last_name: input.last_name,
+        email: input.email,
+        phone: input.phone,
+        country: input.country
+    });
+    let organizationId = await findOrCreateOrganization(input.organization, orgKindFromInquiry(type));
+    if (contactId && organizationId) {
+        let link = await db("contact_organization").where({
+            contact_id: contactId,
+            organization_id: organizationId
+        }).first();
+        if (!link) {
+            await db("contact_organization").insert({
+                contact_id: contactId,
+                organization_id: organizationId,
+                role_title: emptyToNull(input.org_role),
+                is_primary_contact: true
+            });
+        }
+    }
+    let now = new Date();
+    let amount = input.estimated_amount ? Number(input.estimated_amount) : null;
+    if (!amount) amount = null;
+    let currency = emptyToNull(input.currency);
+    if (amount && !currency) currency = "USD";
+    if (!amount) currency = null;
+    let inquiryId = await insertAndId("inquiry", {
+        contact_id: contactId,
+        organization_id: organizationId,
+        inquiry_type: type,
+        message: input.message || "No message provided.",
+        source_page: input.source_page || "/contact",
+        university_program: emptyToNull(input.university_program),
+        giving_range: givingRangeLabel(input.giving_range),
+        estimated_amount: amount,
+        currency: currency,
+        consent_to_contact: true,
+        consent_recorded_at: now,
+        newsletter: Boolean(input.newsletter),
+        submitted_at: now
+    }, "inquiry_id");
+    let newStatus = await statusId(input.status_name || "New") || await statusId("New");
+    let prospectId = await insertAndId("prospect", {
+        inquiry_id: inquiryId,
+        owner_staff_id: ownerStaffId || null,
+        current_status_id: newStatus
+    }, "prospect_id");
+    await db("status_change").insert({
+        prospect_id: prospectId,
+        to_status_id: newStatus,
+        changed_by_staff_id: ownerStaffId || null
+    });
+    await savePillarsAndSupport(prospectId, input.pillars, input.supports);
+    return prospectId;
 }
 
 // sqlite insert() returns [id]. Postgres needs returning("id").
 async function insertAndId(table, fields, idColumn) {
     let db = getDb();
-    if (isLocalDemo()) {
+    if (isSqlite()) {
         let ids = await db(table).insert(fields);
         return ids[0];
     }
@@ -659,38 +762,56 @@ function starterBlocks(slug) {
     ];
 }
 
+async function firstStaffId() {
+    let row = await getDb()("staff").orderBy("staff_id").first();
+    return row ? row.staff_id : null;
+}
+
+function blockWriteFields(block, order, versionId) {
+    let extra = block.record_type || null;
+    let photo = block.photo_file || block.photo_file_key || null;
+    if (!photo && extra) photo = extra;
+    return {
+        page_version_id: versionId,
+        block_order: order,
+        block_type: block.block_type,
+        heading: block.heading || null,
+        body_text: block.text || block.body_text || null,
+        photo_file_key: photo,
+        caption: block.caption || null,
+        button_label: block.button_label || null,
+        button_link: block.button_link || null
+    };
+}
+
 async function seedManagedPages() {
     let db = getDb();
+    let savedBy = await firstStaffId();
+    if (!savedBy) return;
     for (let page of MANAGED_PAGES) {
         let existing = await db("page").where({ page_slug: page.slug }).first();
         if (existing) continue;
         let pageId = await insertAndId("page", {
             page_slug: page.slug,
             page_name: page.name,
-            page_kind: "blocks",
-            published_version: 1
+            page_kind: "public",
+            published_version_id: null
         }, "page_id");
+        let now = new Date();
         let versionId = await insertAndId("page_version", {
             page_id: pageId,
+            saved_by: savedBy,
             version_number: 1,
+            status: "published",
+            published_at: now,
             change_note: "Starter copy from the EJS page"
         }, "page_version_id");
         let order = 0;
         for (let block of starterBlocks(page.slug)) {
             order += 1;
-            await db("block").insert({
-                page_version_id: versionId,
-                block_order: order,
-                block_type: block.block_type,
-                heading: block.heading || null,
-                text: block.text || null,
-                photo_file: block.photo_file || null,
-                caption: block.caption || null,
-                button_label: block.button_label || null,
-                button_link: block.button_link || null,
-                record_type: block.record_type || null
-            });
+            await db("block").insert(blockWriteFields(block, order, versionId));
         }
+        await db("page").where({ page_id: pageId }).update({ published_version_id: versionId });
     }
 }
 
@@ -708,13 +829,23 @@ async function versionFor(page, versionNumber) {
 
 async function blocksForVersion(version) {
     if (!version) return [];
-    return getDb()("block").where({ page_version_id: version.page_version_id }).orderBy("block_order");
+    let rows = await getDb()("block").where({ page_version_id: version.page_version_id }).orderBy("block_order");
+    return rows.map(presentBlock);
+}
+
+async function withPublishedNumber(page) {
+    if (!page) return page;
+    if (page.published_version_id) {
+        let version = await getDb()("page_version").where({ page_version_id: page.published_version_id }).first();
+        page.published_version = version ? version.version_number : null;
+    }
+    return page;
 }
 
 async function publishedBlocks(slug) {
     let page = await pageBySlug(slug);
-    if (!page || !page.published_version) return [];
-    let version = await versionFor(page, page.published_version);
+    if (!page || !page.published_version_id) return [];
+    let version = await getDb()("page_version").where({ page_version_id: page.published_version_id }).first();
     return blocksForVersion(version);
 }
 
@@ -802,11 +933,6 @@ app.post("/contact", async (req, res) => {
     try {
         let db = getDb();
         let hourAgo = new Date(Date.now() - 60 * 60 * 1000);
-        let recent = await db("prospect")
-            .where("email", req.body.email)
-            .andWhere("source", "website inquiry")
-            .count("prospect_id as total")
-            .first();
         let sameIp = await db("login_attempt")
             .where("ip_address", ip)
             .andWhere("login_time", ">=", hourAgo)
@@ -817,39 +943,27 @@ app.post("/contact", async (req, res) => {
         }
 
         let email = (req.body.email || "").trim().toLowerCase();
-        let name = (req.body.name || "").trim();
-        if (!email || !name || req.body.consent !== "yes") {
+        let person = namesFromBody(req.body, "first_name", "last_name", "name");
+        if (!email || !person.first_name || req.body.consent !== "yes") {
             return res.status(400).send("Name, email, and consent are required.");
         }
 
-        // Each form submit is a new inquiry row (prospect table). Same email still shows as a repeat on the record.
-        let kind = req.body.organization ? "Organization" : "Person";
-        let fields = {
+        await createInquiryProspect({
+            first_name: person.first_name,
+            last_name: person.last_name,
             email: email,
-            prospect_name: name,
-            prospect_kind: kind,
-            contact_name: kind === "Organization" ? name : null,
-            relationship: relationshipFromInquiry(req.body.inquiryType),
-            source: "website inquiry",
-            message: req.body.message || null,
+            phone: req.body.phone,
+            country: req.body.country,
+            organization: req.body.organization,
+            inquiryType: req.body.inquiryType,
+            message: req.body.message,
             source_page: req.body.sourcePage || "/contact",
-            university_program: req.body.universityProgram || null,
-            organization: req.body.organization || null,
-            org_role: null,
-            country: req.body.country || null,
-            phone: req.body.phone || null,
-            giving_range: req.body.givingRange || null,
-            consent_to_contact: true,
-            newsletter: req.body.newsletter === "yes"
-        };
-
-        let prospectId = await insertAndId("prospect", fields, "prospect_id");
-        await db("status_change").insert({
-            prospect_id: prospectId,
-            status_name: "New"
-        });
-
-        await savePillarsAndSupport(prospectId, asList(req.body.pillars), asList(req.body.supportTypes));
+            university_program: req.body.universityProgram,
+            giving_range: req.body.givingRange,
+            newsletter: req.body.newsletter === "yes",
+            pillars: asList(req.body.pillars),
+            supports: asList(req.body.supportTypes)
+        }, null);
 
         await sendMail(
             email,
@@ -857,7 +971,6 @@ app.post("/contact", async (req, res) => {
             "Thank you for contacting Solomon Rise & Care. A staff member will follow up."
         );
 
-        void recent;
         res.redirect("/contact?sent=1");
     } catch (err) {
         console.error(err);
@@ -885,7 +998,7 @@ app.post("/admin/login", async (req, res) => {
         let staff = await getDb()("staff").where({ email: email, active: true }).first();
         let passwordOk = staff && staff.password_hash && await bcrypt.compare(password, staff.password_hash);
         if (!passwordOk) {
-            await recordLogin(staff ? staff.staff_id : null, "failure", ip);
+            await recordLogin(staff ? staff.staff_id : null, "failure", ip, email);
             return res.redirect("/admin?error=1");
         }
         // Password is good. Do not set staffId yet — they still need the app code.
@@ -944,7 +1057,7 @@ app.post("/admin/mfa", async (req, res) => {
         }
         let result = await verify({ secret: staff.mfa_secret, token: code });
         if (!result.valid) {
-            await recordLogin(staff.staff_id, "failure", ip);
+            await recordLogin(staff.staff_id, "failure", ip, staff.email);
             return res.render("admin-mfa", {
                 error: true,
                 setupSecret: staff.mfa_enrolled ? null : staff.mfa_secret,
@@ -957,7 +1070,7 @@ app.post("/admin/mfa", async (req, res) => {
             });
         }
         await getDb()("staff").where({ staff_id: staff.staff_id }).update({ mfa_enrolled: true });
-        await recordLogin(staff.staff_id, "success", ip);
+        await recordLogin(staff.staff_id, "success", ip, staff.email);
         req.session.staffId = staff.staff_id;
         req.session.pendingStaffId = null;
         res.redirect("/admin/prospects");
@@ -978,6 +1091,9 @@ app.get("/admin/pages", requireStaff, requireRole("admin", "editor"), async (req
         let rows = await getDb()("page").whereIn("page_slug", MANAGED_PAGES.map(function (page) {
             return page.slug;
         })).orderBy("page_name");
+        for (let i = 0; i < rows.length; i += 1) {
+            rows[i] = await withPublishedNumber(rows[i]);
+        }
         res.render("admin-pages", {
             staff: req.staff,
             pages: rows,
@@ -1009,7 +1125,7 @@ app.get("/admin/pages/:slug", requireStaff, requireRole("admin", "editor"), asyn
     let meta = managedPage(req.params.slug);
     if (!meta) return res.status(404).send("Page not found.");
     try {
-        let page = await pageBySlug(meta.slug);
+        let page = await withPublishedNumber(await pageBySlug(meta.slug));
         if (!page) return res.status(404).send("Page not found.");
         let version = await versionFor(page);
         let blocks = await blocksForVersion(version);
@@ -1040,6 +1156,7 @@ app.post("/admin/pages/:slug", requireStaff, requireRole("admin", "editor"), asy
             page_id: page.page_id,
             saved_by: req.staff.staff_id,
             version_number: nextNumber,
+            status: "draft",
             change_note: req.body.change_note || "Draft saved"
         }, "page_version_id");
         let types = asList(req.body.block_type);
@@ -1051,18 +1168,16 @@ app.post("/admin/pages/:slug", requireStaff, requireRole("admin", "editor"), asy
         let links = asList(req.body.button_link);
         let extras = asList(req.body.record_type);
         for (let i = 0; i < types.length; i += 1) {
-            await db("block").insert({
-                page_version_id: versionId,
-                block_order: i + 1,
+            await db("block").insert(blockWriteFields({
                 block_type: types[i],
-                heading: headings[i] || null,
-                text: texts[i] || null,
-                photo_file: photos[i] || null,
-                caption: captions[i] || null,
-                button_label: buttons[i] || null,
-                button_link: links[i] || null,
-                record_type: extras[i] || null
-            });
+                heading: headings[i],
+                text: texts[i],
+                photo_file: photos[i],
+                caption: captions[i],
+                button_label: buttons[i],
+                button_link: links[i],
+                record_type: extras[i]
+            }, i + 1, versionId));
         }
         res.redirect("/admin/pages/" + meta.slug + "?saved=1");
     } catch (err) {
@@ -1078,7 +1193,11 @@ app.post("/admin/pages/:slug/publish", requireStaff, requireRole("admin", "edito
         let page = await pageBySlug(meta.slug);
         let latest = await versionFor(page);
         if (!latest) return res.status(400).send("Save a draft first.");
-        await getDb()("page").where({ page_id: page.page_id }).update({ published_version: latest.version_number });
+        await getDb()("page_version").where({ page_version_id: latest.page_version_id }).update({
+            status: "published",
+            published_at: new Date()
+        });
+        await getDb()("page").where({ page_id: page.page_id }).update({ published_version_id: latest.page_version_id });
         res.redirect("/admin/pages?published=1");
     } catch (err) {
         console.error(err);
@@ -1101,21 +1220,11 @@ app.post("/admin/pages/:slug/restore", requireStaff, requireRole("admin", "edito
             page_id: page.page_id,
             saved_by: req.staff.staff_id,
             version_number: nextNumber,
+            status: "draft",
             change_note: "Restored version " + source.version_number
         }, "page_version_id");
         for (let block of blocks) {
-            await db("block").insert({
-                page_version_id: versionId,
-                block_order: block.block_order,
-                block_type: block.block_type,
-                heading: block.heading,
-                text: block.text,
-                photo_file: block.photo_file,
-                caption: block.caption,
-                button_label: block.button_label,
-                button_link: block.button_link,
-                record_type: block.record_type
-            });
+            await db("block").insert(blockWriteFields(block, block.block_order, versionId));
         }
         res.redirect("/admin/pages/" + meta.slug + "?saved=1");
     } catch (err) {
@@ -1128,7 +1237,7 @@ app.post("/admin/pages/:slug/restore", requireStaff, requireRole("admin", "edito
 app.get("/admin/prospects", requireStaff, async (req, res) => {
     try {
         let list = await listProspects(req.query, req.staff.staff_id);
-        let owners = await getDb()("staff").where({ active: true }).orderBy("name").select("staff_id", "name");
+        let owners = await staffChoices();
         res.render("admin-prospects", {
             staff: req.staff,
             prospects: list.rows,
@@ -1153,11 +1262,12 @@ app.get("/admin/prospects.csv", requireStaff, requireRole("admin"), async (req, 
     try {
         req.query.page = "1";
         let list = await listProspects(req.query, req.staff.staff_id, 5000);
-        let lines = [["prospect_id", "prospect_name", "email", "prospect_kind", "organization", "status", "owner"].join(",")];
+        let lines = [["prospect_id", "first_name", "last_name", "email", "prospect_kind", "organization", "status", "owner"].join(",")];
         list.rows.forEach(function (row) {
             lines.push([
                 csvCell(row.prospect_id),
-                csvCell(row.prospect_name),
+                csvCell(row.first_name),
+                csvCell(row.last_name),
                 csvCell(row.email),
                 csvCell(row.prospect_kind),
                 csvCell(row.organization),
@@ -1175,15 +1285,14 @@ app.get("/admin/prospects.csv", requireStaff, requireRole("admin"), async (req, 
 });
 
 app.get("/admin/prospects/new", requireStaff, requireRole("admin", "editor"), async (req, res) => {
-    let owners = await getDb()("staff").where({ active: true }).orderBy("name").select("staff_id", "name");
-    let projects = await getDb()("project").orderBy("project").select("project_id", "project");
+    let owners = await staffChoices();
     res.render("admin-prospect-edit", {
         staff: req.staff,
         prospect: {},
         pillarsSelected: [],
         supportsSelected: [],
         owners: owners,
-        projects: projects,
+        projects: [],
         statuses: PROSPECT_STATUSES,
         kinds: PROSPECT_KINDS,
         pillars: PILLARS,
@@ -1194,40 +1303,31 @@ app.get("/admin/prospects/new", requireStaff, requireRole("admin", "editor"), as
 
 app.post("/admin/prospects/new", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     try {
-        let db = getDb();
-        let inserted = await insertAndId("prospect", {
-            owner_staff_id: req.body.owner_staff_id || null,
-            interest_project_id: req.body.interest_project_id || null,
+        let person = namesFromBody(req.body, "first_name", "last_name", "prospect_name");
+        let prospectId = await createInquiryProspect({
+            first_name: person.first_name,
+            last_name: person.last_name,
             email: (req.body.email || "").trim().toLowerCase(),
-            prospect_name: req.body.prospect_name,
-            prospect_kind: req.body.prospect_kind,
-            contact_name: req.body.contact_name || null,
-            relationship: req.body.relationship || null,
-            source: req.body.source || "staff",
-            message: req.body.message || null,
-            source_page: req.body.source_page || null,
-            university_program: req.body.university_program || null,
-            organization: req.body.organization || null,
-            org_role: req.body.org_role || null,
-            country: req.body.country || null,
-            phone: req.body.phone || null,
-            giving_range: req.body.giving_range || null,
-            estimated_amount: req.body.estimated_amount || null,
-            currency: req.body.currency || null,
-            next_follow_up: req.body.next_follow_up || null,
-            consent_to_contact: req.body.consent_to_contact === "yes",
-            newsletter: req.body.newsletter === "yes"
-        }, "prospect_id");
-        let prospectId = inserted;
-        await db("status_change").insert({
-            prospect_id: prospectId,
-            status_name: req.body.status_name || "New"
-        });
-        await savePillarsAndSupport(prospectId, asList(req.body.pillars), asList(req.body.supports));
+            phone: req.body.phone,
+            country: req.body.country,
+            organization: req.body.organization,
+            org_role: req.body.org_role,
+            inquiryType: req.body.inquiry_type || (req.body.prospect_kind === "Organization" ? "business" : "donor"),
+            message: req.body.message,
+            source_page: req.body.source_page || "/admin",
+            university_program: req.body.university_program,
+            giving_range: req.body.giving_range,
+            estimated_amount: req.body.estimated_amount,
+            currency: req.body.currency,
+            newsletter: req.body.newsletter === "yes",
+            status_name: req.body.status_name,
+            pillars: asList(req.body.pillars),
+            supports: asList(req.body.supports)
+        }, req.body.owner_staff_id || null);
         if (req.body.owner_staff_id) {
-            let owner = await db("staff").where({ staff_id: req.body.owner_staff_id }).first();
+            let owner = await getDb()("staff").where({ staff_id: req.body.owner_staff_id }).first();
             if (owner) {
-                await sendMail(owner.email, "An inquiry was assigned to you", req.body.prospect_name + " is now assigned to you.");
+                await sendMail(owner.email, "An inquiry was assigned to you", displayName(person) + " is now assigned to you.");
             }
         }
         res.redirect("/admin/prospects/" + prospectId);
@@ -1240,28 +1340,42 @@ app.post("/admin/prospects/new", requireStaff, requireRole("admin", "editor"), a
 app.get("/admin/prospects/:id", requireStaff, async (req, res) => {
     try {
         let db = getDb();
-        let prospect = await db("prospect")
-            .leftJoin("staff as owner", "owner.staff_id", "prospect.owner_staff_id")
-            .leftJoin("project", "project.project_id", "prospect.interest_project_id")
-            .where("prospect.prospect_id", req.params.id)
-            .select("prospect.*", "owner.name as owner_name", "project.project as interest_project")
-            .first();
+        let prospect = await loadProspectRecord(req.params.id);
         if (!prospect) return res.status(404).send("Inquiry not found.");
-        let latest = await db("status_change").where({ prospect_id: prospect.prospect_id }).orderBy("status_change_id", "desc").first();
-        let history = await db("status_change").where({ prospect_id: prospect.prospect_id }).orderBy("status_at", "desc");
+        let history = await db("status_change")
+            .join("crm_status as to_status", "to_status.crm_status_id", "status_change.to_status_id")
+            .where("status_change.prospect_id", prospect.prospect_id)
+            .select("status_change.status_at", "to_status.status_name")
+            .orderBy("status_change.status_at", "desc");
         let notes = await db("prospect_note")
             .leftJoin("staff as author", "author.staff_id", "prospect_note.author_staff_id")
             .where("prospect_note.prospect_id", prospect.prospect_id)
-            .select("prospect_note.*", "author.name as author_name")
+            .select("prospect_note.*", "author.first_name as author_first_name", "author.last_name as author_last_name")
             .orderBy("note_at", "desc");
-        let pillars = await db("prospect_pillar").where({ prospect_id: prospect.prospect_id });
-        let supports = await db("prospect_support").where({ prospect_id: prospect.prospect_id });
-        let owners = await db("staff").where({ active: true }).orderBy("name").select("staff_id", "name");
-        let sameEmail = await db("prospect").where({ email: prospect.email }).count("prospect_id as total").first();
+        notes.forEach(function (note) {
+            note.author_name = displayName({ first_name: note.author_first_name, last_name: note.author_last_name });
+        });
+        let pillars = await db("prospect_pillar")
+            .join("pillar", "pillar.pillar_id", "prospect_pillar.pillar_id")
+            .where("prospect_pillar.prospect_id", prospect.prospect_id)
+            .select("pillar.pillar_name as pillar");
+        let supports = await db("prospect_support")
+            .join("support_type", "support_type.support_type_id", "prospect_support.support_type_id")
+            .where("prospect_support.prospect_id", prospect.prospect_id)
+            .select("support_type.support_name as support_type");
+        let owners = await staffChoices();
+        let sameEmail = { total: 1 };
+        if (prospect.email) {
+            sameEmail = await db("inquiry")
+                .join("contact", "contact.contact_id", "inquiry.contact_id")
+                .where("contact.email", prospect.email)
+                .count("inquiry.inquiry_id as total")
+                .first();
+        }
         res.render("admin-prospect", {
             staff: req.staff,
             prospect: prospect,
-            currentStatus: latest ? latest.status_name : "New",
+            currentStatus: prospect.current_status || "New",
             history: history,
             notes: notes,
             pillars: pillars,
@@ -1279,21 +1393,24 @@ app.get("/admin/prospects/:id", requireStaff, async (req, res) => {
 
 app.get("/admin/prospects/:id/edit", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     let db = getDb();
-    let prospect = await db("prospect").where({ prospect_id: req.params.id }).first();
-        if (!prospect) return res.status(404).send("Inquiry not found.");
-    let latest = await db("status_change").where({ prospect_id: prospect.prospect_id }).orderBy("status_change_id", "desc").first();
-    prospect.status_name = latest ? latest.status_name : "New";
-    let pillarsSelected = (await db("prospect_pillar").where({ prospect_id: prospect.prospect_id })).map(function (row) { return row.pillar; });
-    let supportsSelected = (await db("prospect_support").where({ prospect_id: prospect.prospect_id })).map(function (row) { return row.support_type; });
-    let owners = await db("staff").where({ active: true }).orderBy("name").select("staff_id", "name");
-    let projects = await db("project").orderBy("project").select("project_id", "project");
+    let prospect = await loadProspectRecord(req.params.id);
+    if (!prospect) return res.status(404).send("Inquiry not found.");
+    let pillarsSelected = (await db("prospect_pillar")
+        .join("pillar", "pillar.pillar_id", "prospect_pillar.pillar_id")
+        .where("prospect_pillar.prospect_id", prospect.prospect_id)
+        .select("pillar.pillar_name")).map(function (row) { return row.pillar_name; });
+    let supportsSelected = (await db("prospect_support")
+        .join("support_type", "support_type.support_type_id", "prospect_support.support_type_id")
+        .where("prospect_support.prospect_id", prospect.prospect_id)
+        .select("support_type.support_name")).map(function (row) { return row.support_name; });
+    let owners = await staffChoices();
     res.render("admin-prospect-edit", {
         staff: req.staff,
         prospect: prospect,
         pillarsSelected: pillarsSelected,
         supportsSelected: supportsSelected,
         owners: owners,
-        projects: projects,
+        projects: [],
         statuses: PROSPECT_STATUSES,
         kinds: PROSPECT_KINDS,
         pillars: PILLARS,
@@ -1305,36 +1422,44 @@ app.get("/admin/prospects/:id/edit", requireStaff, requireRole("admin", "editor"
 app.post("/admin/prospects/:id/edit", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     try {
         let db = getDb();
-        let previous = await db("prospect").where({ prospect_id: req.params.id }).first();
+        let previous = await loadProspectRecord(req.params.id);
         if (!previous) return res.status(404).send("Inquiry not found.");
+        let person = namesFromBody(req.body, "first_name", "last_name", "prospect_name");
+        if (previous.contact_id) {
+            await db("contact").where({ contact_id: previous.contact_id }).update({
+                first_name: person.first_name,
+                last_name: person.last_name,
+                email: (req.body.email || "").trim().toLowerCase(),
+                phone: emptyToNull(req.body.phone),
+                country: emptyToNull(req.body.country)
+            });
+        }
+        if (previous.inquiry_id) {
+            let organizationId = await findOrCreateOrganization(req.body.organization, orgKindFromInquiry(previous.inquiry_type));
+            let amount = req.body.estimated_amount ? Number(req.body.estimated_amount) : null;
+            if (!amount) amount = null;
+            let currency = emptyToNull(req.body.currency);
+            if (amount && !currency) currency = "USD";
+            if (!amount) currency = null;
+            await db("inquiry").where({ inquiry_id: previous.inquiry_id }).update({
+                organization_id: organizationId,
+                message: req.body.message || previous.message,
+                source_page: req.body.source_page || previous.source_page,
+                university_program: emptyToNull(req.body.university_program),
+                giving_range: givingRangeLabel(req.body.giving_range) || previous.giving_range,
+                estimated_amount: amount,
+                currency: currency,
+                newsletter: req.body.newsletter === "yes"
+            });
+        }
         await db("prospect").where({ prospect_id: req.params.id }).update({
-            owner_staff_id: req.body.owner_staff_id || null,
-            interest_project_id: req.body.interest_project_id || null,
-            email: (req.body.email || "").trim().toLowerCase(),
-            prospect_name: req.body.prospect_name,
-            prospect_kind: req.body.prospect_kind,
-            contact_name: req.body.contact_name || null,
-            relationship: req.body.relationship || null,
-            source: req.body.source || previous.source,
-            message: req.body.message || null,
-            source_page: req.body.source_page || null,
-            university_program: req.body.university_program || null,
-            organization: req.body.organization || null,
-            org_role: req.body.org_role || null,
-            country: req.body.country || null,
-            phone: req.body.phone || null,
-            giving_range: req.body.giving_range || null,
-            estimated_amount: req.body.estimated_amount || null,
-            currency: req.body.currency || null,
-            next_follow_up: req.body.next_follow_up || null,
-            consent_to_contact: req.body.consent_to_contact === "yes",
-            newsletter: req.body.newsletter === "yes"
+            owner_staff_id: req.body.owner_staff_id || null
         });
         await savePillarsAndSupport(req.params.id, asList(req.body.pillars), asList(req.body.supports));
         if (req.body.owner_staff_id && String(req.body.owner_staff_id) !== String(previous.owner_staff_id || "")) {
             let owner = await db("staff").where({ staff_id: req.body.owner_staff_id }).first();
             if (owner) {
-                await sendMail(owner.email, "An inquiry was assigned to you", req.body.prospect_name + " is now assigned to you.");
+                await sendMail(owner.email, "An inquiry was assigned to you", displayName(person) + " is now assigned to you.");
             }
         }
         res.redirect("/admin/prospects/" + req.params.id);
@@ -1348,9 +1473,16 @@ app.post("/admin/prospects/:id/status", requireStaff, requireRole("admin", "edit
     if (PROSPECT_STATUSES.indexOf(req.body.status_name) === -1) {
         return res.status(400).send("Unknown status.");
     }
-    await getDb()("status_change").insert({
+    let db = getDb();
+    let previous = await db("prospect").where({ prospect_id: req.params.id }).first();
+    if (!previous) return res.status(404).send("Inquiry not found.");
+    let toStatus = await statusId(req.body.status_name);
+    await db("prospect").where({ prospect_id: req.params.id }).update({ current_status_id: toStatus });
+    await db("status_change").insert({
         prospect_id: req.params.id,
-        status_name: req.body.status_name
+        from_status_id: previous.current_status_id,
+        to_status_id: toStatus,
+        changed_by_staff_id: req.staff.staff_id
     });
     res.redirect("/admin/prospects/" + req.params.id);
 });
@@ -1364,7 +1496,7 @@ app.post("/admin/prospects/:id/owner", requireStaff, requireRole("admin", "edito
     if (req.body.owner_staff_id && previous && String(req.body.owner_staff_id) !== String(previous.owner_staff_id || "")) {
         let owner = await db("staff").where({ staff_id: req.body.owner_staff_id }).first();
         if (owner) {
-            await sendMail(owner.email, "A prospect was assigned to you", (previous.prospect_name || "A prospect") + " is now assigned to you.");
+            await sendMail(owner.email, "A prospect was assigned to you", (displayName(previous) || "A prospect") + " is now assigned to you.");
         }
     }
     res.redirect("/admin/prospects/" + req.params.id);
@@ -1384,7 +1516,8 @@ app.post("/admin/prospects/:id/notes", requireStaff, requireRole("admin", "edito
 
 // Users tab. Matches the staff table on the ERD.
 app.get("/admin/staff", requireStaff, requireRole("admin"), async (req, res) => {
-    let people = await getDb()("staff").orderBy("name");
+    let people = await getDb()("staff").orderBy("last_name").orderBy("first_name");
+    people.forEach(function (person) { withDisplayName(person); });
     res.render("admin-staff", { staff: req.staff, people: people });
 });
 
@@ -1400,15 +1533,17 @@ app.post("/admin/staff/new", requireStaff, requireRole("admin"), async (req, res
             passwordHash = await bcrypt.hash(req.body.password, 10);
             passwordSet = true;
         }
+        let person = namesFromBody(req.body, "first_name", "last_name", "name");
         await getDb()("staff").insert({
             email: (req.body.email || "").trim().toLowerCase(),
-            name: req.body.name,
+            first_name: person.first_name,
+            last_name: person.last_name,
             role: STAFF_ROLES.indexOf(req.body.role) === -1 ? "viewer" : req.body.role,
             active: req.body.active !== "no",
-            password_set: passwordSet,
             mfa_enrolled: false,
             password_hash: passwordHash
         });
+        void passwordSet;
         res.redirect("/admin/staff");
     } catch (err) {
         console.error(err);
@@ -1417,22 +1552,23 @@ app.post("/admin/staff/new", requireStaff, requireRole("admin"), async (req, res
 });
 
 app.get("/admin/staff/:id/edit", requireStaff, requireRole("admin"), async (req, res) => {
-    let person = await getDb()("staff").where({ staff_id: req.params.id }).first();
+    let person = withDisplayName(await getDb()("staff").where({ staff_id: req.params.id }).first());
     if (!person) return res.status(404).send("Staff member not found.");
     res.render("admin-staff-edit", { staff: req.staff, person: person, isNew: false, roles: STAFF_ROLES });
 });
 
 app.post("/admin/staff/:id/edit", requireStaff, requireRole("admin"), async (req, res) => {
     try {
+        let person = namesFromBody(req.body, "first_name", "last_name", "name");
         let updates = {
             email: (req.body.email || "").trim().toLowerCase(),
-            name: req.body.name,
+            first_name: person.first_name,
+            last_name: person.last_name,
             role: STAFF_ROLES.indexOf(req.body.role) === -1 ? "viewer" : req.body.role,
             active: req.body.active !== "no"
         };
         if (req.body.password) {
             updates.password_hash = await bcrypt.hash(req.body.password, 10);
-            updates.password_set = true;
         }
         // Lets them scan a new authenticator app on the next sign-in.
         if (req.body.reset_mfa === "yes") {

@@ -27,8 +27,12 @@
         <h1><%= isNew ? "New inquiry" : "Edit inquiry" %></h1>
         <form class="sf-form" action="<%= isNew ? "/admin/prospects/new" : "/admin/prospects/" + prospect.prospect_id + "/edit" %>" method="post">
             <p>
-                <label for="prospect_name">Inquiry name</label><br>
-                <input type="text" id="prospect_name" name="prospect_name" value="<%= prospect.prospect_name || "" %>" required>
+                <label for="first_name">First name</label><br>
+                <input type="text" id="first_name" name="first_name" value="<%= prospect.first_name || "" %>" required>
+            </p>
+            <p>
+                <label for="last_name">Last name (optional)</label><br>
+                <input type="text" id="last_name" name="last_name" value="<%= prospect.last_name || "" %>">
             </p>
             <p>
                 <label for="email">Email</label><br>
@@ -43,8 +47,12 @@
                 </select>
             </p>
             <p>
-                <label for="contact_name">Additional contact name</label><br>
-                <input type="text" id="contact_name" name="contact_name" value="<%= prospect.contact_name || "" %>">
+                <label for="contact_first_name">Additional contact first name</label><br>
+                <input type="text" id="contact_first_name" name="contact_first_name" value="<%= prospect.contact_first_name || "" %>">
+            </p>
+            <p>
+                <label for="contact_last_name">Additional contact last name</label><br>
+                <input type="text" id="contact_last_name" name="contact_last_name" value="<%= prospect.contact_last_name || "" %>">
             </p>
             <p>
                 <label for="relationship">Relationship</label><br>
