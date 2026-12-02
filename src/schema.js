@@ -203,6 +203,7 @@ async function createAppTables(db) {
         table.string("page_name").notNullable();
         table.string("page_kind").notNullable();
         table.integer("published_version_id");
+        table.boolean("in_menu").notNullable().defaultTo(false);
     });
 
     await createTable(db, "page_version", function (table) {
@@ -230,6 +231,16 @@ async function createAppTables(db) {
         table.string("button_link");
         table.integer("source_entry_id").references("entry_id").inTable("field_entry");
         table.unique(["page_version_id", "block_order"]);
+    });
+
+    await createTable(db, "site_media", function (table) {
+        table.increments("site_media_id");
+        table.text("file_key").notNullable().unique();
+        table.text("original_name").notNullable();
+        table.string("mime_type", 80).notNullable();
+        table.integer("byte_size").notNullable();
+        table.integer("uploaded_by").notNullable().references("staff_id").inTable("staff");
+        table.timestamp("uploaded_at").defaultTo(db.fn.now());
     });
 
     await createTable(db, "organization", function (table) {
@@ -373,6 +384,9 @@ async function migrateFieldColumns(db) {
     });
     await addColumnIfMissing(db, "community", "longitude", function (table) {
         table.decimal("longitude", 9, 6);
+    });
+    await addColumnIfMissing(db, "page", "in_menu", function (table) {
+        table.boolean("in_menu").notNullable().defaultTo(false);
     });
 }
 

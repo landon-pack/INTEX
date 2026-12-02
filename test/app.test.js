@@ -1,6 +1,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
 const app = require('../server');
 
 async function start() {
@@ -572,16 +574,17 @@ test('admin can list, edit, and publish a page; field and editor cannot', async 
   assert.equal(editorPages.status, 403);
   assert.match(await editorPages.text(), /You do not have access/);
 
-  const slug = `night-test-${Date.now()}`;
+  const nightName = `Night test ${Date.now()}`;
   const created = await fetch(`${base}/admin/pages/new`, {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: admin.cookie },
-    body: new URLSearchParams({ name: 'Night test', slug }),
+    body: new URLSearchParams({ name: nightName }),
     redirect: 'manual'
   });
   assert.equal(created.status, 302);
-  assert.equal(created.headers.get('location'), `/admin/pages/${slug}`);
-  const live = await fetch(`${base}/${slug}`);
+  const nightSlug = created.headers.get('location').replace('/admin/pages/', '');
+  assert.match(nightSlug, /^night-test-/);
+  const live = await fetch(`${base}/${nightSlug}`);
   assert.equal(live.status, 200);
   assert.match(await live.text(), /Night test/);
 });
@@ -835,5 +838,260 @@ test('only admins can prospect partners; Gemini results are saved', async (t) =>
   assert.equal(cleared.headers.get('location'), '/admin/partners?cleared=1');
   const empty = await getDb()('partner_suggestion').where({ organization_name: orgName }).first();
   assert.equal(empty, undefined);
+});
+
+test('page templates expose the builder recipes', () => {
+  const templates = require('../src/page-templates');
+  assert.ok(templates.TEMPLATES.some(row => row.id === 'programs'));
+  const programs = templates.blocksForTemplate('programs', { name: 'Night programs' });
+  assert.equal(programs.filter(row => row.block_type === 'pillar').length, 3);
+  assert.equal(programs[0].block_type, 'hero');
+  assert.equal(programs[0].heading, 'Night programs');
+  assert.equal(programs.length, 9);
+  assert.equal(templates.slugFromName('School Fees'), 'school-fees');
+  assert.equal(templates.slugFromName('  Hello!! World  '), 'hello-world');
+});
+
+test('admins can build pages from templates, drafts, photos, and publish', async (t) => {
+  let sqliteOk = true;
+  try {
+    require('sqlite3');
+  } catch {
+    sqliteOk = false;
+  }
+  if (!sqliteOk) {
+    t.skip('sqlite3 native module is not available');
+    return;
+  }
+  const { getDb } = require('../src/db');
+  await app.ensureTables();
+  const { server, base } = await start();
+  t.after(async () => {
+    await new Promise(resolve => server.close(resolve));
+    await app.closeDb();
+  });
+
+  const admin = await loginAdmin(base, 'demo@solomonrise.org', 'demo123');
+  assert.ok(admin.cookie);
+  const field = await loginField(base, 'field@solomonrise.org', 'demo123');
+  assert.ok(field.cookie);
+
+  const home = await fetch(base);
+  assert.equal(home.status, 200);
+  assert.match(await home.text(), /home-page/);
+
+  const workEdit = await fetch(`${base}/admin/pages/work`, { headers: { cookie: admin.cookie } });
+  assert.equal(workEdit.status, 200);
+  const workHtml = await workEdit.text();
+  assert.match(workHtml, /page-builder\.js/);
+  assert.match(workHtml, /sf-builder/);
+  assert.doesNotMatch(workHtml, /Photo path/);
+
+  const created = await fetch(`${base}/admin/pages/new`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: admin.cookie },
+    body: new URLSearchParams({ name: `Builder programs ${Date.now()}`, template: 'programs' }),
+    redirect: 'manual'
+  });
+  assert.equal(created.status, 302);
+  const slug = created.headers.get('location').replace('/admin/pages/', '');
+  const edit = await fetch(`${base}/admin/pages/${slug}`, { headers: { cookie: admin.cookie } });
+  const editHtml = await edit.text();
+  assert.match(editHtml, /data-block-type="pillar"/);
+  assert.match(editHtml, /Page title/);
+  assert.doesNotMatch(editHtml, />Hero</);
+  const page = await getDb()('page').where({ page_slug: slug }).first();
+  const version = await getDb()('page_version').where({ page_id: page.page_id }).first();
+  const seeded = await getDb()('block').where({ page_version_id: version.page_version_id }).orderBy('block_order');
+  assert.equal(seeded.length, 9);
+  assert.equal(seeded.filter(row => row.block_type === 'pillar').length, 3);
+
+  const liveBefore = await fetch(`${base}/${slug}`);
+  assert.match(await liveBefore.text(), /Builder programs/);
+
+  const draftHeading = `Draft heading ${Date.now()}`;
+  const saved = await fetch(`${base}/admin/pages/${slug}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: admin.cookie },
+    body: new URLSearchParams({
+      change_note: 'Builder draft',
+      blocks_json: JSON.stringify([
+        { block_type: 'kicker', heading: 'Night kicker' },
+        { block_type: 'hero', heading: draftHeading, text: 'Lead copy' },
+        { block_type: 'stat', heading: '12', text: 'families' },
+        { block_type: 'pillar', heading: 'With extra', extra_link: '/contact?type=donor' }
+      ])
+    }),
+    redirect: 'manual'
+  });
+  assert.equal(saved.status, 302);
+  const versions = await getDb()('page_version').where({ page_id: page.page_id }).orderBy('version_number', 'desc');
+  assert.equal(versions[0].status, 'draft');
+  const stillLive = await fetch(`${base}/${slug}`);
+  assert.doesNotMatch(await stillLive.text(), new RegExp(draftHeading));
+
+  const rejected = await fetch(`${base}/admin/pages/${slug}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: admin.cookie },
+    body: new URLSearchParams({
+      blocks_json: JSON.stringify([
+        { block_type: 'pillar', heading: 'Bad photo', photo_file: '/etc/passwd' }
+      ])
+    }),
+    redirect: 'manual'
+  });
+  assert.equal(rejected.status, 400);
+
+  const jpeg = Buffer.from(
+    '/9j/4AAQSkZJRgABAQAAAQABAAD/2wAAAAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI/8AAEQgAAQABAwERAAIRAQMRAf/EABQBAQAAAAAAAAAAAAAAAAAAAAj/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAX/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIQAxAAAAGcP//Z',
+    'base64'
+  );
+  const upload = new FormData();
+  upload.append('file', new Blob([jpeg], { type: 'image/jpeg' }), 'tiny.jpg');
+  const uploaded = await fetch(`${base}/admin/media`, {
+    method: 'POST',
+    headers: { cookie: admin.cookie },
+    body: upload
+  });
+  assert.equal(uploaded.status, 200);
+  const uploadedJson = await uploaded.json();
+  assert.match(uploadedJson.file_key, /^\/uploads\/pages\//);
+  const diskFile = path.join(__dirname, '..', 'public', uploadedJson.file_key);
+  t.after(() => {
+    try { fs.unlinkSync(diskFile); } catch {}
+  });
+  assert.equal(fs.existsSync(diskFile), true);
+  const mediaRow = await getDb()('site_media').where({ file_key: uploadedJson.file_key }).first();
+  assert.ok(mediaRow);
+
+  const notImage = new FormData();
+  notImage.append('file', new Blob(['hello'], { type: 'text/plain' }), 'notes.txt');
+  const badType = await fetch(`${base}/admin/media`, {
+    method: 'POST',
+    headers: { cookie: admin.cookie },
+    body: notImage
+  });
+  assert.equal(badType.status, 400);
+
+  const huge = new FormData();
+  huge.append('file', new Blob([Buffer.alloc(1024 * 1024 + 24)], { type: 'image/jpeg' }), 'huge.jpg');
+  const tooBig = await fetch(`${base}/admin/media`, {
+    method: 'POST',
+    headers: { cookie: admin.cookie },
+    body: huge
+  });
+  assert.ok(tooBig.status === 413 || tooBig.status === 400);
+
+  const fieldUpload = await fetch(`${base}/admin/media`, {
+    method: 'POST',
+    headers: { cookie: field.cookie },
+    body: upload,
+    redirect: 'manual'
+  });
+  assert.equal(fieldUpload.status, 302);
+  assert.equal(fieldUpload.headers.get('location'), '/field');
+
+  const withPhoto = await fetch(`${base}/admin/pages/${slug}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: admin.cookie },
+    body: new URLSearchParams({
+      change_note: 'Photo on card',
+      blocks_json: JSON.stringify([
+        { block_type: 'hero', heading: draftHeading, text: 'Lead copy' },
+        { block_type: 'pillar', heading: 'Photo card', photo_file: uploadedJson.file_key, caption: 'A visit' }
+      ])
+    }),
+    redirect: 'manual'
+  });
+  assert.equal(withPhoto.status, 302);
+
+  const published = await fetch(`${base}/admin/pages/${slug}/publish`, {
+    method: 'POST',
+    headers: { cookie: admin.cookie },
+    redirect: 'manual'
+  });
+  assert.equal(published.status, 302);
+  const live = await fetch(`${base}/${slug}`);
+  const liveHtml = await live.text();
+  assert.match(liveHtml, new RegExp(draftHeading));
+  assert.match(liveHtml, new RegExp(uploadedJson.file_key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+});
+
+test('page names become addresses, menu tabs, visualize back link, and custom pages can be deleted', async (t) => {
+  let sqliteOk = true;
+  try {
+    require('sqlite3');
+  } catch {
+    sqliteOk = false;
+  }
+  if (!sqliteOk) {
+    t.skip('sqlite3 native module is not available');
+    return;
+  }
+  const { getDb } = require('../src/db');
+  await app.ensureTables();
+  const { server, base } = await start();
+  t.after(async () => {
+    await new Promise(resolve => server.close(resolve));
+    await app.closeDb();
+  });
+
+  const admin = await loginAdmin(base, 'demo@solomonrise.org', 'demo123');
+  assert.ok(admin.cookie);
+
+  const stamp = Date.now();
+  const name = `Menu Check ${stamp}`;
+  const first = await fetch(`${base}/admin/pages/new`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: admin.cookie },
+    body: new URLSearchParams({ name, template: 'blank', in_menu: 'yes' }),
+    redirect: 'manual'
+  });
+  assert.equal(first.status, 302);
+  const slug = first.headers.get('location').replace('/admin/pages/', '');
+  assert.equal(slug, `menu-check-${stamp}`);
+
+  const second = await fetch(`${base}/admin/pages/new`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: admin.cookie },
+    body: new URLSearchParams({ name, template: 'blank' }),
+    redirect: 'manual'
+  });
+  assert.equal(second.status, 302);
+  assert.equal(second.headers.get('location'), `/admin/pages/${slug}-2`);
+
+  const home = await fetch(base);
+  const homeHtml = await home.text();
+  assert.match(homeHtml, new RegExp(`href="/${slug}"`));
+  assert.match(homeHtml, /Menu Check/);
+
+  const preview = await fetch(`${base}/admin/pages/${slug}/preview`, { headers: { cookie: admin.cookie } });
+  assert.equal(preview.status, 200);
+  const previewHtml = await preview.text();
+  assert.match(previewHtml, /Back to editor/);
+  assert.match(previewHtml, new RegExp(`/admin/pages/${slug}`));
+
+  const refuse = await fetch(`${base}/admin/pages/work/delete`, {
+    method: 'POST',
+    headers: { cookie: admin.cookie },
+    redirect: 'manual'
+  });
+  assert.equal(refuse.status, 400);
+
+  const confirm = await fetch(`${base}/admin/pages/${slug}/delete`, { headers: { cookie: admin.cookie } });
+  assert.equal(confirm.status, 200);
+  assert.match(await confirm.text(), /Delete Menu Check/);
+
+  const deleted = await fetch(`${base}/admin/pages/${slug}/delete`, {
+    method: 'POST',
+    headers: { cookie: admin.cookie },
+    redirect: 'manual'
+  });
+  assert.equal(deleted.status, 302);
+  assert.equal(deleted.headers.get('location'), '/admin/pages?deleted=1');
+  const gone = await fetch(`${base}/${slug}`);
+  assert.equal(gone.status, 404);
+  const homeAfter = await fetch(base);
+  assert.doesNotMatch(await homeAfter.text(), new RegExp(`href="/${slug}"`));
 });
 

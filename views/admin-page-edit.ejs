@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Edit <%= meta.name %></title>
-    <link rel="stylesheet" href="/css/staff.css?v=14">
+    <link rel="stylesheet" href="/css/staff.css?v=16">
 </head>
 <body>
     <header class="sf-global">
@@ -31,89 +31,107 @@
         <a href="/admin/partners">Potential partners</a>
         <% } %>
     </nav>
-    <main class="sf-workspace">
-        <div class="sf-page-layout">
+    <main class="sf-workspace sf-builder-page">
+        <div class="sf-page-layout sf-builder-layout">
             <div class="sf-page-side">
                 <a class="sf-home-link" href="/">&larr; Back to Home</a>
             </div>
             <div class="sf-page-content">
-        <section class="sf-list-head">
+        <section class="sf-list-head sf-builder-head">
             <p class="sf-object">Pages</p>
             <h1>Edit <%= meta.name %></h1>
-            <p class="sf-meta">Published version <%= page.published_version || "none" %>. Saving creates a new draft. Publish when it should go live.</p>
-            <div class="sf-toolbar">
-                <a class="sf-btn" href="/admin/pages/<%= meta.slug %>/preview">Visualize</a>
-                <a class="sf-btn" href="<%= meta.path %>">View public page</a>
-                <a class="sf-btn" href="/admin/pages">All pages</a>
-            </div>
-        </section>
-        <div class="sf-cols">
-            <section class="sf-panel">
-                <h2>Draft copy</h2>
-                <form class="sf-form" action="/admin/pages/<%= meta.slug %>" method="post">
-                    <% blocks.forEach(function (block, index) { %>
-                    <details <%= index === 0 ? "open" : "" %>>
-                        <summary><%= block.block_type %> <%= block.heading ? "— " + block.heading : "" %></summary>
-                        <input type="hidden" name="block_type" value="<%= block.block_type %>">
-                        <p>
-                            <label for="heading-<%= index %>">Heading</label>
-                            <input id="heading-<%= index %>" type="text" name="heading" value="<%= block.heading || "" %>">
-                        </p>
-                        <p>
-                            <label for="text-<%= index %>">Text</label>
-                            <textarea id="text-<%= index %>" name="text" rows="4"><%= block.text || "" %></textarea>
-                        </p>
-                        <p>
-                            <label for="photo-<%= index %>">Photo path</label>
-                            <input id="photo-<%= index %>" type="text" name="photo_file" value="<%= block.photo_file || "" %>">
-                        </p>
-                        <p>
-                            <label for="caption-<%= index %>">Caption or extra link label</label>
-                            <input id="caption-<%= index %>" type="text" name="caption" value="<%= block.caption || "" %>">
-                        </p>
-                        <p>
-                            <label for="button-<%= index %>">Button label</label>
-                            <input id="button-<%= index %>" type="text" name="button_label" value="<%= block.button_label || "" %>">
-                        </p>
-                        <p>
-                            <label for="link-<%= index %>">Button link</label>
-                            <input id="link-<%= index %>" type="text" name="button_link" value="<%= block.button_link || "" %>">
-                        </p>
-                        <p>
-                            <label for="extra-<%= index %>">Extra link (optional)</label>
-                            <input id="extra-<%= index %>" type="text" name="record_type" value="<%= block.record_type || "" %>">
-                        </p>
-                    </details>
-                    <% }); %>
-                    <p>
-                        <label for="change_note">What changed</label>
-                        <input id="change_note" type="text" name="change_note" value="Draft saved">
-                    </p>
-                    <p class="sf-toolbar">
-                        <button class="sf-btn sf-btn-brand" type="submit">Save draft</button>
-                    </p>
-                </form>
-                <form action="/admin/pages/<%= meta.slug %>/publish" method="post">
-                    <p><button class="sf-btn sf-btn-brand" type="submit">Publish latest draft</button></p>
-                </form>
-            </section>
-            <section class="sf-panel">
-                <h2>Version history</h2>
-                <% versions.forEach(function (row) { %>
+            <p class="sf-meta">Public address: <%= meta.path %>. Changing the name later does not change this address. Published version <%= page.published_version || "none" %>.</p>
+            <% if (typeof saved !== "undefined" && saved) { %><p class="sf-flash">Draft saved.</p><% } %>
+            <form class="sf-builder-save" id="builder-form" action="/admin/pages/<%= meta.slug %>" method="post">
+                <input type="hidden" name="blocks_json" id="blocks-json" value="">
+                <% if (!isManaged) { %>
                 <p>
-                    Version <%= row.version_number %>
-                    <%= row.change_note || "" %>
-                    <% if (String(row.version_number) === String(page.published_version)) { %> (published)<% } %>
+                    <label for="page-name">Name</label>
+                    <input id="page-name" type="text" name="page_name" value="<%= meta.name %>">
                 </p>
-                <form action="/admin/pages/<%= meta.slug %>/restore" method="post">
-                    <input type="hidden" name="version_number" value="<%= row.version_number %>">
-                    <button class="sf-btn" type="submit">Restore as new draft</button>
-                </form>
-                <% }); %>
+                <% } %>
+                <p>
+                    <label for="change_note">What changed</label>
+                    <input id="change_note" type="text" name="change_note" value="Draft saved">
+                </p>
+                <% if (!isManaged) { %>
+                <p>
+                    <label class="check-label">
+                        <input class="check" name="in_menu" type="checkbox" value="yes" <%= page.in_menu ? "checked" : "" %>>
+                        Add to menu
+                    </label>
+                </p>
+                <% } %>
+                <div class="sf-toolbar">
+                    <button class="sf-btn sf-btn-brand" type="submit">Save draft</button>
+                    <a class="sf-btn" href="/admin/pages/<%= meta.slug %>/preview">Visualize</a>
+                    <a class="sf-btn" href="<%= meta.path %>">View public page</a>
+                    <a class="sf-btn" href="/admin/pages">All pages</a>
+                    <% if (!isManaged) { %><a class="sf-btn sf-btn-danger" href="/admin/pages/<%= meta.slug %>/delete">Delete</a><% } %>
+                </div>
+            </form>
+            <form action="/admin/pages/<%= meta.slug %>/publish" method="post">
+                <p><button class="sf-btn sf-btn-brand" type="submit">Publish latest draft</button></p>
+            </form>
+        </section>
+
+        <div class="sf-builder" id="page-builder">
+            <aside class="sf-builder-pane" aria-label="Components">
+                <h2>Components</h2>
+                <p class="sf-meta">Drag onto the canvas, or tap to add.</p>
+                <ul class="sf-palette">
+                    <li><button type="button" class="sf-palette-item" draggable="true" data-block-type="hero">Page title</button></li>
+                    <li><button type="button" class="sf-palette-item" draggable="true" data-block-type="heading">Heading</button></li>
+                    <li><button type="button" class="sf-palette-item" draggable="true" data-block-type="body">Text</button></li>
+                    <li><button type="button" class="sf-palette-item" draggable="true" data-block-type="pillar">Photo card</button></li>
+                    <li><button type="button" class="sf-palette-item" draggable="true" data-block-type="stat">Number</button></li>
+                    <li><button type="button" class="sf-palette-item" draggable="true" data-block-type="cta">Button</button></li>
+                </ul>
+            </aside>
+            <section class="sf-builder-pane sf-builder-canvas-wrap" aria-label="Canvas">
+                <h2>Canvas</h2>
+                <p class="sf-meta">Drop a component where you want it. Drop a photo onto a photo card or page title.</p>
+                <div class="sf-canvas" id="builder-canvas"></div>
             </section>
+            <aside class="sf-builder-pane" aria-label="Properties">
+                <h2>Properties</h2>
+                <div class="sf-inspector" id="builder-inspector">
+                    <p class="sf-meta">Select a component on the canvas.</p>
+                </div>
+                <details class="sf-media-drawer" open>
+                    <summary>Photos</summary>
+                    <p class="sf-meta">Upload, then drag a photo onto a photo card or page title. Visitors see the picture, not a file path.</p>
+                    <form id="media-upload" action="/admin/media" method="post" enctype="multipart/form-data">
+                        <p>
+                            <label for="media-file">Upload photo</label>
+                            <input id="media-file" name="file" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+                        </p>
+                        <p><button class="sf-btn" type="submit">Upload</button></p>
+                    </form>
+                    <p id="media-status" class="sf-meta" hidden></p>
+                    <ul class="sf-media-grid" id="media-grid"></ul>
+                </details>
+                <details>
+                    <summary>Version history</summary>
+                    <% versions.forEach(function (row) { %>
+                    <p>
+                        Version <%= row.version_number %>
+                        <%= row.change_note || "" %>
+                        <% if (String(row.version_number) === String(page.published_version)) { %> (published)<% } %>
+                    </p>
+                    <form action="/admin/pages/<%= meta.slug %>/restore" method="post">
+                        <input type="hidden" name="version_number" value="<%= row.version_number %>">
+                        <button class="sf-btn" type="submit">Restore as new draft</button>
+                    </form>
+                    <% }); %>
+                </details>
+            </aside>
         </div>
             </div>
         </div>
     </main>
+    <script type="application/json" id="builder-data"><%- builderData %></script>
+    <script type="application/json" id="media-data"><%- mediaData %></script>
+    <script src="/js/page-builder.js?v=2"></script>
 </body>
 </html>

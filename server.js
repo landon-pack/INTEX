@@ -1,4 +1,3 @@
-// Class-style Express app: requires at the top, then helpers, then app.get / app.post.
 // Every database call goes through Knex (getDb). We do not use the pg client directly.
 let express = require("express");
 let app = express();
@@ -21,6 +20,8 @@ function isLocalDemo() {
 const { getDb, closeDb } = require("./src/db");
 const { resetLegacyAppTables, createAppTables, seedLookups, migrateFieldColumns, seedFieldCatalog } = require("./src/schema");
 const fieldWork = require("./src/field-work");
+const pageTemplates = require("./src/page-templates");
+const pageMedia = require("./src/page-media");
 const partners = require("./src/partners");
 
 let STAFF_ROLES = ["admin", "editor", "viewer", "field"];
@@ -37,6 +38,19 @@ let fieldPhotos = multer({
     limits: { fileSize: 1 * 1024 * 1024 },
     fileFilter: function (req, file, callback) {
         callback(file.mimetype === "image/jpeg" ? null : new Error("Only JPEG photos are accepted."), file.mimetype === "image/jpeg");
+    }
+});
+let PAGE_UPLOAD_DIR = path.join(__dirname, "public", "uploads", "pages");
+fs.mkdirSync(PAGE_UPLOAD_DIR, { recursive: true });
+let pagePhotos = multer({
+    dest: PAGE_UPLOAD_DIR,
+    limits: { fileSize: pageMedia.MAX_FILE_BYTES },
+    fileFilter: function (_req, file, cb) {
+        if (!pageMedia.isAllowedMime(file.mimetype)) {
+            cb(new Error("bad type"));
+            return;
+        }
+        cb(null, true);
     }
 });
 let PROSPECT_STATUSES = ["New", "Contacted", "In conversation", "Partner/Donor", "Closed"];
@@ -72,6 +86,28 @@ app.use(session({
         secure: "auto"
     }
 }));
+
+app.use(async function publicChrome(req, res, next) {
+    res.locals.menuPages = [];
+    try {
+        res.locals.menuPages = await loadMenuPages();
+    } catch (err) {
+        res.locals.menuPages = [];
+    }
+    let originalSend = res.send.bind(res);
+    res.send = function (body) {
+        if (typeof body === "string" && body.indexOf("home-header") !== -1) {
+            body = pageTemplates.applyPublicChrome(
+                body,
+                res.locals.menuPages,
+                req.path === "/" ? "/" : req.path,
+                res.locals.previewSlug || null
+            );
+        }
+        return originalSend(body);
+    };
+    next();
+});
 
 // Checkboxes can arrive as one string or an array. Always treat them as an array.
 function asList(value) {
@@ -233,6 +269,9 @@ async function ensureTables() {
     await seedFieldCatalog(db);
     if (!fs.existsSync(FIELD_UPLOAD_DIR)) {
         fs.mkdirSync(FIELD_UPLOAD_DIR, { recursive: true });
+    }
+    if (!fs.existsSync(PAGE_UPLOAD_DIR)) {
+        fs.mkdirSync(PAGE_UPLOAD_DIR, { recursive: true });
     }
 
     if (!(await db.schema.hasColumn("staff", "password_hash"))) {
@@ -839,6 +878,38 @@ function managedPage(slug) {
     });
 }
 
+function pageInMenu(row) {
+    return !!(row && (row.in_menu === true || row.in_menu === 1 || row.in_menu === "1"));
+}
+
+async function uniquePageSlug(name) {
+    let base = pageTemplates.slugFromName(name);
+    let db = getDb();
+    let slug = base;
+    let n = 2;
+    while (n < 80) {
+        if (RESERVED_SLUGS.indexOf(slug) === -1 && !managedPage(slug)) {
+            let existing = await db("page").where({ page_slug: slug }).first();
+            if (!existing) return slug;
+        }
+        slug = base + "-" + n;
+        n += 1;
+    }
+    return base + "-" + Date.now();
+}
+
+async function loadMenuPages() {
+    let db = getDb();
+    if (!(await db.schema.hasTable("page"))) return [];
+    if (!(await db.schema.hasColumn("page", "in_menu"))) return [];
+    let rows = await db("page").whereNotNull("published_version_id").orderBy("page_name");
+    return rows.filter(function (row) {
+        return pageInMenu(row) && !managedPage(row.page_slug);
+    }).map(function (row) {
+        return { name: row.page_name, path: "/" + row.page_slug, slug: row.page_slug };
+    });
+}
+
 async function pageMeta(slug) {
     let builtin = managedPage(slug);
     if (builtin) return builtin;
@@ -999,6 +1070,101 @@ function starterBlocks(slug) {
 async function firstStaffId() {
     let row = await getDb()("staff").orderBy("staff_id").first();
     return row ? row.staff_id : null;
+}
+
+function jsonForScript(value) {
+    return JSON.stringify(value).replace(/</g, "\\u003c");
+}
+
+function builderBlock(block) {
+    let row = presentBlock(Object.assign({}, block));
+    return {
+        block_type: row.block_type,
+        heading: row.heading || "",
+        text: row.text || "",
+        photo_file: row.photo_file || "",
+        caption: row.caption || "",
+        button_label: row.button_label || "",
+        button_link: row.button_link || "",
+        extra_link: row.record_type || ""
+    };
+}
+
+function parseDraftBlocks(body) {
+    if (body.blocks_json != null && String(body.blocks_json).trim() !== "") {
+        let parsed;
+        try {
+            parsed = JSON.parse(body.blocks_json);
+        } catch {
+            return { error: "The draft could not be read." };
+        }
+        if (!Array.isArray(parsed)) return { error: "The draft could not be read." };
+        if (parsed.length > pageMedia.MAX_BLOCKS) return { error: "Too many components on this page." };
+        let blocks = [];
+        for (let i = 0; i < parsed.length; i += 1) {
+            let raw = parsed[i] || {};
+            if (!pageTemplates.isBlockType(raw.block_type)) {
+                return { error: "Unknown component." };
+            }
+            let photo = emptyToNull(raw.photo_file || raw.photo_file_key);
+            let extra = emptyToNull(raw.extra_link || raw.record_type);
+            if (photo && !pageMedia.isAllowedPhotoKey(photo)) {
+                return { error: "That photo cannot be used." };
+            }
+            if (extra && !pageMedia.isAllowedExtraLink(extra)) {
+                extra = null;
+            }
+            if (photo && extra) extra = null;
+            blocks.push({
+                block_type: raw.block_type,
+                heading: raw.heading,
+                text: raw.text || raw.body_text,
+                photo_file: photo,
+                caption: raw.caption,
+                button_label: raw.button_label,
+                button_link: raw.button_link,
+                record_type: extra
+            });
+        }
+        return { blocks: blocks };
+    }
+    let types = asList(body.block_type);
+    let headings = asList(body.heading);
+    let texts = asList(body.text);
+    let photos = asList(body.photo_file);
+    let captions = asList(body.caption);
+    let buttons = asList(body.button_label);
+    let links = asList(body.button_link);
+    let extras = asList(body.record_type);
+    let blocks = [];
+    for (let i = 0; i < types.length; i += 1) {
+        if (!pageTemplates.isBlockType(types[i])) continue;
+        let photo = emptyToNull(photos[i]);
+        if (photo && !pageMedia.isAllowedPhotoKey(photo)) photo = null;
+        blocks.push({
+            block_type: types[i],
+            heading: headings[i],
+            text: texts[i],
+            photo_file: photo,
+            caption: captions[i],
+            button_label: buttons[i],
+            button_link: links[i],
+            record_type: extras[i]
+        });
+    }
+    return { blocks: blocks };
+}
+
+function handlePagePhoto(req, res, next) {
+    pagePhotos.single("file")(req, res, function (err) {
+        if (err && err.code === "LIMIT_FILE_SIZE") {
+            return res.status(413).json({ error: "too large" });
+        }
+        if (err) {
+            return res.status(400).json({ error: "bad file" });
+        }
+        next();
+    });
 }
 
 function blockWriteFields(block, order, versionId) {
@@ -1847,11 +2013,45 @@ app.post("/admin/conflicts/:id/resolve", requireStaff, requireRole("admin", "edi
     res.redirect("/admin/entries/" + keepId);
 });
 
+app.post("/admin/media", requireStaff, requireRole("admin"), handlePagePhoto, async (req, res) => {
+    try {
+        if (!req.file) {
+            return res.status(400).json({ error: "missing file" });
+        }
+        if (!pageMedia.isAllowedMime(req.file.mimetype)) {
+            fs.unlink(req.file.path, function () {});
+            return res.status(400).json({ error: "bad file" });
+        }
+        let stored = pageMedia.storedName(req.file.mimetype);
+        if (!stored) {
+            fs.unlink(req.file.path, function () {});
+            return res.status(400).json({ error: "bad file" });
+        }
+        let dest = path.join(PAGE_UPLOAD_DIR, stored);
+        fs.renameSync(req.file.path, dest);
+        let fileKey = "/uploads/pages/" + stored;
+        await insertAndId("site_media", {
+            file_key: fileKey,
+            original_name: (req.file.originalname || stored).slice(0, 200),
+            mime_type: req.file.mimetype,
+            byte_size: req.file.size,
+            uploaded_by: req.staff.staff_id
+        }, "site_media_id");
+        res.json({ ok: true, file_key: fileKey, original_name: req.file.originalname || stored });
+    } catch (err) {
+        console.error(err);
+        if (req.file && req.file.path) fs.unlink(req.file.path, function () {});
+        res.status(503).json({ error: "not saved" });
+    }
+});
+
 app.get("/admin/pages", requireStaff, requireRole("admin"), async (req, res) => {
     try {
         let rows = await getDb()("page").orderBy("page_name");
         for (let i = 0; i < rows.length; i += 1) {
             rows[i] = await withPublishedNumber(rows[i]);
+            rows[i].in_menu = pageInMenu(rows[i]);
+            rows[i].canDelete = !managedPage(rows[i].page_slug);
         }
         res.render("admin-pages", {
             staff: req.staff,
@@ -1859,7 +2059,8 @@ app.get("/admin/pages", requireStaff, requireRole("admin"), async (req, res) => 
             canEdit: canEditPages(req.staff),
             saved: req.query.saved === "1",
             published: req.query.published === "1",
-            created: req.query.created === "1"
+            created: req.query.created === "1",
+            deleted: req.query.deleted === "1"
         });
     } catch (err) {
         console.error(err);
@@ -1872,37 +2073,36 @@ app.get("/admin/pages/new", requireStaff, requireRole("admin"), (req, res) => {
         staff: req.staff,
         error: "",
         name: "",
-        slug: ""
+        inMenu: false,
+        template: "blank",
+        templates: pageTemplates.TEMPLATES
     });
 });
 
 app.post("/admin/pages/new", requireStaff, requireRole("admin"), async (req, res) => {
     let name = (req.body.name || "").trim();
-    let slug = (req.body.slug || "").trim().toLowerCase();
+    let template = (req.body.template || "blank").trim();
+    let inMenu = req.body.in_menu === "yes";
     function show(error) {
         res.status(400).render("admin-page-new", {
             staff: req.staff,
             error: error,
             name: name,
-            slug: slug
+            inMenu: inMenu,
+            template: template,
+            templates: pageTemplates.TEMPLATES
         });
     }
     if (!name) return show("Enter a page name.");
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
-        return show("Use lowercase letters, numbers, and hyphens.");
-    }
-    if (RESERVED_SLUGS.indexOf(slug) !== -1) {
-        return show("That address is reserved.");
-    }
     try {
         let db = getDb();
-        let existing = await db("page").where({ page_slug: slug }).first();
-        if (existing) return show("A page with that slug already exists.");
+        let slug = await uniquePageSlug(name);
         let pageId = await insertAndId("page", {
             page_slug: slug,
             page_name: name,
             page_kind: "public",
-            published_version_id: null
+            published_version_id: null,
+            in_menu: inMenu
         }, "page_id");
         let versionId = await insertAndId("page_version", {
             page_id: pageId,
@@ -1912,8 +2112,10 @@ app.post("/admin/pages/new", requireStaff, requireRole("admin"), async (req, res
             published_at: new Date(),
             change_note: "New page"
         }, "page_version_id");
-        await db("block").insert(blockWriteFields({ block_type: "hero", heading: "New page", text: "" }, 1, versionId));
-        await db("block").insert(blockWriteFields({ block_type: "body", text: "" }, 2, versionId));
+        let starter = pageTemplates.blocksForTemplate(template, { name: name });
+        for (let i = 0; i < starter.length; i += 1) {
+            await db("block").insert(blockWriteFields(starter[i], i + 1, versionId));
+        }
         await db("page").where({ page_id: pageId }).update({ published_version_id: versionId });
         res.redirect("/admin/pages/" + slug);
     } catch (err) {
@@ -1931,6 +2133,7 @@ app.get("/admin/pages/:slug/preview", requireStaff, requireRole("admin"), async 
         if (!page) return res.status(404).send("Page not found.");
         let version = await versionFor(page);
         let blocks = await blocksForVersion(version);
+        res.locals.previewSlug = meta.slug;
         let locals = {
             blocks: blocks,
             previewNote: "Draft. Not live yet.",
@@ -1951,15 +2154,27 @@ app.get("/admin/pages/:slug", requireStaff, requireRole("admin"), async (req, re
     try {
         let page = await withPublishedNumber(await pageBySlug(meta.slug));
         if (!page) return res.status(404).send("Page not found.");
+        page.in_menu = pageInMenu(page);
         let version = await versionFor(page);
         let blocks = await blocksForVersion(version);
         let versions = await getDb()("page_version").where({ page_id: page.page_id }).orderBy("version_number", "desc");
+        let media = [];
+        if (await getDb().schema.hasTable("site_media")) {
+            media = await getDb()("site_media").orderBy("uploaded_at", "desc").limit(40);
+        }
         res.render("admin-page-edit", {
             staff: req.staff,
             meta: meta,
             page: page,
             blocks: blocks,
             versions: versions,
+            media: media,
+            builderData: jsonForScript(blocks.map(builderBlock)),
+            mediaData: jsonForScript(media.map(function (row) {
+                return { file_key: row.file_key, original_name: row.original_name };
+            })),
+            saved: req.query.saved === "1",
+            isManaged: !!managedPage(meta.slug),
             canEdit: canEditPages(req.staff)
         });
     } catch (err) {
@@ -1975,6 +2190,10 @@ app.post("/admin/pages/:slug", requireStaff, requireRole("admin"), async (req, r
         let db = getDb();
         let page = await pageBySlug(meta.slug);
         if (!page) return res.status(404).send("Page not found.");
+        let parsed = parseDraftBlocks(req.body);
+        if (parsed.error) {
+            return res.status(400).send(parsed.error);
+        }
         let latest = await versionFor(page);
         let nextNumber = latest ? latest.version_number + 1 : 1;
         let versionId = await insertAndId("page_version", {
@@ -1984,25 +2203,19 @@ app.post("/admin/pages/:slug", requireStaff, requireRole("admin"), async (req, r
             status: "draft",
             change_note: req.body.change_note || "Draft saved"
         }, "page_version_id");
-        let types = asList(req.body.block_type);
-        let headings = asList(req.body.heading);
-        let texts = asList(req.body.text);
-        let photos = asList(req.body.photo_file);
-        let captions = asList(req.body.caption);
-        let buttons = asList(req.body.button_label);
-        let links = asList(req.body.button_link);
-        let extras = asList(req.body.record_type);
-        for (let i = 0; i < types.length; i += 1) {
-            await db("block").insert(blockWriteFields({
-                block_type: types[i],
-                heading: headings[i],
-                text: texts[i],
-                photo_file: photos[i],
-                caption: captions[i],
-                button_label: buttons[i],
-                button_link: links[i],
-                record_type: extras[i]
-            }, i + 1, versionId));
+        for (let i = 0; i < parsed.blocks.length; i += 1) {
+            await db("block").insert(blockWriteFields(parsed.blocks[i], i + 1, versionId));
+        }
+        if (!managedPage(meta.slug)) {
+            let fields = {};
+            if (await db.schema.hasColumn("page", "in_menu")) {
+                fields.in_menu = req.body.in_menu === "yes";
+            }
+            let nextName = (req.body.page_name || "").trim();
+            if (nextName) fields.page_name = nextName;
+            if (Object.keys(fields).length) {
+                await db("page").where({ page_id: page.page_id }).update(fields);
+            }
         }
         res.redirect("/admin/pages/" + meta.slug + "?saved=1");
     } catch (err) {
@@ -2057,6 +2270,42 @@ app.post("/admin/pages/:slug/restore", requireStaff, requireRole("admin"), async
     } catch (err) {
         console.error(err);
         res.status(503).send("That version could not be restored.");
+    }
+});
+
+app.get("/admin/pages/:slug/delete", requireStaff, requireRole("admin"), async (req, res) => {
+    if (managedPage(req.params.slug)) {
+        return res.status(400).send("That page cannot be deleted.");
+    }
+    let meta = await pageMeta(req.params.slug);
+    if (!meta) return res.status(404).send("Page not found.");
+    res.render("admin-page-delete", { staff: req.staff, meta: meta });
+});
+
+app.post("/admin/pages/:slug/delete", requireStaff, requireRole("admin"), async (req, res) => {
+    if (managedPage(req.params.slug)) {
+        return res.status(400).send("That page cannot be deleted.");
+    }
+    let meta = await pageMeta(req.params.slug);
+    if (!meta) return res.status(404).send("Page not found.");
+    try {
+        let db = getDb();
+        let page = await pageBySlug(meta.slug);
+        if (!page) return res.status(404).send("Page not found.");
+        await db.transaction(async function (trx) {
+            let versions = await trx("page_version").where({ page_id: page.page_id }).select("page_version_id");
+            let ids = versions.map(function (row) { return row.page_version_id; });
+            if (ids.length) {
+                await trx("block").whereIn("page_version_id", ids).del();
+            }
+            await trx("page").where({ page_id: page.page_id }).update({ published_version_id: null });
+            await trx("page_version").where({ page_id: page.page_id }).del();
+            await trx("page").where({ page_id: page.page_id }).del();
+        });
+        res.redirect("/admin/pages?deleted=1");
+    } catch (err) {
+        console.error(err);
+        res.status(503).send("The page could not be deleted.");
     }
 });
 

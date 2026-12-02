@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>New page</title>
-    <link rel="stylesheet" href="/css/staff.css?v=14">
+    <link rel="stylesheet" href="/css/staff.css?v=16">
 </head>
 <body>
     <header class="sf-global">
@@ -38,7 +38,7 @@
                 <section class="sf-list-head">
                     <p class="sf-object">Site</p>
                     <h1>New page</h1>
-                    <p class="sf-meta"><a href="/admin/pages">All pages</a></p>
+                    <p class="sf-meta"><a href="/admin/pages">All pages</a>. The public address is created from the name.</p>
                 </section>
                 <form class="sf-form" action="/admin/pages/new" method="post">
                     <% if (error) { %><p><%= error %></p><% } %>
@@ -47,10 +47,32 @@
                         <input id="page-name" name="name" type="text" required value="<%= name || "" %>">
                     </p>
                     <p>
-                        <label for="page-slug">Slug</label>
-                        <input id="page-slug" name="slug" type="text" required pattern="[a-z0-9]+(-[a-z0-9]+)*" value="<%= slug || "" %>" autocapitalize="none" spellcheck="false">
+                        <label class="check-label">
+                            <input class="check" id="in-menu" name="in_menu" type="checkbox" value="yes" <%= inMenu ? "checked" : "" %>>
+                            Add to menu
+                        </label>
                     </p>
-                    <p class="sf-meta">Lowercase letters, numbers, and hyphens. The page will be available at that address.</p>
+                    <p class="sf-meta">If checked, visitors see this page in the top tabs and Explore menu after it is published.</p>
+                    <fieldset class="sf-templates">
+                        <legend>Template</legend>
+                        <% templates.forEach(function (item) { %>
+                        <label class="sf-template-card">
+                            <input type="radio" name="template" value="<%= item.id %>" <%= (template || "blank") === item.id ? "checked" : "" %>>
+                            <span>
+                                <strong><%= item.label %></strong>
+                                <em><%= item.blurb %></em>
+                                <span class="sf-wire sf-wire-<%= item.wire || item.id %>" aria-hidden="true">
+                                    <i class="w-title"></i>
+                                    <i class="w-line"></i>
+                                    <i class="w-box"></i>
+                                    <i class="w-box"></i>
+                                    <i class="w-box"></i>
+                                    <i class="w-btn"></i>
+                                </span>
+                            </span>
+                        </label>
+                        <% }); %>
+                    </fieldset>
                     <p class="sf-toolbar">
                         <button class="sf-btn sf-btn-brand" type="submit">Create page</button>
                     </p>

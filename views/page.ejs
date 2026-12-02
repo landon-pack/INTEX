@@ -12,7 +12,7 @@ let rows = typeof blocks !== "undefined" && blocks ? blocks : [];
 </head>
 <body>
     <a class="home-skip" href="#main">Skip to content</a>
-    <% if (typeof previewNote !== "undefined" && previewNote) { %><p class="note"><%= previewNote %></p><% } %>
+    <% if (typeof previewNote !== "undefined" && previewNote) { %><p class="note"><%= previewNote %> <a href="/admin/pages/<%= pageMeta.slug %>">Back to editor</a></p><% } %>
     <header class="home-header">
         <a class="home-brand" href="/" aria-label="Solomon Rise and Care home"><img class="home-logo" src="/images/shave-ice-mark.png" width="54" height="54" alt=""><span>Solomon Rise &amp; Care<small>SOLOMON ISLANDS</small></span></a>
         <nav class="home-primary" aria-label="Primary"><a href="/"<%= pageMeta.path === "/" ? " aria-current=\"page\"" : "" %>>Home</a><a href="/about"<%= pageMeta.path === "/about" ? " aria-current=\"page\"" : "" %>>About</a><a href="/work"<%= pageMeta.path === "/work" ? " aria-current=\"page\"" : "" %>>Our Work</a><a href="/impact"<%= pageMeta.path === "/impact" ? " aria-current=\"page\"" : "" %>>Impact Map</a><a href="/businesses"<%= pageMeta.path === "/businesses" ? " aria-current=\"page\"" : "" %>>Our Businesses</a><a href="/accountability"<%= pageMeta.path === "/accountability" ? " aria-current=\"page\"" : "" %>>Accountability</a><a href="/get-involved"<%= pageMeta.path === "/get-involved" ? " aria-current=\"page\"" : "" %>>Get Involved</a><a href="/contact"<%= pageMeta.path === "/contact" ? " aria-current=\"page\"" : "" %>>Contact</a></nav>
@@ -31,6 +31,12 @@ let rows = typeof blocks !== "undefined" && blocks ? blocks : [];
                     <div class="wrap">
                         <% if (block.heading) { %><h1><%= block.heading %></h1><% } %>
                         <% if (block.text) { %><p class="lead"><%= block.text %></p><% } %>
+                        <% if (block.photo_file) { %>
+                        <figure class="photo">
+                            <img src="<%= block.photo_file %>" alt="<%= block.caption || block.heading || "" %>" width="800" height="450">
+                            <% if (block.caption) { %><figcaption class="caption"><%= block.caption %></figcaption><% } %>
+                        </figure>
+                        <% } %>
                     </div>
                 </section>
             <% } else if (block.block_type === "heading") { %>

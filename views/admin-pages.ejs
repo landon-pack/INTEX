@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pages</title>
-    <link rel="stylesheet" href="/css/staff.css?v=14">
+    <link rel="stylesheet" href="/css/staff.css?v=16">
 </head>
 <body>
     <header class="sf-global">
@@ -43,10 +43,11 @@
             <div class="sf-toolbar">
                 <a class="sf-btn sf-btn-brand" href="/admin/pages/new">New page</a>
             </div>
-            <p class="sf-meta">Edit copy, save a draft, Visualize, then publish.</p>
+            <p class="sf-meta">Choose a template, open the builder, save a draft, Visualize, then publish.</p>
             <% if (typeof created !== "undefined" && created) { %><p>New page created.</p><% } %>
             <% if (saved) { %><p>Draft saved.</p><% } %>
             <% if (published) { %><p>Published. The public page now shows that draft.</p><% } %>
+            <% if (typeof deleted !== "undefined" && deleted) { %><p>Page deleted.</p><% } %>
         </section>
         <div class="sf-table-wrap">
             <table class="sf-grid">
@@ -54,6 +55,7 @@
                     <tr>
                         <th>Page</th>
                         <th>Published version</th>
+                        <th>Menu</th>
                         <th></th>
                     </tr>
                 </thead>
@@ -62,7 +64,11 @@
                     <tr>
                         <td><a href="/admin/pages/<%= row.page_slug %>"><%= row.page_name %></a></td>
                         <td><%= row.published_version || "—" %></td>
-                        <td><a href="/admin/pages/<%= row.page_slug %>">Edit</a></td>
+                        <td><%= row.in_menu ? "Yes" : "—" %></td>
+                        <td>
+                            <a href="/admin/pages/<%= row.page_slug %>">Edit</a>
+                            <% if (row.canDelete) { %> · <a href="/admin/pages/<%= row.page_slug %>/delete">Delete</a><% } %>
+                        </td>
                     </tr>
                     <% }); %>
                 </tbody>
