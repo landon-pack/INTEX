@@ -11,13 +11,13 @@ function pick(type, i) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Our Businesses</title>
-    <link rel="stylesheet" href="/css/brand.css?v=public-modern-3">
+    <link rel="stylesheet" href="/css/brand.css?v=mobile-only-explore">
 </head>
 <body>
     <a class="home-skip" href="#main">Skip to content</a>
     <% if (typeof previewNote !== "undefined" && previewNote) { %><p class="note"><%= previewNote %></p><% } %>
     <header class="home-header">
-        <a class="home-brand" href="/" aria-label="Solomon Rise and Care home"><span class="home-mark" aria-hidden="true">SR<span>&amp;C</span></span><span>Solomon Rise &amp; Care<small>SOLOMON ISLANDS</small></span></a>
+        <a class="home-brand" href="/" aria-label="Solomon Rise and Care home"><img class="home-logo" src="/images/shave-ice-mark.png" width="54" height="54" alt=""><span>Solomon Rise &amp; Care<small>SOLOMON ISLANDS</small></span></a>
         <nav class="home-primary" aria-label="Primary"><a href="/">Home</a><a href="/about">About</a><a href="/work">Our Work</a><a href="/impact">Impact Map</a><a href="/businesses" aria-current="page">Our Businesses</a><a href="/accountability">Accountability</a><a href="/get-involved">Get Involved</a><a href="/contact">Contact</a></nav>
         <div class="home-header-actions">
             <details class="home-menu"><summary>Explore <span aria-hidden="true">+</span></summary><nav aria-label="More pages"><a href="/">Home</a><a href="/about">About</a><a href="/work">Our Work</a><a href="/impact">Impact Map</a><a href="/businesses" aria-current="page">Our Businesses</a><a href="/accountability">Accountability</a><a href="/get-involved">Get Involved</a><a href="/contact">Contact</a></nav></details>
@@ -47,7 +47,7 @@ function pick(type, i) {
 
     <section class="spotlight" aria-label="Featured businesses">
         <div class="wrap">
-            <div class="spot-slides">
+            <div class="spot-slides" id="featured-business-slides">
                 <article class="spot-slide">
                     <p class="kicker">SR&C-owned pilot</p>
                     <h2>Café and shave ice shop</h2>
@@ -76,6 +76,10 @@ function pick(type, i) {
                     <button class="spot-dot is-on" type="button" aria-label="Café and shave ice shop">1</button>
                     <button class="spot-dot" type="button" aria-label="Farming and gardens">2</button>
                     <button class="spot-dot" type="button" aria-label="HER Project">3</button>
+                    <button class="spot-playback" id="spot-playback" type="button" aria-controls="featured-business-slides" aria-label="Play carousel">
+                        <svg class="spot-play-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M4 2v12l10-6Z"/></svg>
+                        <svg class="spot-pause-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3 2h4v12H3zm6 0h4v12H9z"/></svg>
+                    </button>
                 </div>
                 <p class="actions">
                     <button class="btn" id="see-all" type="button" aria-controls="all-businesses" aria-expanded="false">See all</button>
@@ -113,7 +117,7 @@ function pick(type, i) {
         </p>
     </div>
     </main>
-    <footer class="home-footer"><div class="wrap home-footer-grid"><div><a class="home-footer-brand" href="/">Solomon Rise &amp; Care</a><p>Rising together. Caring forever.</p><p class="home-footer-location">Honiara, Solomon Islands</p></div><nav aria-label="Footer"><a href="/about">Our story</a><a href="/work">Our work</a><a href="/businesses">Our businesses</a><a href="/impact">Impact map</a><a href="/accountability">Accountability</a><a href="/contact">Contact</a><a href="/donate">Donate</a><a href="/admin">Staff sign in</a></nav></div><div class="wrap home-footer-bottom">Solomon Rise &amp; Care Association <span>Education. Basic needs. Opportunity.</span></div></footer>
+    <footer class="home-footer"><div class="wrap home-footer-grid"><div><a class="home-footer-brand" href="/">Solomon Rise &amp; Care</a><p>Rising together. Caring forever.</p><p class="home-footer-location">Honiara, Solomon Islands</p></div><nav aria-label="Footer"><a href="/about">About</a><a href="/work">Our Work</a><a href="/businesses">Our Businesses</a><a href="/impact">Impact Map</a><a href="/accountability">Accountability</a><a href="/contact">Contact</a><a href="/donate">Donate</a><a href="/admin">Staff sign in</a></nav></div><div class="wrap home-footer-bottom">Solomon Rise &amp; Care Association <span>Education. Basic needs. Opportunity.</span></div></footer>
     <!-- This script rotates the featured businesses and lets visitors pause or browse all of them. -->
     <script>
         (function () {
@@ -123,6 +127,7 @@ function pick(type, i) {
             var dots = Array.prototype.slice.call(root.querySelectorAll(".spot-dot"));
             var all = document.getElementById("all-businesses");
             var seeAll = document.getElementById("see-all");
+            var playback = document.getElementById("spot-playback");
             var index = 0;
             var timer = null;
             var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -153,10 +158,15 @@ function pick(type, i) {
             }
 
             function start() {
-                if (reduce || root.classList.contains("is-paused")) {
-                    return;
-                }
                 stop();
+                root.classList.remove("is-paused");
+                playback.dataset.playing = "true";
+                playback.setAttribute("aria-label", "Pause carousel");
+                // Restart the ring so it tracks the new twelve-second interval.
+                var activeDot = dots[index];
+                activeDot.classList.remove("is-on");
+                void activeDot.offsetWidth;
+                activeDot.classList.add("is-on");
                 timer = setInterval(function () {
                     show((index + 1) % slides.length);
                 }, 12000);
@@ -166,8 +176,18 @@ function pick(type, i) {
             function hold(next) {
                 root.classList.add("is-paused");
                 stop();
+                playback.dataset.playing = "false";
+                playback.setAttribute("aria-label", "Play carousel");
                 show(next);
             }
+
+            playback.addEventListener("click", function () {
+                if (timer === null) {
+                    start();
+                } else {
+                    hold(index);
+                }
+            });
 
             dots.forEach(function (dot, i) {
                 dot.addEventListener("click", function () {
@@ -201,6 +221,7 @@ function pick(type, i) {
             show(0);
             // Visitors who prefer reduced motion see the full list instead of an automatic carousel.
             if (reduce) {
+                hold(0);
                 setListExpanded(true);
             } else {
                 start();
