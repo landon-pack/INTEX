@@ -47,7 +47,7 @@ function pick(type, i) {
                         <img src="/images/education.jpg" width="1200" height="900" alt="Students in green school uniforms sitting at desks in a classroom.">
                     </figure>
                     <h3><%= pick("pillar").heading || "Education support" %></h3>
-                    <p><%= pick("pillar").text || "Tuition from nursery through Form 7. SRCA is an authorized provider of Church P-13 funds, so school fees are channelled according to the welfare principles of The Church of Jesus Christ of Latter-day Saints. Uniforms, books, and supplies go only to families with no income. Mentoring covers academic and spiritual growth. Higher education and vocational training are supported where possible." %></p>
+                    <p><%= pick("pillar").text || "Tuition from nursery through Form 7. SR&C is an authorized provider of Church P-13 funds, so school fees are channelled according to the welfare principles of The Church of Jesus Christ of Latter-day Saints. Uniforms, books, and supplies go only to families with no income. Mentoring covers academic and spiritual growth. Higher education and vocational training are supported where possible." %></p>
                 </article>
                 <article class="card">
                     <figure class="photo">
@@ -73,7 +73,7 @@ function pick(type, i) {
             <div class="wrap">
                 <h2><%= pick("heading", 1).heading || "Humanitarian assistance and jobs" %></h2>
                 <p><%= pick("body").text || "The association also extends aid during emergencies, in partnership with local Church leaders, and supports widows, the elderly, and families with disabilities." %></p>
-                <p><%= pick("body", 1).text || "On the job-creation side, SRCA starts businesses it owns and hires community members so they learn to hold a job before running a business of their own. That followed an earlier round of more than 600 microloans, most of which did not last." %></p>
+                <p><%= pick("body", 1).text || "On the job-creation side, SR&C starts businesses it owns and hires community members so they learn to hold a job before running a business of their own. That followed an earlier round of more than 600 microloans, most of which did not last." %></p>
                 <p class="actions">
                     <a class="btn" href="<%= pick("cta").button_link || "/businesses" %>"><%= pick("cta").button_label || "Our businesses" %></a>
                     <a class="btn btn-ghost" href="<%= pick("cta", 1).button_link || "/contact" %>"><%= pick("cta", 1).button_label || "Ask about the work" %></a>

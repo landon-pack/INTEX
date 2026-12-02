@@ -881,3 +881,114 @@ img {
         font-size: 19px;
     }
 }
+
+.acct-years {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0.75rem 0 1rem;
+}
+
+.acct-year {
+    min-height: 44px;
+    padding: 0.4rem 0.9rem;
+    border: 2px solid var(--srca-sea);
+    background: var(--srca-paper);
+    color: var(--srca-sea);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.acct-year.is-on {
+    background: var(--srca-sea);
+    color: #fff;
+}
+
+.acct-chart {
+    position: relative;
+    margin: 0 0 1.25rem;
+}
+
+.acct-year-label {
+    margin: 0 0 0.85rem;
+    font-weight: 700;
+}
+
+.acct-bar-label {
+    margin: 0.75rem 0 0.35rem;
+    font-size: 0.95rem;
+}
+
+.acct-bar {
+    height: 1.5rem;
+    background: var(--srca-line);
+    border: 1px solid var(--srca-line);
+}
+
+.acct-bar-grants {
+    display: block;
+    height: 100%;
+    background: var(--srca-sea);
+}
+
+.acct-bar-admin {
+    display: block;
+    height: 100%;
+    background: var(--srca-clay);
+}
+
+.acct-live {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+}
+
+.acct-table-wrap {
+    overflow-x: auto;
+    margin: 1rem 0 1.5rem;
+}
+
+.acct-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--srca-paper);
+}
+
+.acct-table caption {
+    text-align: left;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+}
+
+.acct-table th,
+.acct-table td {
+    border: 1px solid var(--srca-line);
+    padding: 0.55rem 0.7rem;
+    text-align: left;
+}
+
+.acct-table thead th {
+    background: var(--srca-ocean);
+    color: #fff;
+}
+
+.acct-files {
+    list-style: none;
+    margin: 1rem 0 0;
+    padding: 0;
+    display: grid;
+    gap: 1rem;
+}
+
+.acct-files h3 {
+    margin: 0 0 0.4rem;
+}
+
+@media (min-width: 700px) {
+    .acct-files {
+        grid-template-columns: 1fr 1fr;
+    }
+}
