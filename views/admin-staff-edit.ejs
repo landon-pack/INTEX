@@ -21,7 +21,6 @@
         <a href="/admin/prospects">Inquiries</a>
         <% if (staff.role === "admin") { %>
         <a href="/admin/pages">Pages</a>
-        <a href="/admin/partners">Potential partners</a>
         <% } %>
         <% if (staff.role === "admin" || staff.role === "editor") { %>
         <a href="/admin/entries">Entries</a>
@@ -29,6 +28,7 @@
         <% } %>
         <% if (staff.role === "admin") { %>
         <a href="/admin/staff" aria-current="page">Staff</a>
+        <a href="/admin/partners">Potential partners</a>
         <% } %>
     </nav>
     <main class="sf-workspace">
@@ -89,6 +89,7 @@
                 <a class="sf-btn sf-btn-danger" href="/admin/staff/<%= person.staff_id %>/delete">Delete</a>
                 <% } %>
                 <a class="sf-btn" href="/admin/staff">Cancel</a>
+        <a href="/admin/partners">Potential partners</a>
             </p>
         </form>
         </section>

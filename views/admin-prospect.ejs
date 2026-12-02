@@ -39,7 +39,6 @@
         <a href="/admin/prospects" aria-current="page">Inquiries</a>
         <% if (staff.role === "admin") { %>
         <a href="/admin/pages">Pages</a>
-        <a href="/admin/partners">Potential partners</a>
         <% } %>
         <% if (staff.role === "admin" || staff.role === "editor") { %>
         <a href="/admin/entries">Entries</a>
@@ -47,6 +46,7 @@
         <% } %>
         <% if (staff.role === "admin") { %>
         <a href="/admin/staff">Staff</a>
+        <a href="/admin/partners">Potential partners</a>
         <% } %>
     </nav>
     <main class="sf-workspace">
