@@ -1074,6 +1074,8 @@ app.get("/work", async (req, res) => {
 });
 
 app.get("/impact", async (req, res) => {
+    // Treat localhost as a preview even when it connects to a configured database.
+    let localMapPreview = isLocalDemo() || ["localhost", "127.0.0.1", "::1"].includes(req.hostname);
     let impactTotals = {
         hasApproved: false,
         people_served: 0,
@@ -1112,7 +1114,7 @@ app.get("/impact", async (req, res) => {
         impactEntries: impactEntries,
         googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY || "",
         // Google provides a demo map ID for local development; production uses its own map ID.
-        googleMapsMapId: process.env.GOOGLE_MAPS_MAP_ID || (isLocalDemo() ? "DEMO_MAP_ID" : "")
+        googleMapsMapId: process.env.GOOGLE_MAPS_MAP_ID || (localMapPreview ? "DEMO_MAP_ID" : "")
     });
 });
 

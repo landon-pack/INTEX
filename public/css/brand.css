@@ -760,6 +760,62 @@ img {
     color: var(--srca-ink);
 }
 
+.impact-info-navigation {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.65rem;
+}
+
+.impact-info-navigation button {
+    padding: 0.35rem 0.5rem;
+    border: 1px solid var(--srca-line);
+    background: var(--srca-paper);
+    color: var(--srca-ocean);
+    font: inherit;
+    font-size: 0.82rem;
+    cursor: pointer;
+}
+
+.impact-info-navigation button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.impact-info-navigation span {
+    font-size: 0.82rem;
+    white-space: nowrap;
+}
+
+.impact-static-popup {
+    position: absolute;
+    z-index: 2;
+    top: 1rem;
+    right: 1rem;
+    width: min(22rem, calc(100% - 2rem));
+    max-height: calc(100% - 2rem);
+    overflow: auto;
+    padding: 1rem;
+    border: 1px solid var(--srca-line);
+    border-top: 4px solid var(--srca-sea);
+    background: var(--srca-paper);
+    box-shadow: 0 3px 14px rgba(0, 0, 0, 0.22);
+    color: var(--srca-ink);
+}
+
+.impact-static-popup-close {
+    float: right;
+    margin: 0 0 0.4rem 0.5rem;
+    padding: 0.2rem 0.55rem;
+    border: 1px solid var(--srca-line);
+    background: var(--srca-paper);
+    color: var(--srca-ink);
+    font: inherit;
+    font-size: 1.1rem;
+    cursor: pointer;
+}
+
 .impact-info-window img {
     width: 100%;
     max-height: 10rem;
@@ -864,6 +920,82 @@ img {
 .impact-details dd {
     margin: 0.2rem 0 0;
     font-weight: 700;
+}
+
+.impact-project-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 1rem;
+}
+
+.impact-project-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 0.75rem;
+    min-width: 0;
+    min-height: 10rem;
+    padding: 0.9rem;
+    border: 1px solid var(--srca-line);
+    border-top: 4px solid var(--srca-sea);
+    background: var(--srca-paper);
+}
+
+.impact-project-card.has-photo {
+    grid-template-columns: 5rem minmax(0, 1fr);
+}
+
+.impact-project-photo {
+    width: 5rem;
+    height: 5rem;
+    object-fit: cover;
+}
+
+.impact-project-copy {
+    min-width: 0;
+}
+
+.impact-project-copy h3 {
+    margin: 0.2rem 0 0.35rem;
+    font-size: 1.05rem;
+    line-height: 1.2;
+}
+
+.impact-project-copy .impact-kind,
+.impact-project-location {
+    margin: 0.2rem 0;
+    font-size: 0.82rem;
+}
+
+.impact-project-description {
+    display: -webkit-box;
+    overflow: hidden;
+    margin: 0.45rem 0;
+    font-size: 0.9rem;
+    line-height: 1.35;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+}
+
+.impact-project-result {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    margin: 0.5rem 0 0;
+    font-size: 0.82rem;
+}
+
+@media (max-width: 56rem) {
+    .impact-project-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 38rem) {
+    .impact-project-list {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 @media (min-width: 700px) {
