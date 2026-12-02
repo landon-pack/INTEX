@@ -1,8 +1,8 @@
 /* Homepage presentation only. Existing pages retain brand.css unchanged. */
 .home-page{
     --home-muted:#52626b;
-    background:#fffcf7;
-    color:#14344f
+    background:#F4EFE6;
+    color:#14344F
 }
 .home-page .wrap{
     max-width:1200px;
@@ -32,9 +32,9 @@
     align-items:center;
     gap:24px;
     justify-content:center;
-    background:#ac4324;
+    background:#C6522A;
     color:#fff;
-    border:1px solid #ac4324;
+    border:1px solid #C6522A;
     border-radius:4px;
     padding:13px 23px;
     text-decoration:none;
@@ -76,21 +76,24 @@
     top:12px
 }
 .home-header{
-    max-width:1440px;
-    margin:auto;
+    width:100%;
+    max-width:none;
+    margin:0;
     display:flex;
     align-items:center;
     justify-content:space-between;
     gap:24px;
     padding:23px 40px;
-    border-bottom:1px solid #deded4
+    background:#14344F;
+    color:#fff;
+    border-bottom:0
 }
 .home-brand{
     display:flex;
     align-items:center;
     gap:12px;
     text-decoration:none;
-    color:#14344f;
+    color:#fff;
     font-size:.92rem;
     font-weight:700
 }
@@ -105,7 +108,7 @@
     font-family:Georgia,serif;
     font-weight:400;
     font-size:25px;
-    border:1px solid #a8b7b3;
+    border:1px solid #c5d4d8;
     width:54px;
     height:54px;
     border-radius:50%;
@@ -120,23 +123,30 @@
 }
 .home-primary,.home-header-actions{
     display:flex;
+    flex-wrap:wrap;
     align-items:center;
-    gap:28px
+    gap:16px 18px
 }
-.home-primary a,.home-menu a{
+.home-primary a,.home-menu summary{
     font-size:.85rem;
     text-decoration:none;
-    color:#14344f
+    color:#fff
 }
-.home-primary a:hover,.home-menu a:hover{
+.home-primary a:hover,.home-menu summary:hover{
     text-decoration:underline;
     text-underline-offset:5px
+}
+.home-primary a[aria-current="page"]{
+    font-weight:700;
+    text-decoration:underline;
+    text-decoration-color:#C6522A;
+    text-underline-offset:6px
 }
 .home-header-actions{
     gap:22px
 }
 .home-donate{
-    background:#ac4324;
+    background:#C6522A;
     color:#fff;
     padding:12px 18px;
     border-radius:4px;
@@ -179,10 +189,16 @@
 }
 .home-menu nav a{
     display:block;
-    padding:10px 14px
+    padding:10px 14px;
+    color:#14344F;
+    text-decoration:none
+}
+.home-menu nav a:hover{
+    text-decoration:underline;
+    text-underline-offset:5px
 }
 .home-hero{
-    background:#f3f0e7
+    background:#F4EFE6
 }
 .home-hero-grid{
     max-width:1440px;
@@ -306,7 +322,7 @@
     margin-top:18px
 }
 .home-programs{
-    background:#edf1eb
+    background:#F4EFE6
 }
 .home-programs .pillars{
     display:grid;
@@ -408,29 +424,34 @@
     color:#52626b
 }
 .home-invitation{
-    background:#143e4c;
-    color:#fffcf7;
+    background:#14344F;
+    color:#FFFCF7;
     text-align:center
 }
 .home-invitation .kicker{
-    color:#c0d2cb
+    color:#F4EFE6
 }
 .home-invitation h2{
-    font-size:clamp(2.5rem,4.5vw,4rem)
+    font-size:clamp(2.5rem,4.5vw,4rem);
+    color:#FFFCF7
 }
 .home-invitation p{
-    color:#dbe4df
+    color:#F4EFE6
 }
 .home-invitation .btn{
     margin-top:12px;
-    background:#fffcf7;
-    color:#143e4c;
-    border-color:#fffcf7
+    background:#C6522A;
+    color:#fff;
+    border-color:#C6522A
+}
+.home-invitation .btn:hover{
+    background:#a44222;
+    transform:none
 }
 .home-page .home-footer{
     padding:0;
-    background:#fffcf7;
-    color:#14344f
+    background:#F4EFE6;
+    color:#14344F
 }
 .home-page .home-footer-grid{
     display:grid;
@@ -480,10 +501,12 @@
         padding-left:40px
     }
 }
-@media(max-width:1000px){
+@media(max-width:1200px){
     .home-primary{
         display:none
     }
+}
+@media(max-width:1000px){
     .home-hero-grid{
         gap:30px;
         padding:45px 28px

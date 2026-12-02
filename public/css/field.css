@@ -1,15 +1,16 @@
-/* Field app. Same SRC colors as staff.css. No shadow, blur, or animation. */
+/* Field app. Darker blue header, clay actions, paper page. No shadow, blur, or animation. */
 
 :root {
     --sf-brand: #1F5F8B;
     --sf-brand-dark: #14344F;
     --sf-text: #1C1917;
-    --sf-muted: #57534E;
-    --sf-line: #E4D9C8;
-    --sf-page: #F4EFE6;
+    --sf-muted: #5C6E72;
+    --sf-line: #DEDED4;
+    --sf-page: #FFFCF7;
     --sf-white: #FFFCF7;
     --sf-clay: #C6522A;
     --sf-danger: #C6522A;
+    --sf-radius: 5px;
 }
 
 * {
@@ -25,8 +26,8 @@ body {
     background: var(--sf-page);
     color: var(--sf-text);
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    font-size: 1.25rem;
-    line-height: 1.4;
+    font-size: 1.2rem;
+    line-height: 1.45;
 }
 
 a {
@@ -38,7 +39,8 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
-label:focus-visible {
+label:focus-visible,
+summary:focus-visible {
     outline: 3px solid var(--sf-clay);
     outline-offset: 2px;
 }
@@ -48,15 +50,38 @@ label:focus-visible {
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem 1rem;
-    padding: 0.6rem 1rem;
+    padding: 0.55rem 1rem;
     background: var(--sf-brand-dark);
     color: #fff;
 }
 
 .fl-mark {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
     margin: 0;
     font-weight: 700;
     color: #fff;
+}
+
+.fl-badge {
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 400;
+    font-size: 0.95rem;
+    border: 1px solid #c5d4d8;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    letter-spacing: -0.08em;
+    flex-shrink: 0;
+}
+
+.fl-badge span {
+    font-size: 0.58rem;
+    letter-spacing: -0.04em;
 }
 
 .fl-who {
@@ -82,7 +107,7 @@ label:focus-visible {
     list-style: none;
     margin: -0.6rem 0 0.85rem;
     padding: 0;
-    border: 2px solid var(--sf-line);
+    border: 1px solid var(--sf-line);
     border-top: 0;
     background: var(--sf-white);
     max-height: 12rem;
@@ -96,7 +121,7 @@ label:focus-visible {
 .fl-suggest button {
     display: block;
     width: 100%;
-    min-height: 44px;
+    min-height: 48px;
     padding: 0.5rem 0.7rem;
     border: 0;
     border-bottom: 1px solid var(--sf-line);
@@ -113,13 +138,27 @@ label:focus-visible {
 .fl-box {
     background: var(--sf-white);
     border: 1px solid var(--sf-line);
-    border-top: 4px solid var(--sf-brand);
+    border-radius: var(--sf-radius);
     margin: 1.5rem auto;
+}
+
+.fl-kicker {
+    margin: 0 0 0.4rem;
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    line-height: 1.5;
+    text-transform: uppercase;
+    color: var(--sf-muted);
 }
 
 h1 {
     margin: 0 0 1rem;
-    font-size: 1.75rem;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.85rem;
+    font-weight: 400;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
     color: var(--sf-brand-dark);
 }
 
@@ -134,7 +173,7 @@ label,
     display: flex;
     align-items: center;
     min-height: 48px;
-    font-size: 1.25rem;
+    font-size: 1.2rem;
     margin-bottom: 0.85rem;
 }
 
@@ -147,12 +186,12 @@ textarea,
 .fl-photo,
 .fl-yesno label,
 #use-location {
-    border-radius: 8px;
+    border-radius: var(--sf-radius);
 }
 
 .fl-hint {
     display: block;
-    font-size: 0.95rem;
+    font-size: 1rem;
     font-weight: 400;
     color: var(--sf-muted);
     margin: -0.05rem 0 0.35rem;
@@ -199,13 +238,13 @@ textarea,
 
 #use-location {
     width: auto;
-    min-height: 44px;
+    min-height: 48px;
     padding: 0.45rem 0.85rem;
     font: inherit;
-    font-size: 1rem;
+    font-size: 1.15rem;
     font-weight: 700;
     cursor: pointer;
-    border: 2px solid var(--sf-clay);
+    border: 1px solid var(--sf-clay);
     background: var(--sf-white);
     color: var(--sf-clay);
 }
@@ -217,7 +256,7 @@ textarea {
     min-height: 48px;
     font: inherit;
     padding: 0.5rem 0.6rem;
-    border: 2px solid var(--sf-line);
+    border: 1px solid var(--sf-line);
     background: var(--sf-white);
     color: var(--sf-text);
     margin-bottom: 0.85rem;
@@ -234,7 +273,7 @@ textarea {
     width: 100%;
     min-height: 48px;
     padding: 0.7rem 1rem;
-    border: 2px solid var(--sf-clay);
+    border: 1px solid var(--sf-clay);
     background: var(--sf-white);
     color: var(--sf-clay);
     text-decoration: none;
@@ -277,10 +316,11 @@ textarea {
 }
 
 .fl-err {
-    border: 2px solid var(--sf-danger);
+    border: 1px solid var(--sf-danger);
     color: var(--sf-danger);
     padding: 0.7rem 0.8rem;
     font-weight: 700;
+    border-radius: var(--sf-radius);
 }
 
 .fl-out {
@@ -297,7 +337,7 @@ textarea {
 .fl-save {
     background: var(--sf-white);
     border: 1px solid var(--sf-line);
-    border-top: 4px solid var(--sf-brand);
+    border-radius: var(--sf-radius);
     padding: 0.85rem 1rem;
     margin-bottom: 0.75rem;
 }
@@ -339,7 +379,7 @@ textarea {
     align-items: center;
     justify-content: center;
     gap: 0.35rem;
-    border: 2px solid var(--sf-line);
+    border: 1px solid var(--sf-line);
     background: var(--sf-white);
     font-weight: 700;
     padding: 0.4rem;
@@ -362,12 +402,13 @@ textarea {
 }
 
 .fl-help {
-    border: 2px solid var(--sf-brand);
+    border: 1px solid var(--sf-line);
     background: var(--sf-white);
     color: var(--sf-text);
     padding: 1rem;
     max-width: 22rem;
     width: calc(100% - 2rem);
+    border-radius: var(--sf-radius);
 }
 
 .fl-help::backdrop {
@@ -377,7 +418,10 @@ textarea {
 
 .fl-help h2 {
     margin: 0 0 0.6rem;
+    font-family: Georgia, "Times New Roman", serif;
     font-size: 1.35rem;
+    font-weight: 400;
+    letter-spacing: -0.02em;
     color: var(--sf-brand-dark);
 }
 

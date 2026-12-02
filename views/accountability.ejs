@@ -4,26 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Accountability | Solomon Rise &amp; Care</title>
-    <link rel="stylesheet" href="/css/brand.css?v=accountability-filings">
+    <link rel="stylesheet" href="/css/brand.css?v=public-modern-3">
 </head>
 <body>
+    <a class="home-skip" href="#main">Skip to content</a>
     <% if (typeof previewNote !== "undefined" && previewNote) { %><p class="note"><%= previewNote %></p><% } %>
-    <header class="site-header">
-        <a class="brand" href="/">Solomon Rise &amp; Care</a>
-        <nav aria-label="Primary">
-                <a href="/">Home</a>
-                <a href="/about">About</a>
-                <a href="/work">Our Work</a>
-                <a href="/impact">Impact Map</a>
-                <a href="/businesses">Our Businesses</a>
-                <a href="/accountability" aria-current="page">Accountability</a>
-                <a href="/donate">Donate</a>
-                <a href="/get-involved">Get Involved</a>
-                <a href="/contact">Contact</a>
-            </nav>
+    <header class="home-header">
+        <a class="home-brand" href="/" aria-label="Solomon Rise and Care home"><span class="home-mark" aria-hidden="true">SR<span>&amp;C</span></span><span>Solomon Rise &amp; Care<small>SOLOMON ISLANDS</small></span></a>
+        <nav class="home-primary" aria-label="Primary"><a href="/">Home</a><a href="/about">About</a><a href="/work">Our Work</a><a href="/impact">Impact Map</a><a href="/businesses">Our Businesses</a><a href="/accountability" aria-current="page">Accountability</a><a href="/get-involved">Get Involved</a><a href="/contact">Contact</a></nav>
+        <div class="home-header-actions">
+            <details class="home-menu"><summary>Explore <span aria-hidden="true">+</span></summary><nav aria-label="More pages"><a href="/">Home</a><a href="/about">About</a><a href="/work">Our Work</a><a href="/impact">Impact Map</a><a href="/businesses">Our Businesses</a><a href="/accountability" aria-current="page">Accountability</a><a href="/get-involved">Get Involved</a><a href="/contact">Contact</a></nav></details>
+            <a class="home-donate" href="/donate">Donate <span aria-hidden="true">↗</span></a>
+        </div>
     </header>
-
-    <main>
+    <main id="main">
         <section class="hero">
             <div class="wrap">
                 <p class="kicker">Stewardship</p>
@@ -33,6 +27,7 @@
         </section>
 
         <section class="wrap acct" aria-labelledby="ratio">
+            <p class="kicker">Public IRS record</p>
             <h2 id="ratio">Orchard Charities disbursement ratio</h2>
             <p>EIN 87-1167341. Directors: Janis Lindley and Corey Lindley (IRS ruling February 2022). Choose a tax year to see how much went to charitable grants versus operating costs.</p>
             <div class="acct-years" role="group" aria-label="Tax year">
@@ -97,32 +92,34 @@
         </section>
 
         <section class="wrap acct-docs" aria-labelledby="filings">
+            <p class="kicker">Records and governance</p>
             <h2 id="filings">Public filings and governance</h2>
             <p>These are the public records, not a request form. Open the IRS 990-PF on ProPublica. SR&amp;C’s Solomon Islands registration is on About.</p>
             <ul class="acct-files">
                 <li class="card">
                     <h3>SR&amp;C registration (CT 134 of 2026)</h3>
                     <p>Charitable Trust Act · Unit F, Ace Compound, Kukum Highway, Honiara · cash-based accounting and monthly reports to donors and authorities.</p>
-                    <p><a href="/about">Registration details on About</a></p>
+                    <p class="actions"><a class="btn btn-ghost" href="/about">Registration details on About</a></p>
                 </li>
                 <li class="card">
                     <h3>Orchard Charities IRS Form 990-PF (2022–2024)</h3>
                     <p>Public IRS record · EIN 87-1167341 · ProPublica Nonprofit Explorer. Full returns for each tax year, including PDFs when the IRS has released them.</p>
-                    <p><a href="https://projects.propublica.org/nonprofits/organizations/871167341" rel="noopener noreferrer">Open the 990-PF filings on ProPublica</a></p>
+                    <p class="actions"><a class="btn" href="https://projects.propublica.org/nonprofits/organizations/871167341" rel="noopener noreferrer">Open the 990-PF filings on ProPublica</a></p>
                 </li>
                 <li class="card">
                     <h3>November 2026 program briefing</h3>
                     <p>School fees, WASH stations, food support, and local staff counts from SR&amp;C program data.</p>
-                    <p><a href="/impact">View impact figures</a></p>
+                    <p class="actions"><a class="btn btn-ghost" href="/impact">View impact figures</a></p>
                 </li>
                 <li class="card">
                     <h3>Funder packet</h3>
                     <p>Need a packet for a foundation or grant review? Write the Honiara team.</p>
-                    <p><a href="/contact?type=funder">Contact us about filings</a></p>
+                    <p class="actions"><a class="btn" href="/contact?type=funder">Contact us about filings</a></p>
                 </li>
             </ul>
         </section>
     </main>
+    <footer class="home-footer"><div class="wrap home-footer-grid"><div><a class="home-footer-brand" href="/">Solomon Rise &amp; Care</a><p>Rising together. Caring forever.</p><p class="home-footer-location">Honiara, Solomon Islands</p></div><nav aria-label="Footer"><a href="/about">Our story</a><a href="/work">Our work</a><a href="/businesses">Our businesses</a><a href="/impact">Impact map</a><a href="/accountability">Accountability</a><a href="/contact">Contact</a><a href="/donate">Donate</a><a href="/admin">Staff sign in</a></nav></div><div class="wrap home-footer-bottom">Solomon Rise &amp; Care Association <span>Education. Basic needs. Opportunity.</span></div></footer>
     <script>
     (function () {
         var years = {
