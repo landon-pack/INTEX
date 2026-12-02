@@ -14,6 +14,7 @@
     --srca-ocean: #14344F;
     --srca-sea: #1F5F8B;
     --srca-clay: #C6522A;
+    --srca-action: #AC4324;
     --srca-sand: #F4EFE6;
     --srca-paper: #FFFCF7;
     --srca-ink: #1C1917;
@@ -192,7 +193,7 @@ h2 {
 }
 
 .home-donate {
-    background: var(--srca-clay);
+    background: var(--srca-action);
     color: #fff;
     padding: 12px 18px;
     border-radius: 4px;
@@ -261,7 +262,7 @@ h2 {
     color: var(--srca-ocean);
 }
 
-.hero a {
+.hero a:not(.btn) {
     color: var(--srca-sea);
 }
 
@@ -373,11 +374,11 @@ h2 {
     gap: 24px;
     min-height: 48px;
     padding: 13px 23px;
-    background: var(--srca-clay);
+    background: var(--srca-action);
     color: #fff;
     text-decoration: none;
     font-weight: 600;
-    border: 1px solid var(--srca-clay);
+    border: 1px solid var(--srca-action);
     border-radius: 4px;
 }
 
@@ -1488,12 +1489,23 @@ img {
 }
 
 @media (max-width: 767px) {
+    .home-header {
+        position: relative;
+    }
+
     .home-primary {
         display: none;
     }
 
     .home-menu {
         display: block;
+        position: static;
+    }
+
+    .home-menu nav {
+        top: 100%;
+        right: 1rem;
+        max-width: calc(100% - 2rem);
     }
 }
 
@@ -1516,7 +1528,7 @@ img {
     }
 
     .home-header-actions {
-        gap: 16px;
+        gap: 8px;
     }
 
     .home-donate {
@@ -1545,5 +1557,15 @@ img {
 
     .btn {
         font-size: 0.9rem;
+        max-width: 100%;
+        text-align: center;
+        overflow-wrap: anywhere;
+    }
+
+    .home-brand > span,
+    .hero .wrap,
+    .contact-cards .card,
+    .home-footer nav a {
+        overflow-wrap: anywhere;
     }
 }
