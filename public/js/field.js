@@ -938,32 +938,107 @@
         });
     }
 
-    if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.register("/field/sw.js", { scope: "/field" });
-    }
-
-    drawSaves();
-    setupRecord();
-
-    var syncBtn = document.getElementById("sync-now");
-    if (syncBtn) {
-        syncBtn.addEventListener("click", function () {
-            sendPending(true);
-        });
-    }
-
-    if (document.getElementById("saves")) {
-        sendPending(false);
-        window.addEventListener("online", function () {
-            sendPending(false);
-        });
-        if (!isSlowLink()) {
-            fetch("/field/record", { credentials: "same-origin" }).catch(function () {});
+    function isFieldPhone() {
+        var ua = navigator.userAgent || "";
+        if (/iPhone|iPod|Android.+Mobile|webOS|BlackBerry|IEMobile|Opera Mini/i.test(ua)) {
+            return true;
         }
-    } else if (document.getElementById("record-form") && !editingId) {
-        sendPending(false);
-        window.addEventListener("online", function () {
+        if (/iPad|Tablet|Android/i.test(ua)) {
+            return true;
+        }
+        if (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) {
+            return true;
+        }
+        return false;
+    }
+
+    function isStandaloneApp() {
+        return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+            navigator.standalone === true;
+    }
+
+    function showComputerMessage() {
+        var main = document.querySelector("main");
+        var box = document.createElement("div");
+        var help = document.getElementById("install-help");
+        box.className = "fl-desk";
+        box.innerHTML = "<h1>Use a phone</h1><p>SRC Field is for phones. Open this page on a phone, then add it to your home screen.</p>";
+        if (main && main.parentNode) {
+            main.hidden = true;
+            main.parentNode.insertBefore(box, main);
+        }
+        if (help && help.parentNode) {
+            help.parentNode.removeChild(help);
+        }
+    }
+
+    function setupInstallHelp() {
+        var help = document.getElementById("install-help");
+        var ok;
+        var ios;
+        if (!help) {
+            return;
+        }
+        if (!isFieldPhone() || isStandaloneApp()) {
+            return;
+        }
+        try {
+            if (window.localStorage && localStorage.getItem("src-field-help") === "1") {
+                return;
+            }
+        } catch (err) {}
+        ios = /iPhone|iPad|iPod/i.test(navigator.userAgent || "") ||
+            (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+        help.className = help.className + (ios ? " is-ios" : " is-android");
+        ok = document.getElementById("install-help-ok");
+        if (ok) {
+            ok.addEventListener("click", function () {
+                try {
+                    localStorage.setItem("src-field-help", "1");
+                } catch (err2) {}
+                if (typeof help.close === "function") {
+                    help.close();
+                } else {
+                    help.hidden = true;
+                }
+            });
+        }
+        if (typeof help.showModal === "function") {
+            help.showModal();
+        }
+    }
+
+    if (!isFieldPhone()) {
+        showComputerMessage();
+    } else {
+        if ("serviceWorker" in navigator) {
+            navigator.serviceWorker.register("/field/sw.js", { scope: "/field" });
+        }
+
+        drawSaves();
+        setupRecord();
+        setupInstallHelp();
+
+        var syncBtn = document.getElementById("sync-now");
+        if (syncBtn) {
+            syncBtn.addEventListener("click", function () {
+                sendPending(true);
+            });
+        }
+
+        if (document.getElementById("saves")) {
             sendPending(false);
-        });
+            window.addEventListener("online", function () {
+                sendPending(false);
+            });
+            if (!isSlowLink()) {
+                fetch("/field/record", { credentials: "same-origin" }).catch(function () {});
+            }
+        } else if (document.getElementById("record-form") && !editingId) {
+            sendPending(false);
+            window.addEventListener("online", function () {
+                sendPending(false);
+            });
+        }
     }
 })();

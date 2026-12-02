@@ -4,12 +4,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><%= isNew ? "Add staff" : "Edit staff" %></title>
-    <link rel="stylesheet" href="/css/staff.css?v=11">
+    <link rel="stylesheet" href="/css/staff.css?v=12">
 </head>
 <body>
     <header class="sf-global">
         <a class="sf-mark" href="/admin/prospects">Solomon Rise &amp; Care</a>
-        <p class="sf-who"><%= staff.name %></p>
+        <div class="sf-account">
+            <div class="sf-account-top">
+                <p class="sf-who"><%= staff.name %></p>
+                <a class="sf-launch" href="/field">Launch field app</a>
+            </div>
+            <a class="sf-logout" href="/admin/logout">Log out</a>
+        </div>
     </header>
     <nav class="sf-appnav" aria-label="Staff">
         <a href="/admin/prospects">Inquiries</a>
@@ -21,7 +27,6 @@
         <% if (staff.role === "admin") { %>
         <a href="/admin/staff" aria-current="page">Staff</a>
         <% } %>
-        <a href="/admin/logout">Log out</a>
     </nav>
     <main class="sf-workspace">
         <div class="sf-page-layout">

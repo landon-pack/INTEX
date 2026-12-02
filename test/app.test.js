@@ -131,6 +131,8 @@ test('field app is isolated from the public site and CRM', async (t) => {
   assert.equal(login.status, 200);
   const html = await login.text();
   assert.match(html, /Sign in/);
+  assert.match(html, /id="install-help"/);
+  assert.match(html, /Put this app on your phone/);
   assert.doesNotMatch(html, /href="\/admin"/);
   assert.doesNotMatch(html, /href="\/"/);
   const home = await fetch(`${base}/field`, { redirect: 'manual' });
@@ -169,6 +171,8 @@ test('field login, idempotent sync, conflicts, and approved totals', async (t) =
   assert.match(fieldHtml, />New Log</);
   assert.match(fieldHtml, />Sync</);
   assert.match(fieldHtml, /Log out/);
+  assert.match(fieldHtml, /id="install-help"/);
+  assert.match(fieldHtml, /Put this app on your phone/);
   const recordPage = await fetch(`${base}/field/record`, { headers: { cookie: first.cookie } });
   const recordHtml = await recordPage.text();
   assert.match(recordHtml, /People helped/);
@@ -367,4 +371,29 @@ test('field login, idempotent sync, conflicts, and approved totals', async (t) =
   assert.equal(namedRow.project_name, 'New well at the school');
   assert.equal(namedRow.community_name, 'Tulagi');
   assert.ok(namedRow.latitude);
+
+  const adminPass = await fetch(`${base}/admin/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ email: 'demo@solomonrise.org', password: 'demo123' }),
+    redirect: 'manual'
+  });
+  assert.equal(adminPass.status, 302);
+  const adminCookie = cookieHeader(adminPass);
+  const mfaPage = await fetch(`${base}/admin/mfa`, { headers: { cookie: adminCookie } });
+  const mfaHtml = await mfaPage.text();
+  const codeMatch = mfaHtml.match(/Test login code \(this computer only\): <strong>(\d{6})<\/strong>/);
+  assert.ok(codeMatch);
+  const mfaPost = await fetch(`${base}/admin/mfa`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: adminCookie },
+    body: new URLSearchParams({ code: codeMatch[1] }),
+    redirect: 'manual'
+  });
+  const staffCookie = [adminCookie, cookieHeader(mfaPost)].filter(Boolean).join('; ');
+  const inquiries = await fetch(`${base}/admin/prospects`, { headers: { cookie: staffCookie } });
+  const inquiriesHtml = await inquiries.text();
+  assert.match(inquiriesHtml, /Launch field app/);
+  assert.match(inquiriesHtml, /class="sf-logout"/);
+  assert.doesNotMatch(inquiriesHtml, /sf-appnav[\s\S]*Log out/);
 });

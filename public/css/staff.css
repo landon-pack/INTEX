@@ -138,7 +138,49 @@ textarea:focus-visible {
     margin: 0;
     color: #fff;
     font-size: 0.8125rem;
+}
+
+.sf-account {
     margin-left: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.15rem;
+    text-align: right;
+}
+
+.sf-account-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.45rem 0.75rem;
+}
+
+.sf-launch {
+    display: none;
+    color: #fff;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    text-decoration: underline;
+    min-height: 44px;
+    align-items: center;
+}
+
+.sf-logout {
+    color: #fff;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-decoration: underline;
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+}
+
+@media (max-width: 52rem), (pointer: coarse) {
+    .sf-launch {
+        display: inline-flex;
+    }
 }
 
 .sf-appnav {

@@ -354,3 +354,50 @@ textarea {
 .fl-empty {
     color: var(--sf-muted);
 }
+
+.fl-desk {
+    padding: 1rem;
+    max-width: 32rem;
+    margin: 1rem auto;
+}
+
+.fl-help {
+    border: 2px solid var(--sf-brand);
+    background: var(--sf-white);
+    color: var(--sf-text);
+    padding: 1rem;
+    max-width: 22rem;
+    width: calc(100% - 2rem);
+}
+
+.fl-help::backdrop {
+    background: #000;
+    opacity: 0.45;
+}
+
+.fl-help h2 {
+    margin: 0 0 0.6rem;
+    font-size: 1.35rem;
+    color: var(--sf-brand-dark);
+}
+
+.fl-help p,
+.fl-help ol {
+    margin: 0 0 0.75rem;
+}
+
+.fl-help ol {
+    padding-left: 1.25rem;
+}
+
+.fl-help .install-ios,
+.fl-help .install-android {
+    display: none;
+}
+
+.fl-help.is-ios .install-ios,
+.fl-help.is-android .install-android,
+.fl-help:not(.is-ios):not(.is-android) .install-ios,
+.fl-help:not(.is-ios):not(.is-android) .install-android {
+    display: block;
+}
