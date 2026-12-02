@@ -7,8 +7,11 @@ let bodyParser = require("body-parser");
 let session = require("express-session");
 let multer = require("multer");
 let fs = require("fs");
+let os = require("os");
 let bcrypt = require("bcryptjs");
 let nodemailer = require("nodemailer");
+let { S3Client, PutObjectCommand, GetObjectCommand } = require("@aws-sdk/client-s3");
+let { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 // otplib builds the 6-digit codes that Google Authenticator / Authy show.
 let { generateSecret, generateURI, generate, verify } = require("otplib");
 
@@ -22,10 +25,19 @@ const partners = require("./src/partners");
 
 let STAFF_ROLES = ["admin", "editor", "viewer", "field"];
 let FIELD_UPLOAD_DIR = path.join(__dirname, "public", "uploads", "field");
+let FIELD_TEMP_DIR = path.join(os.tmpdir(), "intex-field-photos");
+let FIELD_PHOTO_BUCKET = process.env.FIELD_PHOTO_BUCKET || "";
+let fieldPhotoS3 = FIELD_PHOTO_BUCKET
+    ? new S3Client({ region: process.env.AWS_REGION || "us-east-2" })
+    : null;
 fs.mkdirSync(FIELD_UPLOAD_DIR, { recursive: true });
+fs.mkdirSync(FIELD_TEMP_DIR, { recursive: true });
 let fieldPhotos = multer({
-    dest: FIELD_UPLOAD_DIR,
-    limits: { fileSize: 1 * 1024 * 1024 }
+    dest: FIELD_TEMP_DIR,
+    limits: { fileSize: 1 * 1024 * 1024 },
+    fileFilter: function (req, file, callback) {
+        callback(file.mimetype === "image/jpeg" ? null : new Error("Only JPEG photos are accepted."), file.mimetype === "image/jpeg");
+    }
 });
 let PROSPECT_STATUSES = ["New", "Contacted", "In conversation", "Partner/Donor", "Closed"];
 let PROSPECT_KINDS = ["Person", "Organization"];
@@ -404,6 +416,19 @@ function requireRole() {
         }
         next();
     };
+}
+
+// S3 keeps shared field photos private. Only these routes create short-lived links to them.
+async function redirectToFieldPhoto(res, photoFileKey) {
+    let match = String(photoFileKey || "").match(/^s3:\/\/([^/]+)\/(.+)$/);
+    if (!match || !fieldPhotoS3 || match[1] !== FIELD_PHOTO_BUCKET) {
+        return res.sendStatus(404);
+    }
+    let url = await getSignedUrl(fieldPhotoS3, new GetObjectCommand({
+        Bucket: match[1],
+        Key: match[2]
+    }), { expiresIn: 300 });
+    res.redirect(302, url);
 }
 
 function canEditCrm(staff) {
@@ -1125,6 +1150,29 @@ app.get("/work", async (req, res) => {
     await renderManagedPage("work", res);
 });
 
+// Public links are issued only for approved photos with active consent records.
+app.get("/impact/photo/:photoId", async (req, res) => {
+    try {
+        let photo = await getDb()("entry_photo as p")
+            .join("field_entry as e", "e.entry_id", "p.entry_id")
+            .where("p.photo_id", req.params.photoId)
+            .andWhere("e.review_status", "approved")
+            .select("p.photo_file_key")
+            .first();
+        if (!photo || !String(photo.photo_file_key || "").startsWith("s3://")) {
+            return res.sendStatus(404);
+        }
+        let consents = await getDb()("photo_consent").where({ photo_id: req.params.photoId });
+        if (!consents.length || consents.some(function (consent) { return !!consent.consent_withdrawn_at; })) {
+            return res.sendStatus(404);
+        }
+        await redirectToFieldPhoto(res, photo.photo_file_key);
+    } catch (err) {
+        console.error(err);
+        res.sendStatus(503);
+    }
+});
+
 app.get("/impact", async (req, res) => {
     // Treat localhost as a preview even when it connects to a configured database.
     let localMapPreview = isLocalDemo() || ["localhost", "127.0.0.1", "::1"].includes(req.hostname);
@@ -1401,7 +1449,14 @@ app.post("/field/api/sync", requireFieldStaff, async (req, res) => {
     }
 });
 
-app.post("/field/api/photos", requireFieldStaff, fieldPhotos.single("file"), async (req, res) => {
+app.post("/field/api/photos", requireFieldStaff, function (req, res, next) {
+    fieldPhotos.single("file")(req, res, function (err) {
+        if (err) {
+            return res.status(400).json({ error: "invalid photo" });
+        }
+        next();
+    });
+}, async (req, res) => {
     try {
         if (!req.file) {
             return res.status(400).json({ error: "missing file" });
@@ -1414,11 +1469,36 @@ app.post("/field/api/photos", requireFieldStaff, fieldPhotos.single("file"), asy
             fs.unlink(req.file.path, function () {});
             return res.status(404).json({ error: "missing entry" });
         }
+        let metas = fieldWork.parseJson(entry.photo_json, []);
+        let meta = metas.find(function (row) {
+            return Number(row.photo_order) === order;
+        }) || metas[order - 1] || {};
+        if (!meta.consent_ok || !meta.person_first_name) {
+            fs.unlink(req.file.path, function () {});
+            return res.status(400).json({ error: "need consent" });
+        }
+        if (meta.is_child && !meta.guardian_first_name) {
+            fs.unlink(req.file.path, function () {});
+            return res.status(400).json({ error: "need guardian" });
+        }
         let ext = ".jpg";
         let stored = entry.entry_id + "-" + order + ext;
         let dest = path.join(FIELD_UPLOAD_DIR, stored);
-        fs.renameSync(req.file.path, dest);
-        let photoKey = "/uploads/field/" + stored;
+        let photoKey;
+        if (fieldPhotoS3) {
+            let objectKey = "uploads/field/" + stored;
+            await fieldPhotoS3.send(new PutObjectCommand({
+                Bucket: FIELD_PHOTO_BUCKET,
+                Key: objectKey,
+                Body: fs.createReadStream(req.file.path),
+                ContentType: "image/jpeg"
+            }));
+            photoKey = "s3://" + FIELD_PHOTO_BUCKET + "/" + objectKey;
+            fs.unlink(req.file.path, function () {});
+        } else {
+            fs.renameSync(req.file.path, dest);
+            photoKey = "/uploads/field/" + stored;
+        }
         let existingPhoto = await getDb()("entry_photo").where({
             entry_id: entry.entry_id,
             photo_order: order
@@ -1433,24 +1513,6 @@ app.post("/field/api/photos", requireFieldStaff, fieldPhotos.single("file"), asy
                 photo_file_key: photoKey
             }, "photo_id");
         }
-        let metas = fieldWork.parseJson(entry.photo_json, []);
-        let meta = metas.find(function (row) {
-            return Number(row.photo_order) === order;
-        }) || metas[order - 1] || {};
-        if (!meta.consent_ok || !meta.person_first_name) {
-            fs.unlink(dest, function () {});
-            if (!existingPhoto) {
-                await getDb()("entry_photo").where({ photo_id: photoId }).del();
-            }
-            return res.status(400).json({ error: "need consent" });
-        }
-        if (meta.is_child && !meta.guardian_first_name) {
-            fs.unlink(dest, function () {});
-            if (!existingPhoto) {
-                await getDb()("entry_photo").where({ photo_id: photoId }).del();
-            }
-            return res.status(400).json({ error: "need guardian" });
-        }
         let already = await getDb()("photo_consent").where({ photo_id: photoId }).first();
         if (!already) {
             await getDb()("photo_consent").insert({
@@ -1463,6 +1525,9 @@ app.post("/field/api/photos", requireFieldStaff, fieldPhotos.single("file"), asy
         }
         res.json({ ok: true, photo_id: photoId });
     } catch (err) {
+        if (req.file && req.file.path && fs.existsSync(req.file.path)) {
+            fs.unlink(req.file.path, function () {});
+        }
         console.error(err);
         res.status(503).json({ error: "not saved" });
     }
@@ -1653,12 +1718,30 @@ app.get("/admin/entries/:id", requireStaff, requireRole("admin", "editor"), asyn
     let photos = await getDb()("entry_photo").where({ entry_id: entry.entry_id }).orderBy("photo_order");
     let consents = await getDb()("photo_consent").whereIn("photo_id", photos.map(function (row) { return row.photo_id; }).concat([0]));
     photos.forEach(function (photo) {
-        photo.url = photo.photo_file_key;
+        photo.url = String(photo.photo_file_key || "").startsWith("s3://")
+            ? "/admin/entries/" + entry.entry_id + "/photos/" + photo.photo_id
+            : photo.photo_file_key;
         let names = consents.filter(function (row) { return String(row.photo_id) === String(photo.photo_id); });
         photo.caption = names.map(function (row) { return row.person_first_name; }).join(", ") || photo.caption;
     });
     entry.consent_summary = consents.length ? (consents.length + " consent record(s)") : "";
     res.render("admin-entry", { staff: req.staff, entry: entry, photos: photos });
+});
+
+app.get("/admin/entries/:id/photos/:photoId", requireStaff, requireRole("admin", "editor"), async (req, res) => {
+    try {
+        let photo = await getDb()("entry_photo")
+            .where({ entry_id: req.params.id, photo_id: req.params.photoId })
+            .first();
+        if (!photo) return res.sendStatus(404);
+        if (String(photo.photo_file_key || "").startsWith("s3://")) {
+            return redirectToFieldPhoto(res, photo.photo_file_key);
+        }
+        res.redirect(photo.photo_file_key);
+    } catch (err) {
+        console.error(err);
+        res.sendStatus(503);
+    }
 });
 
 app.post("/admin/entries/:id/review", requireStaff, requireRole("admin", "editor"), async (req, res) => {
