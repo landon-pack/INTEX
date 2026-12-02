@@ -747,13 +747,35 @@ async function insertAndId(table, fields, idColumn) {
 let MANAGED_PAGES = [
     { slug: "home", name: "Home", view: "index", path: "/" },
     { slug: "about", name: "About", view: "about", path: "/about" },
-    { slug: "get-involved", name: "Get Involved", view: "get-involved", path: "/get-involved" }
+    { slug: "get-involved", name: "Get Involved", view: "get-involved", path: "/get-involved" },
+    { slug: "work", name: "Our Work", view: "work", path: "/work" },
+    { slug: "impact", name: "Impact", view: "impact", path: "/impact" },
+    { slug: "businesses", name: "Our Businesses", view: "businesses", path: "/businesses" },
+    { slug: "accountability", name: "Accountability", view: "accountability", path: "/accountability" },
+    { slug: "donate", name: "Donate", view: "donation", path: "/donate" },
+    { slug: "contact", name: "Contact", view: "contact", path: "/contact" }
 ];
+
+// Public catch-all and the new-page form both refuse these. "new" is the create form.
+let RESERVED_SLUGS = ["admin", "field", "health", "css", "js", "images", "uploads", "login", "mfa", "api", "contact", "new"];
 
 function managedPage(slug) {
     return MANAGED_PAGES.find(function (page) {
         return page.slug === slug;
     });
+}
+
+async function pageMeta(slug) {
+    let builtin = managedPage(slug);
+    if (builtin) return builtin;
+    let page = await pageBySlug(slug);
+    if (!page) return null;
+    return {
+        slug: page.page_slug,
+        name: page.page_name,
+        view: "page",
+        path: "/" + page.page_slug
+    };
 }
 
 function starterBlocks(slug) {
@@ -800,18 +822,106 @@ function starterBlocks(slug) {
             { block_type: "cta", button_label: "Contact", button_link: "/contact" }
         ];
     }
+    if (slug === "get-involved") {
+        return [
+            { block_type: "kicker", heading: "Join the work" },
+            { block_type: "hero", heading: "Bring your support, skills, or ideas.", text: "Solomon Rise and Care is widening its donor base beyond the Lindley family. People, universities, and businesses can help families in the Solomon Islands stay in school, live in safer homes, and learn a job." },
+            { block_type: "body", text: "Choose the path that fits you. We’ll use your inquiry to understand what you have in mind and who should follow up." },
+            { block_type: "heading", heading: "Ways to get involved" },
+            { block_type: "pillar", heading: "Give or fund the work", text: "Support education, clean water and shelter, or locally led job creation. Funders can also contact us to discuss priorities, proposals, and reporting.", button_label: "Talk with us about giving", button_link: "/contact?type=donor", caption: "I represent a foundation or funder", record_type: "/contact?type=funder" },
+            { block_type: "pillar", heading: "Partner as a university", text: "Bring a student team’s skills to a practical challenge. Tell us about your program, the problem you hope to work on, and the kind of support your team needs.", button_label: "Discuss a university project", button_link: "/contact?type=university" },
+            { block_type: "pillar", heading: "Partner as a business", text: "Share business expertise, mentoring, or in-kind support, or explore ways to work with SR&C’s local businesses.", button_label: "Explore a business partnership", button_link: "/contact?type=business" },
+            { block_type: "heading", heading: "Have a different way to help?" },
+            { block_type: "body", text: "Volunteers and mentors can share their experience, time, or professional skills. Tell us what you would like to contribute and we’ll route your message to the right person." },
+            { block_type: "cta", button_label: "Offer to volunteer or mentor", button_link: "/contact?type=volunteer" },
+            { block_type: "cta", button_label: "Learn about our work", button_link: "/work" }
+        ];
+    }
+    if (slug === "work") {
+        return [
+            { block_type: "kicker", heading: "Education, homes, water, and work" },
+            { block_type: "hero", heading: "Our work starts with what a family needs.", text: "Solomon Rise and Care helps children stay in school, repairs homes, installs clean water, and hires people so they can learn a job." },
+            { block_type: "heading", heading: "Program areas" },
+            { block_type: "pillar", heading: "Education support", text: "Tuition from nursery through Form 7. SRCA is an authorized provider of Church P-13 funds, so school fees are channelled according to the welfare principles of The Church of Jesus Christ of Latter-day Saints. Uniforms, books, and supplies go only to families with no income. Mentoring covers academic and spiritual growth. Higher education and vocational training are supported where possible.", photo_file: "/images/education.jpg", caption: "Students in green school uniforms sitting at desks in a classroom." },
+            { block_type: "pillar", heading: "Housing repair", text: "Structural repairs for widows, the elderly, and single parents. Homes are reinforced against cyclones and other disasters so families have a safe, liveable place to live.", photo_file: "/images/home-repair-before.jpg", caption: "A house with damaged corrugated metal siding and exposed framing." },
+            { block_type: "pillar", heading: "Clean water and sanitation", text: "Water tanks, washing sinks, and sanitation so families have safe drinking water and a place to wash. Local crews install the stations.", photo_file: "/images/water-tank.jpg", caption: "A water tank installed beside a house." },
+            { block_type: "heading", heading: "Humanitarian assistance and jobs" },
+            { block_type: "body", text: "The association also extends aid during emergencies, in partnership with local Church leaders, and supports widows, the elderly, and families with disabilities." },
+            { block_type: "body", text: "On the job-creation side, SRCA starts businesses it owns and hires community members so they learn to hold a job before running a business of their own. That followed an earlier round of more than 600 microloans, most of which did not last." },
+            { block_type: "cta", button_label: "Our businesses", button_link: "/businesses" },
+            { block_type: "cta", button_label: "Ask about the work", button_link: "/contact" }
+        ];
+    }
+    if (slug === "impact") {
+        return [
+            { block_type: "hero", heading: "Impact", text: "Numbers below come from approved field visits. The map itself will come later." },
+            { block_type: "heading", heading: "Results" },
+            { block_type: "body", text: "No approved field entries yet. Public totals stay at zero until an admin accepts a visit." }
+        ];
+    }
+    if (slug === "businesses") {
+        return [
+            { block_type: "kicker", heading: "A job first, then a business" },
+            { block_type: "hero", heading: "Businesses SRCA owns, so people can learn a job", text: "Two 6-month pilots are how Solomon Rise and Care is building businesses it owns." },
+            { block_type: "body", text: "The association employs local Church members on education, water, and housing projects. Most of its 600-plus microloans did not lead to lasting businesses. Many borrowers had never held a job, and some needed the money for family expenses. SRCA now helps people gain work experience before they start a business of their own." },
+            { block_type: "heading", heading: "Café and shave ice shop" },
+            { block_type: "body", text: "6-month pilot, not yet open. Led by the SR&C women's team. The shop is meant for local customers, not hotel guests. A location is still being chosen outside the hotels. The shop is not trading yet, so it is not self-sustaining." },
+            { block_type: "heading", heading: "Farming and gardens" },
+            { block_type: "body", text: "6-month pilot. This pilot will raise chickens, pigs, and crops to sell in local markets. Poultry demand is high, and one supplier currently imports all the day-old chicks. The pilot is still in planning and is not yet self-sustaining." },
+            { block_type: "heading", heading: "HER Project" },
+            { block_type: "body", text: "Possible pilot, not an SR&C-owned business. This idea is under discussion with World Vision. Women would make and sell reusable sanitary pads, paired with menstrual health education for girls in Makira Province. It is not a confirmed partnership." },
+            { block_type: "cta", button_label: "Contact", button_link: "/contact" },
+            { block_type: "cta", button_label: "Our work", button_link: "/work" }
+        ];
+    }
+    if (slug === "accountability") {
+        return [
+            { block_type: "hero", heading: "Accountability", text: "See what your support helps fund and where to request financial and governance records." },
+            { block_type: "heading", heading: "Where the money goes" },
+            { block_type: "body", text: "Education. School fees and supplies for students whose families need support. Basic needs. Water and sanitation facilities, repairs to homes, and food support. Job creation. Local businesses that provide paid work and practical experience." },
+            { block_type: "body", text: "Funding has come primarily from Corey and Janis Lindley in the United States, with other donors and potential Church grants. The association uses cash-based accounting. Expenditures are reviewed and approved, and monthly reports go to donors and authorities." },
+            { block_type: "heading", heading: "Reports" },
+            { block_type: "body", text: "Monthly reports are prepared for donors. Annual reports will be posted here when the association releases them. Until then, request them through the contact form." },
+            { block_type: "cta", button_label: "Request financial reports", button_link: "/contact?type=funder" },
+            { block_type: "heading", heading: "Legal status" },
+            { block_type: "body", text: "Solomon Rise and Care Association is registered in the Solomon Islands as CT 134 of 2026 under the Charitable Trust Act. It operates as a non-profit. Decisions are made by a committee in consultation with donors and partners." },
+            { block_type: "cta", button_label: "Request governance documents", button_link: "/contact?type=funder" }
+        ];
+    }
+    if (slug === "donate") {
+        return [
+            { block_type: "kicker", heading: "Give with purpose" },
+            { block_type: "hero", heading: "Help communities learn, earn, and grow.", text: "Your partnership can support locally led work in education, basic needs, and job creation across the Solomon Islands." },
+            { block_type: "body", text: "Solomon Rise & Care works with local teams to respond to needs and create opportunities that can grow over time." },
+            { block_type: "cta", button_label: "Talk with our team about giving", button_link: "/contact?type=donor" },
+            { block_type: "cta", button_label: "See our accountability information", button_link: "/accountability" },
+            { block_type: "heading", heading: "Where your partnership can help" },
+            { block_type: "pillar", heading: "Education", text: "Help children and youth access school fees, uniforms, books, supplies, and mentoring." },
+            { block_type: "pillar", heading: "Clean water and shelter", text: "Support essential water and sanitation facilities, home repairs, and safer housing for families facing hardship." },
+            { block_type: "pillar", heading: "Local jobs and businesses", text: "Support a job-first approach that helps community members build work experience before starting businesses of their own." },
+            { block_type: "heading", heading: "Give in a way that fits you" },
+            { block_type: "pillar", heading: "Individual donors", text: "Ask our team about giving options and which current needs your support could address.", button_label: "Start a giving conversation", button_link: "/contact?type=donor" },
+            { block_type: "pillar", heading: "Foundations and institutional funders", text: "Discuss a program area, reporting needs, or a proposal for a potential partnership.", button_label: "Discuss a funding partnership", button_link: "/contact?type=funder" },
+            { block_type: "pillar", heading: "Businesses and other partners", text: "Explore expertise, mentoring, student projects, or in-kind support with the SR&C team.", button_label: "Explore a partnership", button_link: "/contact?type=business" },
+            { block_type: "heading", heading: "Clear information for every partner" },
+            { block_type: "body", text: "We want donors and partners to understand what SR&C is working on and how the work is progressing. Visit the accountability page for governance and reporting information, and contact us with questions about a specific program or giving option." },
+            { block_type: "cta", button_label: "Review accountability", button_link: "/accountability" },
+            { block_type: "cta", button_label: "Contact SR&C", button_link: "/contact?type=donor" }
+        ];
+    }
+    if (slug === "contact") {
+        return [
+            { block_type: "kicker", heading: "Start a conversation" },
+            { block_type: "hero", heading: "Contact Solomon Rise & Care", text: "Have a question, partnership idea, or offer of support? Tell us a little about it and our team will follow up." },
+            { block_type: "heading", heading: "Reach the Honiara office" },
+            { block_type: "body", text: "Solomon Rise and Care Association, Unit F, Ace Compound, Kukum Highway, Honiara, Solomon Islands. PO Box 739, Honiara." },
+            { block_type: "body", text: "Phone: +677 715 0132 or +677 756 6868. Email: solomonriseandcare@gmail.com." },
+            { block_type: "body", text: "You can also use the form. For how donations are used, see the accountability page." }
+        ];
+    }
     return [
-        { block_type: "kicker", heading: "Join the work" },
-        { block_type: "hero", heading: "Bring your support, skills, or ideas.", text: "Solomon Rise and Care is widening its donor base beyond the Lindley family. People, universities, and businesses can help families in the Solomon Islands stay in school, live in safer homes, and learn a job." },
-        { block_type: "body", text: "Choose the path that fits you. We’ll use your inquiry to understand what you have in mind and who should follow up." },
-        { block_type: "heading", heading: "Ways to get involved" },
-        { block_type: "pillar", heading: "Give or fund the work", text: "Support education, clean water and shelter, or locally led job creation. Funders can also contact us to discuss priorities, proposals, and reporting.", button_label: "Talk with us about giving", button_link: "/contact?type=donor", caption: "I represent a foundation or funder", record_type: "/contact?type=funder" },
-        { block_type: "pillar", heading: "Partner as a university", text: "Bring a student team’s skills to a practical challenge. Tell us about your program, the problem you hope to work on, and the kind of support your team needs.", button_label: "Discuss a university project", button_link: "/contact?type=university" },
-        { block_type: "pillar", heading: "Partner as a business", text: "Share business expertise, mentoring, or in-kind support, or explore ways to work with SR&C’s local businesses.", button_label: "Explore a business partnership", button_link: "/contact?type=business" },
-        { block_type: "heading", heading: "Have a different way to help?" },
-        { block_type: "body", text: "Volunteers and mentors can share their experience, time, or professional skills. Tell us what you would like to contribute and we’ll route your message to the right person." },
-        { block_type: "cta", button_label: "Offer to volunteer or mentor", button_link: "/contact?type=volunteer" },
-        { block_type: "cta", button_label: "Learn about our work", button_link: "/work" }
+        { block_type: "hero", heading: "New page", text: "" },
+        { block_type: "body", text: "" }
     ];
 }
 
@@ -873,10 +983,12 @@ async function pageBySlug(slug) {
 }
 
 async function versionFor(page, versionNumber) {
+    if (!page) return null;
     let db = getDb();
     if (versionNumber) {
         return db("page_version").where({ page_id: page.page_id, version_number: versionNumber }).first();
     }
+    // Latest saved version, draft or published. Preview uses this, not the live row.
     return db("page_version").where({ page_id: page.page_id }).orderBy("version_number", "desc").first();
 }
 
@@ -904,13 +1016,21 @@ async function publishedBlocks(slug) {
 
 async function renderManagedPage(slug, res, extra) {
     let meta = managedPage(slug);
+    if (!meta) {
+        res.status(404).send("Page not found.");
+        return;
+    }
     let blocks = [];
     try {
         blocks = await publishedBlocks(slug);
     } catch (err) {
         console.error(err);
     }
-    res.render(meta.view, Object.assign({ blocks: blocks, previewNote: null }, extra || {}));
+    res.render(meta.view, Object.assign({
+        blocks: blocks,
+        previewNote: null,
+        meta: { name: meta.name, slug: meta.slug, path: meta.path }
+    }, extra || {}));
 }
 
 function canEditPages(staff) {
@@ -949,8 +1069,8 @@ app.get("/about", async (req, res) => {
     await renderManagedPage("about", res);
 });
 
-app.get("/work", (req, res) => {
-    res.render("work");
+app.get("/work", async (req, res) => {
+    await renderManagedPage("work", res);
 });
 
 app.get("/impact", async (req, res) => {
@@ -967,19 +1087,19 @@ app.get("/impact", async (req, res) => {
     } catch (err) {
         console.error(err);
     }
-    res.render("impact", { impactTotals: impactTotals });
+    await renderManagedPage("impact", res, { impactTotals: impactTotals });
 });
 
-app.get("/businesses", (req, res) => {
-    res.render("businesses");
+app.get("/businesses", async (req, res) => {
+    await renderManagedPage("businesses", res);
 });
 
-app.get("/accountability", (req, res) => {
-    res.render("accountability");
+app.get("/accountability", async (req, res) => {
+    await renderManagedPage("accountability", res);
 });
 
-app.get("/donate", (req, res) => {
-    res.render("donation");
+app.get("/donate", async (req, res) => {
+    await renderManagedPage("donate", res);
 });
 
 app.get("/get-involved", async (req, res) => {
@@ -987,13 +1107,13 @@ app.get("/get-involved", async (req, res) => {
 });
 
 // Public inquiry form. POST inserts a prospect row; that is the inquiry table in the CRM.
-app.get("/contact", (req, res) => {
+app.get("/contact", async (req, res) => {
     // Keep only inquiry types that the contact form recognizes, then pass the selection to its template.
     let inquiryTypes = ["donor", "funder", "university", "business", "volunteer", "other"];
     let inquiryType = inquiryTypes.includes(req.query.type) ? req.query.type : "";
     let sent = req.session.contactSent === true;
     delete req.session.contactSent;
-    res.render("contact", {
+    await renderManagedPage("contact", res, {
         inquiryType: inquiryType,
         sent: sent
     });
@@ -1555,11 +1675,9 @@ app.post("/admin/conflicts/:id/resolve", requireStaff, requireRole("admin", "edi
     res.redirect("/admin/entries/" + keepId);
 });
 
-app.get("/admin/pages", requireStaff, requireRole("admin", "editor"), async (req, res) => {
+app.get("/admin/pages", requireStaff, requireRole("admin"), async (req, res) => {
     try {
-        let rows = await getDb()("page").whereIn("page_slug", MANAGED_PAGES.map(function (page) {
-            return page.slug;
-        })).orderBy("page_name");
+        let rows = await getDb()("page").orderBy("page_name");
         for (let i = 0; i < rows.length; i += 1) {
             rows[i] = await withPublishedNumber(rows[i]);
         }
@@ -1568,7 +1686,8 @@ app.get("/admin/pages", requireStaff, requireRole("admin", "editor"), async (req
             pages: rows,
             canEdit: canEditPages(req.staff),
             saved: req.query.saved === "1",
-            published: req.query.published === "1"
+            published: req.query.published === "1",
+            created: req.query.created === "1"
         });
     } catch (err) {
         console.error(err);
@@ -1576,22 +1695,86 @@ app.get("/admin/pages", requireStaff, requireRole("admin", "editor"), async (req
     }
 });
 
-app.get("/admin/pages/:slug/preview", requireStaff, requireRole("admin", "editor"), async (req, res) => {
-    let meta = managedPage(req.params.slug);
+app.get("/admin/pages/new", requireStaff, requireRole("admin"), (req, res) => {
+    res.render("admin-page-new", {
+        staff: req.staff,
+        error: "",
+        name: "",
+        slug: ""
+    });
+});
+
+app.post("/admin/pages/new", requireStaff, requireRole("admin"), async (req, res) => {
+    let name = (req.body.name || "").trim();
+    let slug = (req.body.slug || "").trim().toLowerCase();
+    function show(error) {
+        res.status(400).render("admin-page-new", {
+            staff: req.staff,
+            error: error,
+            name: name,
+            slug: slug
+        });
+    }
+    if (!name) return show("Enter a page name.");
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
+        return show("Use lowercase letters, numbers, and hyphens.");
+    }
+    if (RESERVED_SLUGS.indexOf(slug) !== -1) {
+        return show("That address is reserved.");
+    }
+    try {
+        let db = getDb();
+        let existing = await db("page").where({ page_slug: slug }).first();
+        if (existing) return show("A page with that slug already exists.");
+        let pageId = await insertAndId("page", {
+            page_slug: slug,
+            page_name: name,
+            page_kind: "public",
+            published_version_id: null
+        }, "page_id");
+        let versionId = await insertAndId("page_version", {
+            page_id: pageId,
+            saved_by: req.staff.staff_id,
+            version_number: 1,
+            status: "published",
+            published_at: new Date(),
+            change_note: "New page"
+        }, "page_version_id");
+        await db("block").insert(blockWriteFields({ block_type: "hero", heading: "New page", text: "" }, 1, versionId));
+        await db("block").insert(blockWriteFields({ block_type: "body", text: "" }, 2, versionId));
+        await db("page").where({ page_id: pageId }).update({ published_version_id: versionId });
+        res.redirect("/admin/pages/" + slug);
+    } catch (err) {
+        console.error(err);
+        res.status(503).send("The page could not be created.");
+    }
+});
+
+app.get("/admin/pages/:slug/preview", requireStaff, requireRole("admin"), async (req, res) => {
+    let builtin = managedPage(req.params.slug);
+    let meta = builtin || await pageMeta(req.params.slug);
     if (!meta) return res.status(404).send("Page not found.");
     try {
         let page = await pageBySlug(meta.slug);
+        if (!page) return res.status(404).send("Page not found.");
         let version = await versionFor(page);
         let blocks = await blocksForVersion(version);
-        res.render(meta.view, { blocks: blocks, previewNote: "Draft preview. This is not the public page yet." });
+        let locals = {
+            blocks: blocks,
+            previewNote: "Draft. Not live yet.",
+            meta: { name: meta.name, slug: meta.slug, path: meta.path },
+            inquiryType: "",
+            sent: false
+        };
+        res.render(builtin ? builtin.view : "page", locals);
     } catch (err) {
         console.error(err);
         res.status(503).send("The preview could not be loaded.");
     }
 });
 
-app.get("/admin/pages/:slug", requireStaff, requireRole("admin", "editor"), async (req, res) => {
-    let meta = managedPage(req.params.slug);
+app.get("/admin/pages/:slug", requireStaff, requireRole("admin"), async (req, res) => {
+    let meta = await pageMeta(req.params.slug);
     if (!meta) return res.status(404).send("Page not found.");
     try {
         let page = await withPublishedNumber(await pageBySlug(meta.slug));
@@ -1613,12 +1796,13 @@ app.get("/admin/pages/:slug", requireStaff, requireRole("admin", "editor"), asyn
     }
 });
 
-app.post("/admin/pages/:slug", requireStaff, requireRole("admin", "editor"), async (req, res) => {
-    let meta = managedPage(req.params.slug);
+app.post("/admin/pages/:slug", requireStaff, requireRole("admin"), async (req, res) => {
+    let meta = await pageMeta(req.params.slug);
     if (!meta) return res.status(404).send("Page not found.");
     try {
         let db = getDb();
         let page = await pageBySlug(meta.slug);
+        if (!page) return res.status(404).send("Page not found.");
         let latest = await versionFor(page);
         let nextNumber = latest ? latest.version_number + 1 : 1;
         let versionId = await insertAndId("page_version", {
@@ -1655,11 +1839,12 @@ app.post("/admin/pages/:slug", requireStaff, requireRole("admin", "editor"), asy
     }
 });
 
-app.post("/admin/pages/:slug/publish", requireStaff, requireRole("admin", "editor"), async (req, res) => {
-    let meta = managedPage(req.params.slug);
+app.post("/admin/pages/:slug/publish", requireStaff, requireRole("admin"), async (req, res) => {
+    let meta = await pageMeta(req.params.slug);
     if (!meta) return res.status(404).send("Page not found.");
     try {
         let page = await pageBySlug(meta.slug);
+        if (!page) return res.status(404).send("Page not found.");
         let latest = await versionFor(page);
         if (!latest) return res.status(400).send("Save a draft first.");
         await getDb()("page_version").where({ page_version_id: latest.page_version_id }).update({
@@ -1674,12 +1859,13 @@ app.post("/admin/pages/:slug/publish", requireStaff, requireRole("admin", "edito
     }
 });
 
-app.post("/admin/pages/:slug/restore", requireStaff, requireRole("admin", "editor"), async (req, res) => {
-    let meta = managedPage(req.params.slug);
+app.post("/admin/pages/:slug/restore", requireStaff, requireRole("admin"), async (req, res) => {
+    let meta = await pageMeta(req.params.slug);
     if (!meta) return res.status(404).send("Page not found.");
     try {
         let db = getDb();
         let page = await pageBySlug(meta.slug);
+        if (!page) return res.status(404).send("Page not found.");
         let source = await versionFor(page, Number(req.body.version_number));
         if (!source) return res.status(404).send("Version not found.");
         let blocks = await blocksForVersion(source);
@@ -2128,6 +2314,24 @@ app.post("/admin/staff/:id/delete", requireStaff, requireRole("admin"), async (r
     } catch (err) {
         console.error(err);
         res.status(503).send("The user could not be deleted.");
+    }
+});
+
+app.get("/:slug", async (req, res, next) => {
+    let slug = req.params.slug || "";
+    if (!slug || slug.indexOf(".") !== -1 || RESERVED_SLUGS.indexOf(slug) !== -1) return next();
+    try {
+        let page = await pageBySlug(slug);
+        if (!page || !page.published_version_id) return res.status(404).send("Page not found.");
+        let blocks = await publishedBlocks(slug);
+        res.render("page", {
+            blocks: blocks,
+            previewNote: null,
+            meta: { name: page.page_name, slug: page.page_slug, path: "/" + page.page_slug }
+        });
+    } catch (err) {
+        console.error(err);
+        res.status(503).send("The page could not be loaded.");
     }
 });
 

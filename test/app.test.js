@@ -124,6 +124,34 @@ async function loginField(base, email, password) {
   return { status: res.status, location: res.headers.get('location'), cookie: cookieHeader(res) };
 }
 
+async function loginAdmin(base, email, password) {
+  const adminPass = await fetch(`${base}/admin/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ email, password }),
+    redirect: 'manual'
+  });
+  const adminCookie = cookieHeader(adminPass);
+  const mfaPage = await fetch(`${base}/admin/mfa`, { headers: { cookie: adminCookie } });
+  const mfaHtml = await mfaPage.text();
+  const codeMatch = mfaHtml.match(/Test login code \(this computer only\): <strong>(\d{6})<\/strong>/);
+  if (!codeMatch) {
+    return { status: adminPass.status, cookie: '', mfaStatus: mfaPage.status };
+  }
+  const mfaPost = await fetch(`${base}/admin/mfa`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: adminCookie },
+    body: new URLSearchParams({ code: codeMatch[1] }),
+    redirect: 'manual'
+  });
+  const staffCookie = [adminCookie, cookieHeader(mfaPost)].filter(Boolean).join('; ');
+  return {
+    status: mfaPost.status,
+    location: mfaPost.headers.get('location'),
+    cookie: staffCookie
+  };
+}
+
 test('field app is isolated from the public site and CRM', async (t) => {
   const { server, base } = await start();
   t.after(() => new Promise(resolve => server.close(resolve)));
@@ -396,4 +424,94 @@ test('field login, idempotent sync, conflicts, and approved totals', async (t) =
   assert.match(inquiriesHtml, /Launch field app/);
   assert.match(inquiriesHtml, /class="sf-logout"/);
   assert.doesNotMatch(inquiriesHtml, /sf-appnav[\s\S]*Log out/);
+});
+
+test('admin can list, edit, and publish a page; field and editor cannot', async (t) => {
+  let sqliteOk = true;
+  try {
+    require('sqlite3');
+  } catch {
+    sqliteOk = false;
+  }
+  if (!sqliteOk) {
+    t.skip('sqlite3 native module is not available');
+    return;
+  }
+  const bcrypt = require('bcryptjs');
+  const { getDb } = require('../src/db');
+  await app.ensureTables();
+  const { server, base } = await start();
+  t.after(async () => {
+    await new Promise(resolve => server.close(resolve));
+    await app.closeDb();
+  });
+
+  const field = await loginField(base, 'field@solomonrise.org', 'demo123');
+  assert.equal(field.status, 302);
+  assert.ok(field.cookie);
+  const fieldPages = await fetch(`${base}/admin/pages`, {
+    headers: { cookie: field.cookie },
+    redirect: 'manual'
+  });
+  assert.equal(fieldPages.status, 302);
+  assert.equal(fieldPages.headers.get('location'), '/field');
+  const fieldCreate = await fetch(`${base}/admin/pages/new`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: field.cookie },
+    body: new URLSearchParams({ name: 'Night test', slug: `blocked-${Date.now()}` }),
+    redirect: 'manual'
+  });
+  assert.equal(fieldCreate.status, 302);
+  assert.equal(fieldCreate.headers.get('location'), '/field');
+
+  const admin = await loginAdmin(base, 'demo@solomonrise.org', 'demo123');
+  assert.equal(admin.status, 302);
+  assert.ok(admin.cookie);
+
+  const list = await fetch(`${base}/admin/pages`, { headers: { cookie: admin.cookie } });
+  assert.equal(list.status, 200);
+  const listHtml = await list.text();
+  assert.match(listHtml, /Work/);
+  assert.match(listHtml, /Contact/);
+  assert.match(listHtml, /New page/);
+
+  const edit = await fetch(`${base}/admin/pages/work`, { headers: { cookie: admin.cookie } });
+  assert.equal(edit.status, 200);
+  assert.match(await edit.text(), /Edit (Our )?Work/);
+
+  const work = await fetch(`${base}/work`);
+  assert.equal(work.status, 200);
+
+  const editorEmail = `editor-${Date.now()}@solomonrise.org`;
+  await getDb()('staff').insert({
+    email: editorEmail,
+    first_name: 'Page',
+    last_name: 'Editor',
+    role: 'editor',
+    active: true,
+    mfa_enrolled: false,
+    password_hash: await bcrypt.hash('demo123', 10)
+  });
+  const editor = await loginAdmin(base, editorEmail, 'demo123');
+  assert.equal(editor.status, 302);
+  assert.ok(editor.cookie);
+  const editorPages = await fetch(`${base}/admin/pages`, {
+    headers: { cookie: editor.cookie },
+    redirect: 'manual'
+  });
+  assert.equal(editorPages.status, 403);
+  assert.match(await editorPages.text(), /You do not have access/);
+
+  const slug = `night-test-${Date.now()}`;
+  const created = await fetch(`${base}/admin/pages/new`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: admin.cookie },
+    body: new URLSearchParams({ name: 'Night test', slug }),
+    redirect: 'manual'
+  });
+  assert.equal(created.status, 302);
+  assert.equal(created.headers.get('location'), `/admin/pages/${slug}`);
+  const live = await fetch(`${base}/${slug}`);
+  assert.equal(live.status, 200);
+  assert.match(await live.text(), /Night test/);
 });

@@ -19,7 +19,9 @@
     </header>
     <nav class="sf-appnav" aria-label="Staff">
         <a href="/admin/prospects">Inquiries</a>
+        <% if (staff.role === "admin") { %>
         <a href="/admin/pages" aria-current="page">Pages</a>
+        <% } %>
         <% if (staff.role === "admin" || staff.role === "editor") { %>
         <a href="/admin/entries">Entries</a>
         <a href="/admin/conflicts">Conflicts</a>
@@ -39,7 +41,7 @@
             <h1>Edit <%= meta.name %></h1>
             <p class="sf-meta">Published version <%= page.published_version || "none" %>. Saving creates a new draft. Publish when it should go live.</p>
             <div class="sf-toolbar">
-                <a class="sf-btn" href="/admin/pages/<%= meta.slug %>/preview">Preview draft</a>
+                <a class="sf-btn" href="/admin/pages/<%= meta.slug %>/preview">Visualize</a>
                 <a class="sf-btn" href="<%= meta.path %>">View public page</a>
                 <a class="sf-btn" href="/admin/pages">All pages</a>
             </div>

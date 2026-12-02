@@ -1,3 +1,10 @@
+<%
+function pick(type, i) {
+    i = i || 0;
+    let list = typeof blocks !== "undefined" && blocks ? blocks.filter(function (row) { return row.block_type === type; }) : [];
+    return list[i] || {};
+}
+%>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,6 +14,7 @@
     <link rel="stylesheet" href="/css/brand.css?v=housing-repair-2">
 </head>
 <body>
+    <% if (typeof previewNote !== "undefined" && previewNote) { %><p class="note"><%= previewNote %></p><% } %>
     <header class="site-header">
         <a class="brand" href="/">Solomon Rise &amp; Care</a>
         <nav aria-label="Primary">
@@ -25,28 +33,28 @@
     <main>
         <section class="hero">
             <div class="wrap">
-                <p class="kicker">Education, homes, water, and work</p>
-                <h1>Our work starts with what a family needs.</h1>
-                <p class="lead">Solomon Rise and Care helps children stay in school, repairs homes, installs clean water, and hires people so they can learn a job.</p>
+                <p class="kicker"><%= pick("kicker").heading || "Education, homes, water, and work" %></p>
+                <h1><%= pick("hero").heading || "Our work starts with what a family needs." %></h1>
+                <p class="lead"><%= pick("hero").text || "Solomon Rise and Care helps children stay in school, repairs homes, installs clean water, and hires people so they can learn a job." %></p>
             </div>
         </section>
 
         <section class="wrap">
-            <h2>Program areas</h2>
+            <h2><%= pick("heading").heading || "Program areas" %></h2>
             <div class="pillars">
                 <article class="card">
                     <figure class="photo">
                         <img src="/images/education.jpg" width="1200" height="900" alt="Students in green school uniforms sitting at desks in a classroom.">
                     </figure>
-                    <h3>Education support</h3>
-                    <p>Tuition from nursery through Form 7. SRCA is an authorized provider of Church P-13 funds, so school fees are channelled according to the welfare principles of The Church of Jesus Christ of Latter-day Saints. Uniforms, books, and supplies go only to families with no income. Mentoring covers academic and spiritual growth. Higher education and vocational training are supported where possible.</p>
+                    <h3><%= pick("pillar").heading || "Education support" %></h3>
+                    <p><%= pick("pillar").text || "Tuition from nursery through Form 7. SRCA is an authorized provider of Church P-13 funds, so school fees are channelled according to the welfare principles of The Church of Jesus Christ of Latter-day Saints. Uniforms, books, and supplies go only to families with no income. Mentoring covers academic and spiritual growth. Higher education and vocational training are supported where possible." %></p>
                 </article>
                 <article class="card">
                     <figure class="photo">
                         <img src="/images/home-repair-before.jpg" width="720" height="540" alt="A house with damaged corrugated metal siding and exposed framing." loading="lazy" decoding="async">
                     </figure>
-                    <h3>Housing repair</h3>
-                    <p>Structural repairs for widows, the elderly, and single parents. Homes are reinforced against cyclones and other disasters so families have a safe, liveable place to live.</p>
+                    <h3><%= pick("pillar", 1).heading || "Housing repair" %></h3>
+                    <p><%= pick("pillar", 1).text || "Structural repairs for widows, the elderly, and single parents. Homes are reinforced against cyclones and other disasters so families have a safe, liveable place to live." %></p>
                     <figure class="photo repair-after">
                         <img src="/images/home-repair.jpg" width="1200" height="900" alt="The repaired house with blue siding, a wooden porch, and a water tank." loading="lazy" decoding="async">
                     </figure>
@@ -55,20 +63,20 @@
                     <figure class="photo">
                         <img src="/images/water-tank.jpg" width="1200" height="900" alt="A water tank installed beside a house.">
                     </figure>
-                    <h3>Clean water and sanitation</h3>
-                    <p>Water tanks, washing sinks, and sanitation so families have safe drinking water and a place to wash. Local crews install the stations.</p>
+                    <h3><%= pick("pillar", 2).heading || "Clean water and sanitation" %></h3>
+                    <p><%= pick("pillar", 2).text || "Water tanks, washing sinks, and sanitation so families have safe drinking water and a place to wash. Local crews install the stations." %></p>
                 </article>
             </div>
         </section>
 
         <section class="band">
             <div class="wrap">
-                <h2>Humanitarian assistance and jobs</h2>
-                <p>The association also extends aid during emergencies, in partnership with local Church leaders, and supports widows, the elderly, and families with disabilities.</p>
-                <p>On the job-creation side, SRCA starts businesses it owns and hires community members so they learn to hold a job before running a business of their own. That followed an earlier round of more than 600 microloans, most of which did not last.</p>
+                <h2><%= pick("heading", 1).heading || "Humanitarian assistance and jobs" %></h2>
+                <p><%= pick("body").text || "The association also extends aid during emergencies, in partnership with local Church leaders, and supports widows, the elderly, and families with disabilities." %></p>
+                <p><%= pick("body", 1).text || "On the job-creation side, SRCA starts businesses it owns and hires community members so they learn to hold a job before running a business of their own. That followed an earlier round of more than 600 microloans, most of which did not last." %></p>
                 <p class="actions">
-                    <a class="btn" href="/businesses">Our businesses</a>
-                    <a class="btn btn-ghost" href="/contact">Ask about the work</a>
+                    <a class="btn" href="<%= pick("cta").button_link || "/businesses" %>"><%= pick("cta").button_label || "Our businesses" %></a>
+                    <a class="btn btn-ghost" href="<%= pick("cta", 1).button_link || "/contact" %>"><%= pick("cta", 1).button_label || "Ask about the work" %></a>
                 </p>
             </div>
         </section>

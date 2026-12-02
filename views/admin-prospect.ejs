@@ -37,8 +37,10 @@
     </header>
     <nav class="sf-appnav" aria-label="Staff">
         <a href="/admin/prospects" aria-current="page">Inquiries</a>
-        <% if (staff.role === "admin" || staff.role === "editor") { %>
+        <% if (staff.role === "admin") { %>
         <a href="/admin/pages">Pages</a>
+        <% } %>
+        <% if (staff.role === "admin" || staff.role === "editor") { %>
         <a href="/admin/entries">Entries</a>
         <a href="/admin/conflicts">Conflicts</a>
         <% } %>

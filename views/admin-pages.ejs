@@ -19,7 +19,9 @@
     </header>
     <nav class="sf-appnav" aria-label="Staff">
         <a href="/admin/prospects">Inquiries</a>
+        <% if (staff.role === "admin") { %>
         <a href="/admin/pages" aria-current="page">Pages</a>
+        <% } %>
         <% if (staff.role === "admin" || staff.role === "editor") { %>
         <a href="/admin/entries">Entries</a>
         <a href="/admin/conflicts">Conflicts</a>
@@ -37,7 +39,11 @@
         <section class="sf-list-head">
             <p class="sf-object">Site</p>
             <h1>Pages</h1>
-            <p class="sf-meta">Edit copy, save a draft, then publish. Layout stays in the EJS files.</p>
+            <div class="sf-toolbar">
+                <a class="sf-btn sf-btn-brand" href="/admin/pages/new">New page</a>
+            </div>
+            <p class="sf-meta">Edit copy, save a draft, Visualize, then publish.</p>
+            <% if (typeof created !== "undefined" && created) { %><p>New page created.</p><% } %>
             <% if (saved) { %><p>Draft saved.</p><% } %>
             <% if (published) { %><p>Published. The public page now shows that draft.</p><% } %>
         </section>
