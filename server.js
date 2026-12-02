@@ -1082,12 +1082,38 @@ app.get("/impact", async (req, res) => {
         monthly_revenue: 0,
         as_of: null
     };
+    let impactEntries = [];
     try {
         impactTotals = await fieldWork.publicImpactTotals(getDb());
+        impactEntries = await fieldWork.publicImpactEntries(getDb());
+        // Convert Solomon Islands GPS coordinates into positions on the map illustration.
+        let westLongitude = 155.5;
+        let eastLongitude = 168.5;
+        let southLatitude = -12.5;
+        let northLatitude = -5;
+        impactEntries.forEach(function (entry) {
+            let latitude = fieldWork.asNumber(entry.latitude);
+            let longitude = fieldWork.asNumber(entry.longitude);
+            if (latitude == null || longitude == null ||
+                latitude < southLatitude || latitude > northLatitude ||
+                longitude < westLongitude || longitude > eastLongitude) {
+                entry.map_x = null;
+                entry.map_y = null;
+                return;
+            }
+            entry.map_x = ((longitude - westLongitude) / (eastLongitude - westLongitude)) * 100;
+            entry.map_y = ((northLatitude - latitude) / (northLatitude - southLatitude)) * 100;
+        });
     } catch (err) {
         console.error(err);
     }
-    await renderManagedPage("impact", res, { impactTotals: impactTotals });
+    await renderManagedPage("impact", res, {
+        impactTotals: impactTotals,
+        impactEntries: impactEntries,
+        googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY || "",
+        // Google provides a demo map ID for local development; production uses its own map ID.
+        googleMapsMapId: process.env.GOOGLE_MAPS_MAP_ID || (isLocalDemo() ? "DEMO_MAP_ID" : "")
+    });
 });
 
 app.get("/businesses", async (req, res) => {

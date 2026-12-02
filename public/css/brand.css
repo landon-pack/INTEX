@@ -710,3 +710,174 @@ img {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
+
+/* Approved field visits on the public impact map. */
+.impact-page > section {
+    margin-top: 2rem;
+}
+
+.impact-map-section > p {
+    max-width: 48rem;
+}
+
+.impact-map {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    aspect-ratio: 2 / 1;
+    min-height: 17rem;
+    margin-top: 1rem;
+    border: 1px solid var(--srca-line);
+    background-color: #dceaf0;
+    background-image: linear-gradient(rgba(255, 255, 255, 0.2) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.2) 1px, transparent 1px);
+    background-size: 2rem 2rem;
+}
+
+.impact-google-map {
+    width: 100%;
+    height: clamp(24rem, 55vw, 42rem);
+    margin-top: 1rem;
+    border: 1px solid var(--srca-line);
+    background: #dceaf0;
+}
+
+.impact-google-marker {
+    display: grid;
+    width: 2rem;
+    height: 2rem;
+    place-items: center;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: var(--srca-clay);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.impact-info-window {
+    max-width: 17rem;
+    color: var(--srca-ink);
+}
+
+.impact-info-window img {
+    width: 100%;
+    max-height: 10rem;
+    margin-bottom: 0.5rem;
+    object-fit: cover;
+}
+
+.impact-info-window h3,
+.impact-info-window p {
+    margin: 0.35rem 0;
+}
+
+.impact-info-window a {
+    display: inline-block;
+    margin-top: 0.35rem;
+}
+
+.impact-islands {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.impact-islands path {
+    fill: #8dad7c;
+    stroke: #66865b;
+    stroke-width: 3;
+}
+
+.impact-islands text {
+    fill: #425b3c;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-anchor: middle;
+}
+
+.impact-map-marker {
+    position: absolute;
+    z-index: 1;
+    display: grid;
+    width: 2rem;
+    height: 2rem;
+    place-items: center;
+    transform: translate(-50%, -50%);
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: var(--srca-clay);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.impact-map-marker:focus-visible,
+.impact-map-marker:hover {
+    outline: 3px solid var(--srca-ocean);
+    outline-offset: 2px;
+}
+
+.impact-map-caption,
+.impact-kind {
+    color: #514b43;
+    font-size: 0.9rem;
+}
+
+.impact-visit-list {
+    display: grid;
+    gap: 1rem;
+}
+
+.impact-visit .photo img {
+    width: 100%;
+    max-height: 22rem;
+    object-fit: cover;
+}
+
+.impact-visit h3 {
+    margin: 0.25rem 0 0.5rem;
+}
+
+.impact-details {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin: 1rem 0 0;
+}
+
+.impact-details div {
+    min-width: 0;
+    padding: 0.65rem;
+    background: var(--srca-sand);
+}
+
+.impact-details dt {
+    font-size: 0.85rem;
+}
+
+.impact-details dd {
+    margin: 0.2rem 0 0;
+    font-weight: 700;
+}
+
+@media (min-width: 700px) {
+    .impact-visit-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 38rem) {
+    .impact-map {
+        aspect-ratio: 1.25 / 1;
+    }
+
+    .impact-islands text {
+        font-size: 19px;
+    }
+}
