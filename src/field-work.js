@@ -265,6 +265,7 @@ async function syncOneEntry(db, insertAndId, staff, body) {
 }
 
 async function publicImpactTotals(db) {
+    // Field app records have a client ID; seed rows without one are not public impact data.
     let rows = await db("field_entry").where({ review_status: "approved" }).whereNotNull("client_id");
     let totals = {
         hasApproved: rows.length > 0,
@@ -283,6 +284,65 @@ async function publicImpactTotals(db) {
         if (day && (!totals.as_of || day > totals.as_of)) totals.as_of = day;
     }
     return totals;
+}
+
+// Only approved field visits can appear on the public impact map.
+async function publicImpactEntries(db) {
+    let entries = await db("field_entry as e")
+        .join("project as p", "p.project_id", "e.project_id")
+        .leftJoin("community as c", "c.community_id", "e.community_id")
+        .where("e.review_status", "approved")
+        .whereNotNull("e.client_id")
+        .select(
+            "e.entry_id", "e.entry_date", "e.entry_type", "e.latitude", "e.longitude",
+            "e.people_served", "e.employees", "e.hours_worked", "e.monthly_revenue",
+            "e.currency", "e.story_text", "e.reported_place",
+            "p.project_name", "p.project_kind", "p.description as project_description",
+            "c.community_name", "c.province"
+        )
+        .orderBy("e.entry_date", "desc");
+
+    // Photos need a saved consent record, and any withdrawal hides the photo.
+    let entryIds = entries.map(function (entry) { return entry.entry_id; });
+    let photos = entryIds.length
+        ? await db("entry_photo").whereIn("entry_id", entryIds).orderBy("photo_order")
+        : [];
+    let photoIds = photos.map(function (photo) { return photo.photo_id; });
+    let consents = photoIds.length
+        ? await db("photo_consent").whereIn("photo_id", photoIds)
+        : [];
+    let storyConsents = entryIds.length
+        ? await db("story_consent").whereIn("entry_id", entryIds)
+        : [];
+
+    entries.forEach(function (entry) {
+        let storyRecords = storyConsents.filter(function (consent) {
+            return String(consent.entry_id) === String(entry.entry_id);
+        });
+        entry.public_story_text = storyRecords.length > 0 && storyRecords.every(function (consent) {
+            return !consent.consent_withdrawn_at;
+        }) ? entry.story_text : null;
+        delete entry.story_text;
+
+        let entryPhotos = photos.filter(function (photo) {
+            return String(photo.entry_id) === String(entry.entry_id);
+        });
+        let safePhoto = entryPhotos.find(function (photo) {
+            let records = consents.filter(function (consent) {
+                return String(consent.photo_id) === String(photo.photo_id);
+            });
+            return records.length > 0 && records.every(function (consent) {
+                return !consent.consent_withdrawn_at;
+            });
+        });
+        let photoPath = safePhoto ? String(safePhoto.photo_file_key || "") : "";
+        entry.photo_url = photoPath.indexOf("/uploads/field/") === 0 && !photoPath.includes("..")
+            ? photoPath
+            : null;
+        entry.photo_caption = safePhoto ? safePhoto.caption : null;
+    });
+
+    return entries;
 }
 
 async function approvedHoursByWeek(db, staffId) {
@@ -335,6 +395,7 @@ module.exports = {
     payloadFromBody,
     syncOneEntry,
     publicImpactTotals,
+    publicImpactEntries,
     staffWeekSummaries,
     thisWeekHours,
     entrySnapshot

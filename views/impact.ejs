@@ -4,60 +4,134 @@ function pick(type, i) {
     let list = typeof blocks !== "undefined" && blocks ? blocks.filter(function (row) { return row.block_type === type; }) : [];
     return list[i] || {};
 }
+let totals = typeof impactTotals !== "undefined" && impactTotals ? impactTotals : { hasApproved: false, people_served: 0, employees: 0, hours_worked: 0, monthly_revenue: 0, as_of: null };
+let entries = typeof impactEntries !== "undefined" && impactEntries ? impactEntries : [];
+let impactMapApiKey = typeof googleMapsApiKey !== "undefined" ? googleMapsApiKey : "";
+let impactMapId = typeof googleMapsMapId !== "undefined" ? googleMapsMapId : "";
 %>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Impact Map</title>
-    <link rel="stylesheet" href="/css/brand.css?v=public-layout">
+    <title>Impact Map | Solomon Rise &amp; Care</title>
+    <link rel="stylesheet" href="/css/brand.css?v=impact-map-2">
 </head>
 <body>
     <% if (typeof previewNote !== "undefined" && previewNote) { %><p class="note"><%= previewNote %></p><% } %>
     <header class="site-header">
-        <a class="brand" href="/">Solomon Rise & Care</a>
+        <a class="brand" href="/">Solomon Rise &amp; Care</a>
         <nav aria-label="Primary">
-                <a href="/">Home</a>
-                <a href="/about">About</a>
-                <a href="/work">Our Work</a>
-                <a href="/impact" aria-current="page">Impact Map</a>
-                <a href="/businesses">Our Businesses</a>
-                <a href="/accountability">Accountability</a>
-                <a href="/donate">Donate</a>
-                <a href="/get-involved">Get Involved</a>
-                <a href="/contact">Contact</a>
-            </nav>
+            <a href="/">Home</a>
+            <a href="/about">About</a>
+            <a href="/work">Our Work</a>
+            <a href="/impact" aria-current="page">Impact Map</a>
+            <a href="/businesses">Our Businesses</a>
+            <a href="/accountability">Accountability</a>
+            <a href="/donate">Donate</a>
+            <a href="/get-involved">Get Involved</a>
+            <a href="/contact">Contact</a>
+        </nav>
     </header>
-    <main class="wrap">
-        <%
-        let totals = typeof impactTotals !== "undefined" && impactTotals ? impactTotals : { hasApproved: false, people_served: 0, employees: 0, hours_worked: 0, monthly_revenue: 0, as_of: null };
-        %>
+    <main class="wrap impact-page">
         <% if (pick("kicker").heading) { %><p class="kicker"><%= pick("kicker").heading %></p><% } %>
-        <h1><%= pick("hero").heading || "Impact" %></h1>
-        <p class="lead"><%= pick("hero").text || pick("body").text || "Numbers below come from approved field visits. The map itself will come later." %></p>
-        <h2><%= totals.hasApproved ? ("Results as of " + totals.as_of) : "Results" %></h2>
-        <div class="stats">
-            <article class="stat">
-                <p class="stat-number"><%= totals.people_served %></p>
-                <p>people served</p>
-            </article>
-            <article class="stat">
-                <p class="stat-number"><%= totals.employees %></p>
-                <p>local employees</p>
-            </article>
-            <article class="stat">
-                <p class="stat-number"><%= totals.hours_worked %></p>
-                <p>hours worked</p>
-            </article>
-            <article class="stat">
-                <p class="stat-number"><%= totals.monthly_revenue %></p>
-                <p>monthly revenue recorded (SBD)</p>
-            </article>
-        </div>
-        <% if (!totals.hasApproved) { %>
-        <p class="note">No approved field entries yet. Public totals stay at zero until an admin accepts a visit.</p>
-        <% } %>
+        <h1><%= pick("hero").heading || "Impact across the Solomon Islands" %></h1>
+        <p class="lead"><%= pick("hero").text || pick("body").text || "Explore approved field visits and the projects and local businesses they support." %></p>
+
+        <section aria-labelledby="impact-results-heading">
+            <h2 id="impact-results-heading"><%= totals.hasApproved ? ("Results as of " + totals.as_of) : "Results" %></h2>
+            <div class="stats">
+                <article class="stat"><p class="stat-number"><%= totals.people_served %></p><p>people served</p></article>
+                <article class="stat"><p class="stat-number"><%= totals.employees %></p><p>local employees</p></article>
+                <article class="stat"><p class="stat-number"><%= totals.hours_worked %></p><p>hours worked</p></article>
+                <article class="stat"><p class="stat-number"><%= totals.monthly_revenue %></p><p>monthly revenue recorded (SBD)</p></article>
+            </div>
+        </section>
+
+        <section class="impact-map-section" aria-labelledby="impact-map-heading">
+            <h2 id="impact-map-heading">Approved field visits</h2>
+            <p>Select a marker to see the approved project or local business visit. Locations come from field app coordinates.</p>
+            <div id="impact-google-map" class="impact-google-map" data-api-key="<%= impactMapApiKey %>" data-map-id="<%= impactMapId %>" role="region" aria-label="Interactive map of approved field visits in the Solomon Islands" hidden></div>
+            <div id="impact-static-map" class="impact-map" role="group" aria-label="Illustrated map of the Solomon Islands with links to approved field visits">
+                <svg class="impact-islands" viewBox="0 0 1000 500" aria-hidden="true" focusable="false">
+                    <path d="M66 131 Q95 110 126 120 L147 140 130 157 102 153 79 169 62 151Z" />
+                    <path d="M129 158 Q157 137 187 151 L204 171 185 188 157 184 138 199 121 181Z" />
+                    <path d="M196 221 Q226 199 258 213 L275 232 256 250 226 245 206 261 189 242Z" />
+                    <path d="M268 172 Q303 151 337 166 L356 187 337 205 305 199 282 218 260 198Z" />
+                    <path d="M326 293 Q356 272 388 286 L406 305 388 323 356 318 335 335 317 315Z" />
+                    <path d="M384 225 Q410 204 439 219 L454 238 437 254 411 250 392 267 376 249Z" />
+                    <path d="M476 350 Q506 328 537 343 L553 362 535 380 505 375 485 393 468 373Z" />
+                    <path d="M843 366 Q872 345 904 360 L920 380 901 397 872 392 852 410 835 390Z" />
+                    <text x="99" y="99">WESTERN</text>
+                    <text x="281" y="144">CHOISEUL</text>
+                    <text x="313" y="241">ISABEL</text>
+                    <text x="418" y="203">MALAITA</text>
+                    <text x="363" y="356">GUADALCANAL</text>
+                    <text x="509" y="421">MAKIRA</text>
+                    <text x="881" y="342">SANTA CRUZ</text>
+                </svg>
+                <% entries.forEach(function (entry, index) { if (entry.map_x !== null && entry.map_y !== null) { %>
+                    <a class="impact-map-marker" href="#impact-entry-<%= entry.entry_id %>" style="left:<%= entry.map_x.toFixed(2) %>%;top:<%= entry.map_y.toFixed(2) %>%" aria-label="Visit <%= index + 1 %>: <%= entry.project_name %>"><%= index + 1 %></a>
+                <% } }); %>
+            </div>
+            <p class="impact-map-caption">The island shapes are illustrative. Markers use approved field app GPS coordinates.</p>
+            <% if (!entries.length) { %>
+                <p class="note">No approved field visits are available to display yet.</p>
+            <% } else if (!entries.some(function (entry) { return entry.map_x !== null && entry.map_y !== null; })) { %>
+                <p class="note">Approved visits are listed below. Their field entries do not include coordinates for the map.</p>
+            <% } %>
+            <div id="impact-map-data" hidden>
+                <% entries.forEach(function (entry, index) { if (entry.map_x !== null && entry.map_y !== null) { %>
+                    <span class="impact-map-entry"
+                        data-latitude="<%= entry.latitude %>"
+                        data-longitude="<%= entry.longitude %>"
+                        data-number="<%= index + 1 %>"
+                        data-title="<%= entry.project_name %>"
+                        data-kind="<%= entry.project_kind === "business" ? "Local business" : "Community project" %>"
+                        data-location="<%= [entry.community_name || entry.reported_place, entry.province].filter(Boolean).join(", ") || "Solomon Islands" %>"
+                        data-date="<%= entry.entry_date %>"
+                        data-description="<%= entry.project_description || "" %>"
+                        data-story="<%= entry.public_story_text || "" %>"
+                        data-photo-url="<%= entry.photo_url || "" %>"
+                        data-photo-caption="<%= entry.photo_caption || "" %>"
+                        data-card-id="impact-entry-<%= entry.entry_id %>"></span>
+                <% } }); %>
+            </div>
+        </section>
+
+        <section class="impact-visits" aria-labelledby="visit-details-heading">
+            <h2 id="visit-details-heading">Project and business details</h2>
+            <% if (entries.length) { %>
+                <div class="impact-visit-list">
+                    <% entries.forEach(function (entry, index) { %>
+                        <article class="card impact-visit" id="impact-entry-<%= entry.entry_id %>">
+                            <% if (entry.photo_url) { %>
+                                <figure class="photo">
+                                    <img src="<%= entry.photo_url %>" alt="<%= entry.photo_caption || ("Approved field photo for " + entry.project_name) %>" loading="lazy" decoding="async">
+                                    <% if (entry.photo_caption) { %><figcaption class="caption"><%= entry.photo_caption %></figcaption><% } %>
+                                </figure>
+                            <% } %>
+                            <p class="impact-kind"><%= entry.project_kind === "business" ? "Local business" : "Community project" %> · Visit <%= index + 1 %></p>
+                            <h3><%= entry.project_name %></h3>
+                            <p><strong>Location:</strong> <%= [entry.community_name || entry.reported_place, entry.province].filter(Boolean).join(", ") || "Solomon Islands" %></p>
+                            <p><strong>Field visit:</strong> <%= entry.entry_date %></p>
+                            <% if (entry.project_description) { %><p><%= entry.project_description %></p><% } %>
+                            <% if (entry.public_story_text) { %><p><%= entry.public_story_text %></p><% } %>
+                            <dl class="impact-details">
+                                <% if (entry.people_served != null) { %><div><dt>People served</dt><dd><%= entry.people_served %></dd></div><% } %>
+                                <% if (entry.employees != null) { %><div><dt>Local employees</dt><dd><%= entry.employees %></dd></div><% } %>
+                                <% if (entry.hours_worked != null) { %><div><dt>Hours worked</dt><dd><%= entry.hours_worked %></dd></div><% } %>
+                                <% if (entry.monthly_revenue != null) { %><div><dt>Monthly revenue</dt><dd><%= entry.monthly_revenue %> <%= entry.currency || "SBD" %></dd></div><% } %>
+                            </dl>
+                        </article>
+                    <% }); %>
+                </div>
+            <% } else { %>
+                <p>Project and business updates will appear here after field visits are reviewed and approved.</p>
+            <% } %>
+        </section>
+        <% if (!totals.hasApproved) { %><p class="note">Public results stay at zero until an admin approves field entries.</p><% } %>
     </main>
+    <script src="/js/impact-map.js?v=2" defer></script>
 </body>
 </html>

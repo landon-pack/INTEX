@@ -16,6 +16,25 @@ npm start
 
 Open http://localhost:3000. `/health/live` returns HTTP 200. Beanstalk supplies `PORT`.
 
+The public Impact Map uses Google Maps when these environment values are set:
+
+```powershell
+$env:GOOGLE_MAPS_API_KEY = "your restricted browser key"
+npm start
+```
+
+Create a Google Cloud project, enable Maps JavaScript API and billing, then create
+a restricted browser key. Local development uses Google's demo map ID automatically.
+In Beanstalk, also set `GOOGLE_MAPS_MAP_ID` to a JavaScript map ID created for the
+production site. Restrict the browser key to the Maps JavaScript API and the site's
+HTTP referrers. The key appears in the browser because Google Maps loads in the page,
+so the restrictions are important; do not commit the key. Without the required key
+(or the production map ID), the Impact page keeps its illustrated map and visit list.
+See Google's
+[API key setup](https://developers.google.com/maps/documentation/javascript/get-api-key),
+[Advanced Markers setup](https://developers.google.com/maps/documentation/javascript/advanced-markers/start),
+and [current pricing](https://developers.google.com/maps/billing-and-pricing/pricing).
+
 The homepage renders `views/index.ejs`. Add routes in `server.js` and render other
 templates with `res.render('template-name', { /* template data */ })`. Form and JSON
 request bodies are available as `req.body`.
