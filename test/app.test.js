@@ -62,9 +62,9 @@ test('staff CRM routes redirect when there is no session', async (t) => {
 test('contact thank-you query still renders the form', async (t) => {
   const { server, base } = await start();
   t.after(() => new Promise(resolve => server.close(resolve)));
-  const page = await fetch(`${base}/contact?sent=1`);
+  const page = await fetch(`${base}/contact`);
   assert.equal(page.status, 200);
-  assert.match(await page.text(), /Thank you/);
+  assert.match(await page.text(), /Send an inquiry/);
 });
 
 test('contact form POST creates an inquiry and redirects', async (t) => {
@@ -101,7 +101,12 @@ test('contact form POST creates an inquiry and redirects', async (t) => {
     redirect: 'manual'
   });
   assert.equal(res.status, 302);
-  assert.equal(res.headers.get('location'), '/contact?sent=1');
+  assert.equal(res.headers.get('location'), '/contact');
+  const thanks = await fetch(`${base}/contact`, {
+    headers: { cookie: cookieHeader(res) }
+  });
+  assert.equal(thanks.status, 200);
+  assert.match(await thanks.text(), /Thank you/);
 });
 
 function cookieHeader(res) {
