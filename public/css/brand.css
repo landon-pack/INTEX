@@ -968,6 +968,14 @@ img {
     background: #dceaf0;
 }
 
+.impact-google-map img {
+    max-width: none;
+    max-height: none;
+    height: inherit;
+    width: auto;
+    display: inline;
+}
+
 .impact-google-marker {
     display: grid;
     width: 2rem;
@@ -1176,7 +1184,10 @@ img {
 .impact-project-photo {
     width: 5rem;
     height: 5rem;
+    max-width: none;
+    max-height: none;
     object-fit: cover;
+    display: block;
 }
 
 .impact-project-copy {
