@@ -166,7 +166,9 @@ test('field login, idempotent sync, conflicts, and approved totals', async (t) =
   const fieldHome = await fetch(`${base}/field`, { headers: { cookie: first.cookie } });
   assert.equal(fieldHome.status, 200);
   const fieldHtml = await fieldHome.text();
-  assert.match(fieldHtml, />Record</);
+  assert.match(fieldHtml, />New Log</);
+  assert.match(fieldHtml, />Sync</);
+  assert.match(fieldHtml, /Log out/);
   const recordPage = await fetch(`${base}/field/record`, { headers: { cookie: first.cookie } });
   const recordHtml = await recordPage.text();
   assert.match(recordHtml, /People helped/);
@@ -175,6 +177,9 @@ test('field login, idempotent sync, conflicts, and approved totals', async (t) =
   assert.match(recordHtml, /type="date"/);
   assert.doesNotMatch(recordHtml, /People working here/);
   assert.doesNotMatch(recordHtml, /Money this month/);
+  assert.doesNotMatch(recordHtml, /<datalist/);
+  assert.match(recordHtml, /id="project-suggest"/);
+  assert.match(recordHtml, /id="place-catalog"/);
   assert.match(recordHtml, /Use my current location/);
   assert.match(recordHtml, /name="project_name"/);
   assert.doesNotMatch(fieldHtml, /href="\/admin"/);
@@ -229,6 +234,33 @@ test('field login, idempotent sync, conflicts, and approved totals', async (t) =
   const dupes = await db('field_entry').where({ client_id: clientId });
   assert.equal(dupes.length, 1);
 
+  const syncHours = await fetch(`${base}/field/api/sync`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', cookie: first.cookie },
+    body: JSON.stringify({
+      entries: [{
+        client_id: clientId,
+        project_id: projectId,
+        community_id: communityId,
+        entry_date: '2026-12-01',
+        people_served: 2,
+        employees: 1,
+        hours_worked: 7,
+        monthly_revenue: 10,
+        currency: 'SBD',
+        note: 'first visit'
+      }]
+    })
+  });
+  assert.equal(syncHours.status, 200);
+  const hoursBody = await syncHours.json();
+  assert.equal(hoursBody.results[0].status, 'saved');
+  assert.equal(hoursBody.results[0].entry_id, entryId);
+  assert.equal(hoursBody.results[0].review_status, 'pending');
+  const updatedRows = await db('field_entry').where({ client_id: clientId });
+  assert.equal(updatedRows.length, 1);
+  assert.equal(Number(updatedRows[0].hours_worked), 7);
+
   let other = await db('staff').where({ email: 'field2@solomonrise.org' }).first();
   if (!other) {
     await db('staff').insert({
@@ -277,6 +309,32 @@ test('field login, idempotent sync, conflicts, and approved totals', async (t) =
   assert.equal(after, before + 2);
   const home = await fetch(base);
   assert.match(await home.text(), /people served/);
+
+  const lockedSync = await fetch(`${base}/field/api/sync`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', cookie: first.cookie },
+    body: JSON.stringify({
+      entries: [{
+        client_id: clientId,
+        project_id: projectId,
+        community_id: communityId,
+        entry_date: '2026-12-01',
+        people_served: 2,
+        employees: 1,
+        hours_worked: 9,
+        monthly_revenue: 10,
+        currency: 'SBD',
+        note: 'first visit'
+      }]
+    })
+  });
+  assert.equal(lockedSync.status, 200);
+  const lockedBody = await lockedSync.json();
+  assert.equal(lockedBody.results[0].status, 'locked');
+  assert.equal(lockedBody.results[0].review_status, 'approved');
+  const lockedRows = await db('field_entry').where({ client_id: clientId });
+  assert.equal(lockedRows.length, 1);
+  assert.equal(Number(lockedRows[0].hours_worked), 7);
 
   const namedId = crypto.randomUUID();
   const namedSync = await fetch(`${base}/field/api/sync`, {

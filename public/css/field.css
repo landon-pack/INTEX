@@ -72,6 +72,44 @@ label:focus-visible {
     margin: 0 auto;
 }
 
+.fl-home {
+    min-height: calc(100vh - 3.5rem);
+    display: flex;
+    flex-direction: column;
+}
+
+.fl-suggest {
+    list-style: none;
+    margin: -0.6rem 0 0.85rem;
+    padding: 0;
+    border: 2px solid var(--sf-line);
+    border-top: 0;
+    background: var(--sf-white);
+    max-height: 12rem;
+    overflow-y: auto;
+}
+
+.fl-suggest[hidden] {
+    display: none;
+}
+
+.fl-suggest button {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding: 0.5rem 0.7rem;
+    border: 0;
+    border-bottom: 1px solid var(--sf-line);
+    background: var(--sf-white);
+    color: var(--sf-text);
+    font: inherit;
+    text-align: left;
+}
+
+.fl-combo {
+    position: relative;
+}
+
 .fl-box {
     background: var(--sf-white);
     border: 1px solid var(--sf-line);
@@ -246,13 +284,14 @@ textarea {
 }
 
 .fl-out {
-    margin-top: 2.5rem;
-    text-align: center;
-    font-size: 1rem;
+    margin-top: auto;
+    padding-top: 2rem;
 }
 
-.fl-out a {
-    color: var(--sf-muted);
+.fl-btn-logout {
+    background: var(--sf-brand-dark);
+    border-color: var(--sf-brand-dark);
+    color: #fff;
 }
 
 .fl-save {

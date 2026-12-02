@@ -15,11 +15,14 @@
         <p class="fl-who"><%= staff.name %></p>
         <% } %>
     </header>
-    <main class="fl-wrap">
-        <p><a class="fl-btn fl-btn-giant" href="/field/record">Record</a></p>
+    <main class="fl-wrap fl-home">
+        <p><a class="fl-btn fl-btn-giant" href="/field/record">New Log</a></p>
+        <p><button class="fl-btn" type="button" id="sync-now">Sync</button></p>
+        <p id="sync-status" class="fl-hint" role="status"></p>
         <h1>Saves</h1>
+        <p class="fl-hint">You can save many visits on this phone. Sync when you have a signal.</p>
         <div id="saves"></div>
-        <p class="fl-out"><a href="/field/logout">Log out</a></p>
+        <p class="fl-out"><a class="fl-btn fl-btn-logout" href="/field/logout">Log out</a></p>
     </main>
     <script src="/js/field.js"></script>
 </body>

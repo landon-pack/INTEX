@@ -2,7 +2,12 @@
     var DB_NAME = "src-field";
     var STORE = "entries";
     var photosDraft = [];
+    var keptPhotos = [];
     var geo = { latitude: null, longitude: null };
+    var syncing = false;
+    var editingId = "";
+    var formLocked = false;
+    var loadedEntry = null;
 
     function newId() {
         if (typeof crypto !== "undefined" && crypto.randomUUID) {
@@ -78,23 +83,158 @@
         });
     }
 
-    function matchListId(listId, typed) {
+    function getEntry(clientId) {
+        return openDb().then(function (db) {
+            return new Promise(function (resolve, reject) {
+                var tx = db.transaction(STORE, "readonly");
+                var req = tx.objectStore(STORE).get(clientId);
+                req.onsuccess = function () {
+                    resolve(req.result || null);
+                };
+                req.onerror = function () {
+                    reject(req.error);
+                };
+            });
+        });
+    }
+
+    function readCatalog(listId) {
         var list = document.getElementById(listId);
-        var name = String(typed || "").trim().toLowerCase();
-        var opts;
+        var items = [];
+        var rows;
         var i;
-        var opt;
-        if (!list || !name) {
+        if (!list) {
+            return items;
+        }
+        rows = list.querySelectorAll("li");
+        for (i = 0; i < rows.length; i += 1) {
+            items.push({
+                id: numOrNull(rows[i].getAttribute("data-id")),
+                name: String(rows[i].textContent || "").trim()
+            });
+        }
+        return items;
+    }
+
+    function matchCatalog(items, typed) {
+        var name = String(typed || "").trim().toLowerCase();
+        var i;
+        if (!name) {
             return null;
         }
-        opts = list.querySelectorAll("option");
-        for (i = 0; i < opts.length; i += 1) {
-            opt = opts[i];
-            if (String(opt.value || "").trim().toLowerCase() === name) {
-                return numOrNull(opt.getAttribute("data-id"));
+        for (i = 0; i < items.length; i += 1) {
+            if (items[i].name.toLowerCase() === name) {
+                return items[i].id;
             }
         }
         return null;
+    }
+
+    function rankMatch(name, query) {
+        var n = name.toLowerCase();
+        var q = String(query || "").trim().toLowerCase();
+        if (!q) {
+            return 1;
+        }
+        if (n.indexOf(q) === 0) {
+            return 0;
+        }
+        if (n.indexOf(q) !== -1) {
+            return 1;
+        }
+        return -1;
+    }
+
+    function setupCombo(inputId, catalogId, suggestId) {
+        var input = document.getElementById(inputId);
+        var suggest = document.getElementById(suggestId);
+        var catalog = readCatalog(catalogId);
+        function hide() {
+            if (!suggest) {
+                return;
+            }
+            suggest.hidden = true;
+            suggest.innerHTML = "";
+        }
+        function show(filter) {
+            var ranked = [];
+            var i;
+            var item;
+            var rank;
+            var li;
+            var btn;
+            if (!suggest) {
+                return;
+            }
+            suggest.innerHTML = "";
+            for (i = 0; i < catalog.length; i += 1) {
+                item = catalog[i];
+                rank = rankMatch(item.name, filter);
+                if (rank === -1) {
+                    continue;
+                }
+                ranked.push({ item: item, rank: rank });
+            }
+            ranked.sort(function (a, b) {
+                if (a.rank === b.rank) {
+                    return a.item.name.localeCompare(b.item.name);
+                }
+                return a.rank - b.rank;
+            });
+            for (i = 0; i < ranked.length; i += 1) {
+                item = ranked[i].item;
+                li = document.createElement("li");
+                btn = document.createElement("button");
+                btn.type = "button";
+                btn.textContent = item.name;
+                btn.addEventListener("pointerdown", function (picked) {
+                    return function (event) {
+                        event.preventDefault();
+                        input.value = picked;
+                        hide();
+                    };
+                }(item.name));
+                li.appendChild(btn);
+                suggest.appendChild(li);
+            }
+            suggest.hidden = ranked.length === 0;
+        }
+        if (!input || !suggest) {
+            return catalog;
+        }
+        input.addEventListener("focus", function () {
+            show(input.value);
+        });
+        input.addEventListener("input", function () {
+            show(input.value);
+        });
+        document.addEventListener("pointerdown", function (event) {
+            if (event.target === input || suggest.contains(event.target)) {
+                return;
+            }
+            hide();
+        });
+        return catalog;
+    }
+
+    function isSlowLink() {
+        var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        var kind;
+        if (!conn) {
+            return false;
+        }
+        if (conn.saveData) {
+            return true;
+        }
+        kind = conn.effectiveType;
+        return kind === "slow-2g" || kind === "2g" || kind === "3g";
+    }
+
+    function setSyncStatus(message) {
+        var el = document.getElementById("sync-status");
+        if (el) {
+            el.textContent = message || "";
+        }
     }
 
     function numOrNull(value) {
@@ -153,16 +293,29 @@
         return [];
     }
 
-    function resultStatus(list, clientId) {
+    function resultFor(list, clientId) {
         var i;
         var row;
         for (i = 0; i < list.length; i += 1) {
             row = list[i];
             if (row && String(row.client_id) === String(clientId)) {
-                return row.status || row.send_status || "";
+                return row;
             }
         }
-        return "";
+        return null;
+    }
+
+    function needsSync(row) {
+        if (!row) {
+            return false;
+        }
+        if (row.send_status === "sent" || row.send_status === "locked") {
+            return false;
+        }
+        if (row.review_status === "approved") {
+            return false;
+        }
+        return true;
     }
 
     function sendPhotos(entry) {
@@ -191,15 +344,26 @@
         return chain;
     }
 
-    function sendPending() {
+    function sendPending(fromButton) {
         if (!navigator.onLine) {
+            if (fromButton) {
+                setSyncStatus("Could not sync. Wait for a signal, then press Sync.");
+            }
             return Promise.resolve();
         }
+        if (syncing) {
+            return Promise.resolve();
+        }
+        syncing = true;
+        if (fromButton) {
+            setSyncStatus("Syncing…");
+        }
         return allEntries().then(function (rows) {
-            var pending = rows.filter(function (row) {
-                return row.send_status !== "sent";
-            });
+            var pending = rows.filter(needsSync);
             if (!pending.length) {
+                if (fromButton) {
+                    setSyncStatus("Nothing to sync.");
+                }
                 return;
             }
             return fetch("/field/api/sync", {
@@ -219,8 +383,19 @@
                 var next = Promise.resolve();
                 pending.forEach(function (row) {
                     next = next.then(function () {
-                        var status = resultStatus(details, row.client_id);
+                        var found = resultFor(details, row.client_id);
+                        var status = found ? (found.status || found.send_status || "") : "";
+                        var review = found ? (found.review_status || "") : "";
                         var ok = details.length === 0 || status === "saved" || status === "sent" || status === "ok" || status === "conflict";
+                        if (status === "locked" || review === "approved") {
+                            row.review_status = review || "approved";
+                            row.send_status = "locked";
+                            return sendPhotos(row).catch(function () {
+                                return null;
+                            }).then(function () {
+                                return putEntry(row);
+                            });
+                        }
                         if (!ok) {
                             row.send_status = "failed";
                             return putEntry(row);
@@ -243,23 +418,51 @@
                         return putEntry(row);
                     });
                 });
-                return fails;
-            }).then(function () {
+                if (fromButton) {
+                    setSyncStatus("Could not sync. Wait for a signal, then press Sync.");
+                }
+                return fails.then(function () {
+                    return { failed: true };
+                });
+            }).then(function (result) {
                 drawSaves();
+                if (fromButton && !(result && result.failed)) {
+                    setSyncStatus("Sync finished.");
+                }
             });
         }).catch(function () {
-            return;
+            if (fromButton) {
+                setSyncStatus("Could not sync. Wait for a signal, then press Sync.");
+            }
+        }).then(function () {
+            syncing = false;
         });
     }
 
+    function isAccepted(row) {
+        return !!(row && (row.review_status === "approved" || row.send_status === "locked"));
+    }
+
     function statusWords(row) {
+        if (isAccepted(row)) {
+            return "Accepted";
+        }
         if (row.send_status === "sent") {
-            return "Sent";
+            return "Synced. Waiting for office.";
         }
         if (row.send_status === "failed") {
-            return "Not sent yet. Will try again.";
+            return "Could not sync. Tap Sync to try again.";
         }
         return "Saved on this phone";
+    }
+
+    function placeLine(row) {
+        var project = String(row.project_name || "").trim();
+        var place = String(row.place_name || "").trim();
+        if (project && place) {
+            return project + " / " + place;
+        }
+        return project || place;
     }
 
     function drawSaves() {
@@ -282,23 +485,27 @@
             rows.forEach(function (row) {
                 var card = document.createElement("div");
                 var p;
-                var btn;
+                var where;
+                var edit;
                 card.className = "fl-save";
                 p = document.createElement("p");
-                p.textContent = row.entry_date === todayStr() ? "Today" : row.entry_date;
+                p.textContent = row.entry_date === todayStr() ? "Today" : (row.entry_date || "");
                 card.appendChild(p);
+                where = placeLine(row);
+                if (where) {
+                    p = document.createElement("p");
+                    p.textContent = where;
+                    card.appendChild(p);
+                }
                 p = document.createElement("p");
                 p.textContent = statusWords(row);
                 card.appendChild(p);
-                if (row.send_status === "failed") {
-                    btn = document.createElement("button");
-                    btn.type = "button";
-                    btn.className = "fl-btn fl-btn-main";
-                    btn.textContent = "Try again";
-                    btn.addEventListener("click", function () {
-                        sendPending();
-                    });
-                    card.appendChild(btn);
+                if (!isAccepted(row) && row.client_id) {
+                    edit = document.createElement("a");
+                    edit.className = "fl-btn";
+                    edit.href = "/field/record?id=" + encodeURIComponent(row.client_id);
+                    edit.textContent = "Edit";
+                    card.appendChild(edit);
                 }
                 root.appendChild(card);
             });
@@ -359,7 +566,128 @@
         return wrap;
     }
 
-    function addPhotoCard(blob) {
+    function queryValue(name) {
+        var params = new URLSearchParams(window.location.search);
+        return params.get(name) || "";
+    }
+
+    function setNumField(input, value) {
+        if (!input) {
+            return;
+        }
+        if (value === null || value === undefined || value === "") {
+            return;
+        }
+        input.value = String(value);
+    }
+
+    function hasCoord(value) {
+        return value !== null && value !== undefined && value !== "" && !isNaN(Number(value));
+    }
+
+    function setRadio(name, value) {
+        var el = document.querySelector("input[name=\"" + name + "\"][value=\"" + value + "\"]");
+        if (el) {
+            el.checked = true;
+        }
+    }
+
+    function nextPhotoOrder() {
+        var max = 0;
+        var i;
+        var n;
+        for (i = 0; i < keptPhotos.length; i += 1) {
+            n = Number(keptPhotos[i].photo_order) || 0;
+            if (n > max) {
+                max = n;
+            }
+        }
+        for (i = 0; i < photosDraft.length; i += 1) {
+            n = Number(photosDraft[i].photo_order) || 0;
+            if (n > max) {
+                max = n;
+            }
+        }
+        return max + 1;
+    }
+
+    function sameLabel(a, b) {
+        return String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+    }
+
+    function catalogId(catalog, typed, previousName, previousId) {
+        var matched = matchCatalog(catalog, typed);
+        if (matched) {
+            return matched;
+        }
+        if (loadedEntry && sameLabel(typed, previousName)) {
+            return previousId == null ? null : previousId;
+        }
+        return null;
+    }
+
+    function fillEntry(form, row) {
+        var dateField = document.getElementById("entry_date");
+        var moneyBox = document.getElementById("money_collected");
+        var moneyWrap = document.querySelector(".fl-money");
+        var locStatus = document.getElementById("location-status");
+        var photos;
+        var i;
+        loadedEntry = row;
+        if (form.project_name) {
+            form.project_name.value = row.project_name || "";
+        }
+        if (form.place_name) {
+            form.place_name.value = row.place_name || "";
+        }
+        if (dateField && row.entry_date) {
+            dateField.value = row.entry_date;
+        }
+        setNumField(form.people_served, row.people_served);
+        setNumField(form.hours_worked, row.hours_worked);
+        if (moneyBox && row.monthly_revenue !== null && row.monthly_revenue !== undefined && row.monthly_revenue !== "") {
+            moneyBox.checked = true;
+            if (moneyWrap) {
+                moneyWrap.className = "fl-money is-open";
+            }
+            setNumField(form.monthly_revenue, row.monthly_revenue);
+        }
+        if (form.note) {
+            form.note.value = row.note || "";
+        }
+        if (hasCoord(row.latitude) && hasCoord(row.longitude)) {
+            geo.latitude = Number(row.latitude);
+            geo.longitude = Number(row.longitude);
+            if (locStatus) {
+                locStatus.textContent = "Got it. " + geo.latitude.toFixed(4) + ", " + geo.longitude.toFixed(4);
+            }
+        }
+        photos = row.photos || [];
+        for (i = 0; i < photos.length; i += 1) {
+            if (photos[i] && photos[i].blob) {
+                addPhotoCard(photos[i].blob, photos[i]);
+            } else if (photos[i]) {
+                keptPhotos.push(photos[i]);
+            }
+        }
+    }
+
+    function lockRecord(form) {
+        var note = document.createElement("p");
+        var fields;
+        var i;
+        formLocked = true;
+        note.className = "fl-err";
+        note.id = "record-locked";
+        note.textContent = "Accepted. This log cannot be edited.";
+        form.insertBefore(note, form.firstChild);
+        fields = form.querySelectorAll("input, textarea, select, button");
+        for (i = 0; i < fields.length; i += 1) {
+            fields[i].disabled = true;
+        }
+    }
+
+    function addPhotoCard(blob, saved) {
         var list = document.getElementById("photo-list");
         var card = document.createElement("div");
         var img = document.createElement("img");
@@ -368,10 +696,16 @@
         var guardWrap = document.createElement("div");
         var guardLabel = document.createElement("label");
         var guardInput = document.createElement("input");
-        var order = photosDraft.length + 1;
-        var consentName = "consent_" + order;
-        var childName = "child_" + order;
-        var preview = URL.createObjectURL(blob);
+        var order = nextPhotoOrder();
+        var consentName;
+        var childName;
+        var preview;
+        if (saved && saved.photo_order !== null && saved.photo_order !== undefined && saved.photo_order !== "") {
+            order = Number(saved.photo_order);
+        }
+        consentName = "consent_" + order;
+        childName = "child_" + order;
+        preview = URL.createObjectURL(blob);
 
         card.className = "fl-photo";
         img.src = preview;
@@ -405,6 +739,20 @@
             });
         }
 
+        if (saved) {
+            nameInput.value = saved.person_first_name || "";
+            if (saved.consent_ok) {
+                setRadio(consentName, "yes");
+            }
+            if (saved.is_child) {
+                setRadio(childName, "yes");
+                guardWrap.hidden = false;
+                guardInput.value = saved.guardian_first_name || "";
+            } else {
+                setRadio(childName, "no");
+            }
+        }
+
         photosDraft.push({
             photo_order: order,
             blob: blob,
@@ -426,11 +774,16 @@
         var form = document.getElementById("record-form");
         var dateField = document.getElementById("entry_date");
         var add = document.getElementById("add-photo");
+        var projects;
+        var places;
         if (!form) {
             return;
         }
+        projects = setupCombo("project_name", "project-catalog", "project-suggest");
+        places = setupCombo("place_name", "place-catalog", "place-suggest");
+        editingId = queryValue("id");
         if (dateField) {
-            if (!dateField.value) {
+            if (!editingId && !dateField.value) {
                 dateField.value = todayStr();
             }
             dateField.max = todayStr();
@@ -466,6 +819,10 @@
                     if (locStatus) {
                         locStatus.textContent = "Could not get location. Try again.";
                     }
+                }, {
+                    enableHighAccuracy: false,
+                    timeout: 8000,
+                    maximumAge: 300000
                 });
             });
         }
@@ -487,6 +844,13 @@
             event.preventDefault();
             var photos = [];
             var blocked = false;
+            var i;
+            if (formLocked) {
+                return;
+            }
+            for (i = 0; i < keptPhotos.length; i += 1) {
+                photos.push(keptPhotos[i]);
+            }
             photosDraft.forEach(function (item) {
                 var consent = radioValue(item.consentName);
                 var child = radioValue(item.childName) === "yes";
@@ -516,14 +880,14 @@
             var projectName = form.project_name.value.trim();
             var placeName = form.place_name.value.trim();
             var entry = {
-                client_id: newId(),
+                client_id: editingId || newId(),
                 project_name: projectName,
                 place_name: placeName,
-                project_id: matchListId("project-names", projectName),
-                community_id: matchListId("place-names", placeName),
+                project_id: catalogId(projects, projectName, loadedEntry && loadedEntry.project_name, loadedEntry && loadedEntry.project_id),
+                community_id: catalogId(places, placeName, loadedEntry && loadedEntry.place_name, loadedEntry && loadedEntry.community_id),
                 entry_date: dateField.value || todayStr(),
                 people_served: numOrNull(form.people_served.value),
-                employees: null,
+                employees: loadedEntry ? loadedEntry.employees : null,
                 hours_worked: numOrNull(form.hours_worked.value),
                 monthly_revenue: form.money_collected && form.money_collected.checked
                     ? numOrNull(form.monthly_revenue.value)
@@ -539,6 +903,39 @@
                 location.href = "/field";
             });
         });
+        if (!editingId) {
+            return;
+        }
+        var saveBtn = form.querySelector("button[type=\"submit\"]");
+        if (saveBtn) {
+            saveBtn.disabled = true;
+        }
+        getEntry(editingId).then(function (row) {
+            if (!row) {
+                if (dateField && !dateField.value) {
+                    dateField.value = todayStr();
+                }
+                if (saveBtn) {
+                    saveBtn.disabled = false;
+                }
+                return;
+            }
+            fillEntry(form, row);
+            if (isAccepted(row)) {
+                lockRecord(form);
+                return;
+            }
+            if (saveBtn) {
+                saveBtn.disabled = false;
+            }
+        }).catch(function () {
+            if (dateField && !dateField.value) {
+                dateField.value = todayStr();
+            }
+            if (saveBtn) {
+                saveBtn.disabled = false;
+            }
+        });
     }
 
     if ("serviceWorker" in navigator) {
@@ -548,11 +945,25 @@
     drawSaves();
     setupRecord();
 
-    if (document.getElementById("saves") || document.getElementById("record-form")) {
-        sendPending();
-        window.addEventListener("online", function () {
-            sendPending();
+    var syncBtn = document.getElementById("sync-now");
+    if (syncBtn) {
+        syncBtn.addEventListener("click", function () {
+            sendPending(true);
         });
-        fetch("/field/record", { credentials: "same-origin" }).catch(function () {});
+    }
+
+    if (document.getElementById("saves")) {
+        sendPending(false);
+        window.addEventListener("online", function () {
+            sendPending(false);
+        });
+        if (!isSlowLink()) {
+            fetch("/field/record", { credentials: "same-origin" }).catch(function () {});
+        }
+    } else if (document.getElementById("record-form") && !editingId) {
+        sendPending(false);
+        window.addEventListener("online", function () {
+            sendPending(false);
+        });
     }
 })();
