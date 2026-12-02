@@ -6,7 +6,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Contact | Solomon Rise &amp; Care</title>
-    <link rel="stylesheet" href="/css/brand.css?v=public-layout">
+    <link rel="stylesheet" href="/css/brand.css?v=contact-dialog-centered-2">
 </head>
 <body>
     <header class="site-header">
@@ -48,9 +48,6 @@
             <section class="card" aria-labelledby="send-inquiry">
                 <h2 id="send-inquiry">Send an inquiry</h2>
                 <form class="contact-form" action="/contact" method="post">
-                    <% if (typeof sent !== "undefined" && sent) { %>
-                    <p>Thank you. We received your inquiry and will follow up.</p>
-                    <% } %>
                     <input type="hidden" id="source-page" name="sourcePage" value="/contact">
                     <p class="honeypot" aria-hidden="true">
                         <label for="company_url">Company website</label>
@@ -135,5 +132,17 @@
             </section>
         </div>
     </main>
+    <% if (typeof sent !== "undefined" && sent) { %>
+    <dialog class="contact-success-dialog" id="contact-success-dialog" aria-labelledby="contact-success-title">
+        <h2 id="contact-success-title">Thank you for reaching out</h2>
+        <p>Your form has been received! Our team will be in touch shortly to discuss more details!</p>
+        <form method="dialog">
+            <button class="btn" type="submit">Okay</button>
+        </form>
+    </dialog>
+    <script>
+        document.getElementById("contact-success-dialog").showModal();
+    </script>
+    <% } %>
 </body>
 </html>

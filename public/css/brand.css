@@ -339,6 +339,26 @@ h2 {
     font-weight: 600;
 }
 
+.contact-success-dialog {
+    width: min(90vw, 28rem);
+    padding: 1.5rem;
+    border: 1px solid var(--srca-line);
+    background: var(--srca-paper);
+    color: var(--srca-ink);
+    box-shadow: 0 1rem 3rem rgb(0 0 0 / 25%);
+    text-align: center;
+}
+
+.contact-success-dialog::backdrop {
+    background: rgb(20 52 79 / 60%);
+}
+
+.contact-success-dialog form {
+    display: flex;
+    justify-content: center;
+    margin-top: 1.25rem;
+}
+
 @media (min-width: 48rem) {
     .contact-cards {
         grid-template-columns: repeat(2, minmax(0, 1fr));
