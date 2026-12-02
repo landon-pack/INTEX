@@ -7,8 +7,8 @@ let mapRows = Array.from(document.querySelectorAll(".impact-map-entry"));
 function mapEntries() {
     return mapRows.map(function (row) {
         return {
-            latitude: Number(row.dataset.latitude),
-            longitude: Number(row.dataset.longitude),
+            latitude: parseFloat(row.getAttribute("data-latitude")),
+            longitude: parseFloat(row.getAttribute("data-longitude")),
             number: row.dataset.number,
             title: row.dataset.title,
             kind: row.dataset.kind,
@@ -16,7 +16,7 @@ function mapEntries() {
             date: row.dataset.date,
             description: row.dataset.description,
             story: row.dataset.story,
-            photoUrl: row.dataset.photoUrl,
+            photoUrl: row.getAttribute("data-photo-url") || "",
             photoCaption: row.dataset.photoCaption,
             cardId: row.dataset.cardId
         };
@@ -189,6 +189,7 @@ async function showGoogleImpactMap() {
         !mapElement.dataset.mapId) return;
 
     let entries = mapEntries();
+    if (!entries.length) return;
 
     try {
         await loadGoogleMaps(mapElement.dataset.apiKey);
@@ -199,6 +200,7 @@ async function showGoogleImpactMap() {
         let Map = libraries[0].Map;
         let InfoWindow = libraries[0].InfoWindow;
         let AdvancedMarkerElement = libraries[1].AdvancedMarkerElement;
+        mapElement.hidden = false;
         let map = new Map(mapElement, {
             center: { lat: -9.6, lng: 160.2 },
             zoom: 6,
@@ -209,8 +211,8 @@ async function showGoogleImpactMap() {
         });
         let infoWindow = new InfoWindow();
         let bounds = new google.maps.LatLngBounds();
-
         let activeMarkers = [];
+        let lastZoom = null;
 
         function showMapClusters() {
             infoWindow.close();
@@ -218,13 +220,19 @@ async function showGoogleImpactMap() {
             activeMarkers = [];
 
             clusterMapEntries(entries, map.getZoom()).forEach(function (pinGroup) {
+                let latitude = pinGroup.entries.reduce(function (total, item) {
+                    return total + item.latitude;
+                }, 0) / pinGroup.entries.length;
+                let longitude = pinGroup.entries.reduce(function (total, item) {
+                    return total + item.longitude;
+                }, 0) / pinGroup.entries.length;
                 let entry = pinGroup.entries[0];
                 let pin = document.createElement("div");
                 pin.className = "impact-google-marker";
                 pin.textContent = String(pinGroup.entries.length);
                 let marker = new AdvancedMarkerElement({
                     map: map,
-                    position: { lat: entry.latitude, lng: entry.longitude },
+                    position: { lat: latitude, lng: longitude },
                     title: pinGroup.entries.length > 1
                         ? pinGroup.entries.length + " project entries grouped here"
                         : entry.title + " — " + entry.kind,
@@ -237,6 +245,7 @@ async function showGoogleImpactMap() {
                 });
                 activeMarkers.push(marker);
             });
+            if (activeMarkers.length) staticMap.hidden = true;
         }
 
         entries.forEach(function (entry) {
@@ -244,18 +253,21 @@ async function showGoogleImpactMap() {
         });
 
         if (entries.length > 1) map.fitBounds(bounds, 36);
-        else if (entries.length === 1) map.setCenter({ lat: entries[0].latitude, lng: entries[0].longitude });
+        else map.setCenter({ lat: entries[0].latitude, lng: entries[0].longitude });
         showMapClusters();
-        map.addListener("idle", showMapClusters);
-        mapElement.hidden = false;
-        staticMap.hidden = true;
+        lastZoom = map.getZoom();
+        map.addListener("zoom_changed", function () {
+            let zoom = map.getZoom();
+            if (zoom === lastZoom) return;
+            lastZoom = zoom;
+            showMapClusters();
+        });
         if (mapCaption) {
-            mapCaption.textContent = entries.length
-                ? "Markers use approved field app coordinates. Select a marker for visit details."
-                : "No approved field visits with map coordinates yet. The map will update as entries are approved.";
+            mapCaption.textContent = "Markers use approved field app coordinates. Select a marker for visit details.";
         }
     } catch (error) {
-        // Keep the illustrated map and the visit list if the external map cannot load.
+        mapElement.hidden = true;
+        staticMap.hidden = false;
         console.error("Google map could not be loaded.", error);
     }
 }
@@ -270,7 +282,7 @@ document.querySelectorAll(".impact-map-marker").forEach(function (marker) {
         let pinGroup = groupMapEntries(entries)[Number(marker.dataset.mapGroupIndex)];
         if (!pinGroup || !staticPopup || !staticPopupContent) return;
         event.preventDefault();
-        staticPopupContent.replaceChildren(makeInfoWindowContent(entries, Number(pinGroup.entries[0].number) - 1));
+        staticPopupContent.replaceChildren(makeInfoWindowContent(pinGroup.entries));
         staticPopup.hidden = false;
     });
 });
