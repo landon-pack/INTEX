@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Inquiries</title>
-    <link rel="stylesheet" href="/css/staff.css?v=3">
+    <link rel="stylesheet" href="/css/staff.css?v=9">
 </head>
 <body>
     <header class="sf-global">
@@ -29,6 +29,11 @@
         <a href="/admin/logout">Log out</a>
     </nav>
     <main class="sf-workspace">
+        <div class="sf-page-layout">
+            <div class="sf-page-side">
+                <a class="sf-home-link" href="/">&larr; Back to Home</a>
+            </div>
+            <div class="sf-page-content">
         <section class="sf-list-head">
             <div class="sf-list-top">
                 <div>
@@ -148,6 +153,8 @@
             <a class="sf-btn" href="/admin/prospects?<%= new URLSearchParams(Object.assign({}, query, { page: page + 1 })).toString() %>">Next</a>
             <% } %>
         </p>
+            </div>
+        </div>
     </main>
 </body>
 </html>
