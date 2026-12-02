@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><%= prospect.prospect_name %></title>
-    <link rel="stylesheet" href="/css/staff.css?v=4">
+    <link rel="stylesheet" href="/css/staff.css?v=10">
 </head>
 <body>
     <% if (typeof celebrate !== "undefined" && celebrate) { %>
@@ -42,6 +42,11 @@
         <a href="/admin/logout">Log out</a>
     </nav>
     <main class="sf-workspace">
+        <div class="sf-page-layout">
+            <div class="sf-page-side">
+                <a class="sf-home-link" href="/">&larr; Back to Home</a>
+            </div>
+            <div class="sf-page-content">
         <section class="sf-highlight">
             <p class="sf-object">Inquiry</p>
             <h1><%= prospect.prospect_name %></h1>
@@ -151,6 +156,8 @@
                     <p><%= row.status_name %> · <%= row.status_at %></p>
                     <% }); %>
                 </section>
+            </div>
+        </div>
             </div>
         </div>
     </main>

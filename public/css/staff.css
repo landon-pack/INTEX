@@ -62,6 +62,64 @@ textarea:focus-visible {
     align-items: center;
 }
 
+.sf-home-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: #444;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.sf-home-link:hover {
+    color: #222;
+    text-decoration: underline;
+}
+
+.sf-login-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 24rem) minmax(0, 1fr);
+    align-items: start;
+    gap: 1.25rem;
+    max-width: 60rem;
+    margin: 2rem auto;
+    padding: 0 1rem;
+}
+
+.sf-login-layout .sf-home-link {
+    grid-column: 1;
+    justify-self: end;
+}
+
+.sf-login-layout .sf-login {
+    grid-column: 2;
+    margin: 0;
+}
+
+.sf-page-layout {
+    display: grid;
+    grid-template-columns: minmax(8.5rem, 1fr) minmax(0, 72rem) minmax(8.5rem, 1fr);
+    align-items: start;
+    gap: 1.25rem;
+}
+
+.sf-page-side {
+    grid-column: 1;
+    justify-self: end;
+    padding-top: 0.1rem;
+}
+
+.sf-page-content {
+    grid-column: 2;
+    min-width: 0;
+    max-width: 72rem;
+    width: 100%;
+}
+
 .sf-search {
     flex: 1 1 12rem;
     max-width: 28rem;
@@ -106,7 +164,7 @@ textarea:focus-visible {
 
 .sf-workspace {
     padding: 1rem;
-    max-width: 72rem;
+    max-width: 100rem;
     margin: 0 auto;
 }
 
@@ -336,6 +394,30 @@ table.sf-grid a {
     border: 1px solid var(--sf-line);
     border-top: 4px solid var(--sf-brand);
     padding: 1.25rem;
+}
+
+@media (max-width: 40rem) {
+    .sf-page-layout,
+    .sf-login-layout {
+        grid-template-columns: 1fr;
+        gap: 0.5rem;
+    }
+
+    .sf-page-side,
+    .sf-page-content,
+    .sf-login-layout .sf-home-link,
+    .sf-login-layout .sf-login {
+        grid-column: auto;
+    }
+
+    .sf-page-side,
+    .sf-login-layout .sf-home-link {
+        justify-self: start;
+    }
+
+    .sf-page-content {
+        max-width: none;
+    }
 }
 
 .sf-form label {
