@@ -298,6 +298,10 @@ async function createAppTables(db) {
         table.integer("owner_staff_id").references("staff_id").inTable("staff");
         table.integer("current_status_id").notNullable().references("crm_status_id").inTable("crm_status");
         table.timestamp("created_at").defaultTo(db.fn.now());
+        table.text("email_draft_subject");
+        table.text("email_draft_body");
+        table.timestamp("email_draft_at");
+        table.timestamp("email_sent_at");
     });
 
     await createTable(db, "prospect_pillar", function (table) {
@@ -387,6 +391,18 @@ async function migrateFieldColumns(db) {
     });
     await addColumnIfMissing(db, "page", "in_menu", function (table) {
         table.boolean("in_menu").notNullable().defaultTo(false);
+    });
+    await addColumnIfMissing(db, "prospect", "email_draft_subject", function (table) {
+        table.text("email_draft_subject");
+    });
+    await addColumnIfMissing(db, "prospect", "email_draft_body", function (table) {
+        table.text("email_draft_body");
+    });
+    await addColumnIfMissing(db, "prospect", "email_draft_at", function (table) {
+        table.timestamp("email_draft_at");
+    });
+    await addColumnIfMissing(db, "prospect", "email_sent_at", function (table) {
+        table.timestamp("email_sent_at");
     });
 }
 

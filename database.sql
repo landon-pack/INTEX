@@ -290,6 +290,10 @@ CREATE TABLE prospect (
     owner_staff_id INTEGER REFERENCES staff(staff_id),
     current_status_id INTEGER NOT NULL REFERENCES crm_status(crm_status_id),
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    email_draft_subject TEXT,
+    email_draft_body TEXT,
+    email_draft_at TIMESTAMPTZ,
+    email_sent_at TIMESTAMPTZ,
     CHECK (
         (organization_id IS NOT NULL AND inquiry_id IS NULL)
         OR

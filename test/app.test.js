@@ -64,6 +64,11 @@ test('staff CRM routes redirect when there is no session', async (t) => {
   const partners = await fetch(`${base}/admin/partners`, { redirect: 'manual' });
   assert.equal(partners.status, 302);
   assert.equal(partners.headers.get('location'), '/admin');
+  const draftEmail = await fetch(`${base}/admin/prospects/1/draft-email`, { method: 'POST', redirect: 'manual' });
+  assert.equal(draftEmail.status, 302);
+  assert.equal(draftEmail.headers.get('location'), '/admin');
+  const sendEmail = await fetch(`${base}/admin/prospects/1/send-email`, { method: 'POST', redirect: 'manual' });
+  assert.equal(sendEmail.status, 302);
   const mfa = await fetch(`${base}/admin/mfa`, { redirect: 'manual' });
   assert.equal(mfa.status, 302);
   assert.equal(mfa.headers.get('location'), '/admin');
@@ -1386,5 +1391,219 @@ test('page names become addresses, menu tabs, visualize back link, and custom pa
   assert.equal(gone.status, 404);
   const homeAfter = await fetch(base);
   assert.doesNotMatch(await homeAfter.text(), new RegExp(`href="/${slug}"`));
+});
+
+test('inquiry draft JSON is parsed', () => {
+  const drafts = require('../src/inquiry-draft');
+  const parsed = drafts.parseDraftJson(`
+\`\`\`json
+{"subject":"Thanks Bella","body":"Hey Bella, thanks for reaching out."}
+\`\`\`
+`);
+  assert.equal(parsed.subject, 'Thanks Bella');
+  assert.equal(parsed.body, 'Hey Bella, thanks for reaching out.');
+});
+
+test('draftInquiryEmail reads Gemini candidate text and includes inquiry facts', async () => {
+  const drafts = require('../src/inquiry-draft');
+  let prompt = '';
+  const drafted = await drafts.draftInquiryEmail({
+    apiKey: 'test-key',
+    fetchImpl: async (_url, init) => {
+      prompt = JSON.parse(init.body).contents[0].parts[0].text;
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          candidates: [{
+            content: {
+              parts: [{ text: '{"subject":"Thanks Bella","body":"Hey Bella, thanks for wanting to support mentoring."}' }]
+            }
+          }]
+        })
+      };
+    },
+    inquiry: {
+      first_name: 'Bella',
+      country: 'United States',
+      inquiry_type: 'volunteer',
+      pillars: 'Education',
+      supports: 'Mentoring',
+      message: 'I would like to mentor students.'
+    }
+  });
+  assert.equal(drafted.subject, 'Thanks Bella');
+  assert.match(drafted.body, /Bella/);
+  assert.match(prompt, /Bella/);
+  assert.match(prompt, /Mentoring/);
+  assert.match(prompt, /mentor students/);
+  assert.match(prompt, /Education/);
+});
+
+test('draftInquiryEmail retries gemini-2.0-flash when gemini-2.5-flash is missing', async () => {
+  const drafts = require('../src/inquiry-draft');
+  const urls = [];
+  const drafted = await drafts.draftInquiryEmail({
+    apiKey: 'test-key',
+    model: drafts.DEFAULT_MODEL,
+    fetchImpl: async (url) => {
+      urls.push(url);
+      if (url.includes('gemini-2.5-flash')) {
+        return { ok: false, status: 404, json: async () => ({}) };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          candidates: [{ content: { parts: [{ text: '{"subject":"Hello","body":"Thanks for writing."}' }] } }]
+        })
+      };
+    },
+    inquiry: { first_name: 'Bella' }
+  });
+  assert.equal(drafted.body, 'Thanks for writing.');
+  assert.match(urls[0], /gemini-2.5-flash/);
+  assert.match(urls[urls.length - 1], /gemini-2.0-flash/);
+});
+
+test('staff can draft and send an inquiry email', async (t) => {
+  let sqliteOk = true;
+  try {
+    require('sqlite3');
+  } catch {
+    sqliteOk = false;
+  }
+  if (!sqliteOk) {
+    t.skip('sqlite3 native module is not available');
+    return;
+  }
+  const { getDb } = require('../src/db');
+  const drafts = require('../src/inquiry-draft');
+  const originalDraft = drafts.draftInquiryEmail;
+  const originalSend = app.sendMail;
+  const previousKey = process.env.GEMINI_API_KEY;
+  process.env.GEMINI_API_KEY = previousKey || 'test-gemini-key';
+  let sentMail = null;
+  drafts.draftInquiryEmail = async (options) => {
+    assert.match(options.inquiry.first_name || '', /Bella|Website/);
+    return {
+      subject: 'Thanks for reaching out',
+      body: 'Hey Bella, thanks for wanting to support mentoring. Is there a time we can talk?'
+    };
+  };
+  app.sendMail = async (to, subject, text, options) => {
+    sentMail = { to, subject, text, options };
+    return true;
+  };
+  t.after(() => {
+    drafts.draftInquiryEmail = originalDraft;
+    app.sendMail = originalSend;
+    if (previousKey == null) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = previousKey;
+  });
+  await app.ensureTables();
+  const { server, base } = await start();
+  t.after(async () => {
+    await new Promise(resolve => server.close(resolve));
+    await app.closeDb();
+  });
+
+  const email = `bella.draft.${Date.now()}@example.com`;
+  const db = getDb();
+  const now = new Date();
+  const newStatus = await db('crm_status').where({ status_name: 'New' }).first();
+  const [contactId] = await db('contact').insert({
+    first_name: 'Bella',
+    last_name: 'Draft',
+    email: email,
+    country: 'United States'
+  });
+  const [inquiryId] = await db('inquiry').insert({
+    contact_id: contactId,
+    inquiry_type: 'volunteer',
+    message: 'I would like to mentor students.',
+    source_page: '/contact',
+    consent_to_contact: true,
+    consent_recorded_at: now,
+    newsletter: false,
+    submitted_at: now
+  });
+  const [prospectId] = await db('prospect').insert({
+    inquiry_id: inquiryId,
+    current_status_id: newStatus.crm_status_id
+  });
+  const mentoring = await db('support_type').where({ support_name: 'Mentoring' }).first();
+  const education = await db('pillar').where({ pillar_name: 'Education' }).first();
+  if (education) await db('prospect_pillar').insert({ prospect_id: prospectId, pillar_id: education.pillar_id });
+  if (mentoring) await db('prospect_support').insert({ prospect_id: prospectId, support_type_id: mentoring.support_type_id });
+  const prospect = { prospect_id: prospectId };
+  assert.ok(prospect.prospect_id);
+
+  const admin = await loginAdmin(base, 'demo@solomonrise.org', 'demo123');
+  assert.ok(admin.cookie);
+  const missingEmail = await fetch(`${base}/admin/prospects/new`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: admin.cookie },
+    body: new URLSearchParams({
+      first_name: 'Noemail',
+      last_name: 'Person',
+      inquiry_type: 'donor',
+      message: 'Hello'
+    })
+  });
+  assert.equal(missingEmail.status, 400);
+  const page = await fetch(`${base}/admin/prospects/${prospect.prospect_id}`, { headers: { cookie: admin.cookie } });
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.match(html, /Drafted email/);
+  assert.match(html, />Draft email</);
+
+  delete process.env.GEMINI_API_KEY;
+  const missing = await fetch(`${base}/admin/prospects/${prospect.prospect_id}/draft-email`, {
+    method: 'POST',
+    headers: { cookie: admin.cookie },
+    redirect: 'manual'
+  });
+  assert.equal(missing.status, 302);
+  assert.equal(missing.headers.get('location'), `/admin/prospects/${prospect.prospect_id}?error=nokey`);
+  process.env.GEMINI_API_KEY = previousKey || 'test-gemini-key';
+
+  const draft = await fetch(`${base}/admin/prospects/${prospect.prospect_id}/draft-email`, {
+    method: 'POST',
+    headers: { cookie: admin.cookie },
+    redirect: 'manual'
+  });
+  assert.equal(draft.status, 302);
+  assert.equal(draft.headers.get('location'), `/admin/prospects/${prospect.prospect_id}`);
+  const afterDraft = await fetch(`${base}/admin/prospects/${prospect.prospect_id}`, { headers: { cookie: admin.cookie } });
+  const draftHtml = await afterDraft.text();
+  assert.match(draftHtml, /Hey Bella, thanks for wanting to support mentoring/);
+  assert.match(draftHtml, />Draft again</);
+
+  const sent = await fetch(`${base}/admin/prospects/${prospect.prospect_id}/send-email`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: admin.cookie },
+    body: new URLSearchParams({
+      subject: 'Thanks for reaching out',
+      body: 'Hey Bella, thanks for wanting to support mentoring. Is there a time we can talk?'
+    }),
+    redirect: 'manual'
+  });
+  assert.equal(sent.status, 302);
+  assert.equal(sent.headers.get('location'), `/admin/prospects/${prospect.prospect_id}?sent=1`);
+  assert.ok(sentMail);
+  assert.equal(sentMail.to, email);
+  assert.equal(sentMail.subject, 'Thanks for reaching out');
+  assert.match(sentMail.text, /Bella/);
+  assert.equal(sentMail.options.replyTo, 'demo@solomonrise.org');
+
+  const afterSend = await fetch(`${base}/admin/prospects/${prospect.prospect_id}?sent=1`, { headers: { cookie: admin.cookie } });
+  const sentHtml = await afterSend.text();
+  assert.match(sentHtml, /Email sent/);
+  assert.match(sentHtml, /Sent email:/);
+  assert.match(sentHtml, /Last sent/);
+  assert.match(sentHtml, /Contacted/);
+  const updated = await getDb()('prospect').where({ prospect_id: prospect.prospect_id }).first();
+  assert.ok(updated.email_sent_at);
 });
 

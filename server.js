@@ -23,6 +23,7 @@ const fieldWork = require("./src/field-work");
 const pageTemplates = require("./src/page-templates");
 const pageMedia = require("./src/page-media");
 const partners = require("./src/partners");
+const inquiryDraft = require("./src/inquiry-draft");
 
 let STAFF_ROLES = ["admin", "editor", "viewer", "field"];
 let FIELD_UPLOAD_DIR = path.join(__dirname, "public", "uploads", "field");
@@ -235,7 +236,8 @@ async function staffChoices() {
 }
 
 // Optional email for inquiry auto-replies and owner notices. MFA does not use email.
-async function sendMail(to, subject, text) {
+async function sendMail(to, subject, text, options) {
+    options = options || {};
     if (!to) return false;
     if (!process.env.SMTP_HOST) {
         console.log("Email was not sent because SMTP_HOST is not configured.");
@@ -250,14 +252,17 @@ async function sendMail(to, subject, text) {
             pass: process.env.SMTP_PASSWORD
         } : undefined
     });
-    await transporter.sendMail({
+    let message = {
         from: process.env.MAIL_FROM || process.env.SMTP_USER,
         to: to,
         subject: subject,
         text: text
-    });
+    };
+    if (options.replyTo) message.replyTo = options.replyTo;
+    await transporter.sendMail(message);
     return true;
 }
+app.sendMail = sendMail;
 
 // Create the ERD tables if they are missing. Safe to run on every start.
 async function ensureTables() {
@@ -554,6 +559,13 @@ function givingRangeLabel(value) {
     return map[value] || emptyToNull(value);
 }
 
+function formatStamp(value) {
+    if (value == null || value === "") return "";
+    let date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return String(value);
+    return date.toISOString().replace("T", " ").slice(0, 16) + " UTC";
+}
+
 function decorateProspect(row) {
     if (!row) return row;
     row.first_name = row.first_name || row.contact_first_name;
@@ -563,6 +575,8 @@ function decorateProspect(row) {
     row.prospect_name = row.inquiry_id ? displayName(row) : (row.organization || displayName(row));
     row.owner_name = displayName({ first_name: row.owner_first_name, last_name: row.owner_last_name });
     row.contact_name = displayName({ first_name: row.contact_first_name, last_name: row.contact_last_name });
+    if (row.email_sent_at) row.email_sent_at = formatStamp(row.email_sent_at);
+    if (row.email_draft_at) row.email_draft_at = formatStamp(row.email_draft_at);
     return row;
 }
 
@@ -585,6 +599,10 @@ async function loadProspectRecord(id) {
             "prospect.organization_id",
             "prospect.owner_staff_id",
             "prospect.current_status_id",
+            "prospect.email_draft_subject",
+            "prospect.email_draft_body",
+            "prospect.email_draft_at",
+            "prospect.email_sent_at",
             "contact.contact_id",
             "contact.first_name as contact_first_name",
             "contact.last_name as contact_last_name",
@@ -613,6 +631,66 @@ async function loadProspectRecord(id) {
     row.source_page = row.source_page;
     row.university_program = row.university_program;
     return row;
+}
+
+function validInquiryEmail(value) {
+    let email = String(value || "").trim().toLowerCase();
+    if (!email || email.indexOf("@") === -1) return "";
+    return email;
+}
+
+async function loadInquiryDraftFacts(prospect) {
+    let db = getDb();
+    let pillars = await db("prospect_pillar")
+        .join("pillar", "pillar.pillar_id", "prospect_pillar.pillar_id")
+        .where("prospect_pillar.prospect_id", prospect.prospect_id)
+        .select("pillar.pillar_name as pillar");
+    let supports = await db("prospect_support")
+        .join("support_type", "support_type.support_type_id", "prospect_support.support_type_id")
+        .where("prospect_support.prospect_id", prospect.prospect_id)
+        .select("support_type.support_name as support_type");
+    let notes = await db("prospect_note")
+        .where("prospect_id", prospect.prospect_id)
+        .orderBy("note_at", "desc")
+        .limit(8)
+        .select("note_text");
+    let amount = "";
+    if (prospect.estimated_amount) {
+        amount = String(prospect.currency || "") + " " + String(prospect.estimated_amount);
+    }
+    return {
+        first_name: prospect.first_name || prospect.contact_first_name,
+        last_name: prospect.last_name || prospect.contact_last_name,
+        email: prospect.email,
+        country: prospect.country,
+        organization: prospect.organization,
+        inquiry_type: prospect.inquiry_type,
+        pillars: pillars.map(function (row) { return row.pillar; }).join(", "),
+        supports: supports.map(function (row) { return row.support_type; }).join(", "),
+        giving_range: prospect.giving_range,
+        amount: amount.trim(),
+        university_program: prospect.university_program,
+        source_page: prospect.source_page,
+        message: prospect.message,
+        notes: notes.map(function (row) { return row.note_text; })
+    };
+}
+
+async function markProspectContacted(prospectId, staffId) {
+    let db = getDb();
+    let previous = await db("prospect").where({ prospect_id: prospectId }).first();
+    if (!previous) return;
+    let current = await db("crm_status").where({ crm_status_id: previous.current_status_id }).first();
+    if (!current || current.status_name !== "New") return;
+    let toStatus = await statusId("Contacted");
+    if (!toStatus) return;
+    await db("prospect").where({ prospect_id: prospectId }).update({ current_status_id: toStatus });
+    await db("status_change").insert({
+        prospect_id: prospectId,
+        from_status_id: previous.current_status_id,
+        to_status_id: toStatus,
+        changed_by_staff_id: staffId
+    });
 }
 
 function applyProspectFilters(db, query, reqQuery) {
@@ -2390,10 +2468,14 @@ app.get("/admin/prospects/new", requireStaff, requireRole("admin", "editor"), as
 app.post("/admin/prospects/new", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     try {
         let person = namesFromBody(req.body, "first_name", "last_name", "prospect_name");
+        let email = validInquiryEmail(req.body.email);
+        if (!email || !person.first_name) {
+            return res.status(400).send("Name and email are required.");
+        }
         let prospectId = await createInquiryProspect({
             first_name: person.first_name,
             last_name: person.last_name,
-            email: (req.body.email || "").trim().toLowerCase(),
+            email: email,
             phone: req.body.phone,
             country: req.body.country,
             organization: req.body.organization,
@@ -2470,7 +2552,10 @@ app.get("/admin/prospects/:id", requireStaff, async (req, res) => {
             statuses: PROSPECT_STATUSES,
             canEdit: canEditCrm(req.staff),
             sameEmailCount: Number(sameEmail.total || 1),
-            celebrate: req.query.celebrate === "1" && (prospect.current_status || "") === "Closed"
+            celebrate: req.query.celebrate === "1" && (prospect.current_status || "") === "Closed",
+            hasGeminiKey: Boolean(process.env.GEMINI_API_KEY),
+            draftError: req.query.error || "",
+            draftSent: req.query.sent === "1"
         });
     } catch (err) {
         console.error(err);
@@ -2512,11 +2597,15 @@ app.post("/admin/prospects/:id/edit", requireStaff, requireRole("admin", "editor
         let previous = await loadProspectRecord(req.params.id);
         if (!previous) return res.status(404).send("Inquiry not found.");
         let person = namesFromBody(req.body, "first_name", "last_name", "prospect_name");
+        let email = validInquiryEmail(req.body.email);
+        if (!email || !person.first_name) {
+            return res.status(400).send("Name and email are required.");
+        }
         if (previous.contact_id) {
             await db("contact").where({ contact_id: previous.contact_id }).update({
                 first_name: person.first_name,
                 last_name: person.last_name,
-                email: (req.body.email || "").trim().toLowerCase(),
+                email: email,
                 phone: emptyToNull(req.body.phone),
                 country: emptyToNull(req.body.country)
             });
@@ -2600,6 +2689,71 @@ app.post("/admin/prospects/:id/notes", requireStaff, requireRole("admin", "edito
         note_text: req.body.note_text.trim()
     });
     res.redirect("/admin/prospects/" + req.params.id);
+});
+
+app.post("/admin/prospects/:id/draft-email", requireStaff, requireRole("admin", "editor"), async (req, res) => {
+    let prospect = await loadProspectRecord(req.params.id);
+    if (!prospect) return res.status(404).send("Inquiry not found.");
+    if (!process.env.GEMINI_API_KEY) {
+        return res.redirect("/admin/prospects/" + req.params.id + "?error=nokey");
+    }
+    try {
+        let facts = await loadInquiryDraftFacts(prospect);
+        facts.staff_first_name = req.staff.first_name;
+        let drafted = await inquiryDraft.draftInquiryEmail({
+            apiKey: process.env.GEMINI_API_KEY,
+            model: process.env.GEMINI_MODEL,
+            inquiry: facts
+        });
+        await getDb()("prospect").where({ prospect_id: prospect.prospect_id }).update({
+            email_draft_subject: drafted.subject,
+            email_draft_body: drafted.body,
+            email_draft_at: new Date()
+        });
+        res.redirect("/admin/prospects/" + req.params.id);
+    } catch (err) {
+        console.error(err);
+        res.redirect("/admin/prospects/" + req.params.id + "?error=draft");
+    }
+});
+
+app.post("/admin/prospects/:id/send-email", requireStaff, requireRole("admin", "editor"), async (req, res) => {
+    let prospect = await loadProspectRecord(req.params.id);
+    if (!prospect) return res.status(404).send("Inquiry not found.");
+    let subject = String(req.body.subject || "").trim().slice(0, 200);
+    let body = String(req.body.body || "").trim().slice(0, 8000);
+    let email = validInquiryEmail(prospect.email);
+    if (!email) {
+        return res.redirect("/admin/prospects/" + req.params.id + "?error=noemail");
+    }
+    if (!prospect.consent_to_contact) {
+        return res.redirect("/admin/prospects/" + req.params.id + "?error=noconsent");
+    }
+    if (!body) {
+        return res.redirect("/admin/prospects/" + req.params.id + "?error=empty");
+    }
+    if (!subject) subject = "Following up from Solomon Rise & Care";
+    try {
+        let sent = await app.sendMail(email, subject, body, { replyTo: req.staff.email });
+        if (!sent) {
+            return res.redirect("/admin/prospects/" + req.params.id + "?error=nosmtp");
+        }
+        await getDb()("prospect").where({ prospect_id: prospect.prospect_id }).update({
+            email_draft_subject: subject,
+            email_draft_body: body,
+            email_sent_at: new Date()
+        });
+        await getDb()("prospect_note").insert({
+            prospect_id: prospect.prospect_id,
+            author_staff_id: req.staff.staff_id,
+            note_text: "Sent email: " + subject + "\n\n" + body
+        });
+        await markProspectContacted(prospect.prospect_id, req.staff.staff_id);
+        res.redirect("/admin/prospects/" + req.params.id + "?sent=1");
+    } catch (err) {
+        console.error(err);
+        res.redirect("/admin/prospects/" + req.params.id + "?error=nosmtp");
+    }
 });
 
 app.get("/admin/partners", requireStaff, requireRole("admin"), async (req, res) => {
