@@ -315,6 +315,8 @@
                 return {
                     photo_order: p.photo_order,
                     mime: p.mime,
+                    has_people: p.has_people !== false,
+                    consent_forms_confirmed: p.consent_forms_confirmed === true,
                     consent_recorded: p.consent_recorded === true || p.consent_ok === true,
                     consent_records: Array.isArray(p.consent_records) ? p.consent_records : (p.consent_ok && p.person_first_name ? [{
                         person_first_name: p.person_first_name,
@@ -379,7 +381,8 @@
         var chain = Promise.resolve();
         list.forEach(function (photo) {
             chain = chain.then(function () {
-                if (!photo.blob || !(photo.consent_recorded === true || photo.consent_ok === true)) {
+                if (!photo.blob || (photo.has_people !== false
+                    && !(photo.consent_forms_confirmed === true || photo.consent_recorded === true || photo.consent_ok === true))) {
                     return;
                 }
                 var body = new FormData();
@@ -693,6 +696,23 @@
         return max + 1;
     }
 
+    function updateConsentConfirmation() {
+        var wrap = document.getElementById("photo-consent-confirm-wrap");
+        var check = document.getElementById("photo-consent-confirm");
+        var peoplePhotos = photosDraft.filter(function (photo) {
+            return photo.peopleInPhotoInput.checked;
+        });
+        if (!wrap || !check) return;
+        wrap.hidden = peoplePhotos.length === 0;
+        if (!peoplePhotos.length) {
+            check.checked = false;
+        } else {
+            check.checked = peoplePhotos.every(function (photo) {
+                return photo.consentFormsConfirmed && photo.consentRecords.length > 0;
+            });
+        }
+    }
+
     function sameLabel(a, b) {
         return String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
     }
@@ -775,9 +795,10 @@
         var list = document.getElementById("photo-list");
         var card = document.createElement("div");
         var img = document.createElement("img");
-        var consentWrap = document.createElement("p");
-        var consentLabel = document.createElement("label");
-        var consentRecordedInput = document.createElement("input");
+        var peopleWrap = document.createElement("p");
+        var peopleLabel = document.createElement("label");
+        var peopleInPhotoInput = document.createElement("input");
+        var consentDetails = document.createElement("div");
         var recordsBox = document.createElement("div");
         var recordsList = document.createElement("ul");
         var addConsentButton = document.createElement("button");
@@ -811,14 +832,16 @@
         card.className = "fl-photo";
         img.src = preview;
         img.alt = "Photo";
-        consentWrap.className = "fl-check fl-consent-check";
-        consentLabel.htmlFor = "consent-recorded-" + order;
-        consentRecordedInput.id = consentLabel.htmlFor;
-        consentRecordedInput.type = "checkbox";
-        consentRecordedInput.checked = !!(saved && (saved.consent_recorded === true || saved.consent_ok === true));
-        consentLabel.appendChild(consentRecordedInput);
-        consentLabel.appendChild(document.createTextNode("Consent recorded for all people in the photo?"));
-        consentWrap.appendChild(consentLabel);
+        peopleWrap.className = "fl-check fl-photo-people";
+        peopleLabel.htmlFor = "people-in-photo-" + order;
+        peopleInPhotoInput.id = peopleLabel.htmlFor;
+        peopleInPhotoInput.type = "checkbox";
+        peopleInPhotoInput.checked = saved ? saved.has_people !== false : true;
+        peopleLabel.appendChild(peopleInPhotoInput);
+        peopleLabel.appendChild(document.createTextNode("Are there people in the photo?"));
+        peopleWrap.appendChild(peopleLabel);
+        consentDetails.className = "fl-photo-consent-details";
+        consentDetails.hidden = !peopleInPhotoInput.checked;
         recordsBox.className = "fl-consent-records";
         recordsBox.setAttribute("aria-live", "polite");
         addConsentButton.type = "button";
@@ -871,9 +894,10 @@
         cancelConsentButton.textContent = "Cancel";
 
         card.appendChild(img);
-        card.appendChild(consentWrap);
-        card.appendChild(recordsBox);
-        card.appendChild(addConsentButton);
+        card.appendChild(peopleWrap);
+        consentDetails.appendChild(recordsBox);
+        consentDetails.appendChild(addConsentButton);
+        card.appendChild(consentDetails);
         card.appendChild(removePhotoButton);
         guardWrap.appendChild(guardLabel);
         guardWrap.appendChild(guardInput);
@@ -907,7 +931,7 @@
                     guardian_first_name: String(record.guardian_first_name || "").trim()
                 };
             });
-        } else if (saved && saved.consent_ok && saved.person_first_name) {
+        } else if (saved && (saved.consent_ok || saved.consent_recorded) && saved.person_first_name) {
             consentRecords.push({
                 person_first_name: String(saved.person_first_name).trim(),
                 consent_date: saved.consent_date || "",
@@ -933,7 +957,11 @@
                 removeRecordButton.setAttribute("aria-label", "Remove consent form for " + record.person_first_name);
                 removeRecordButton.addEventListener("click", function () {
                     consentRecords.splice(index, 1);
+                    photoItem.consentFormsConfirmed = false;
+                    var finalConfirm = document.getElementById("photo-consent-confirm");
+                    if (finalConfirm) finalConfirm.checked = false;
                     renderConsentRecords();
+                    updateConsentConfirmation();
                 });
                 row.appendChild(summary);
                 row.appendChild(removeRecordButton);
@@ -983,7 +1011,11 @@
                 is_child: minorInput.checked,
                 guardian_first_name: minorInput.checked ? guardianName : ""
             });
+            photoItem.consentFormsConfirmed = false;
+            var finalConfirm = document.getElementById("photo-consent-confirm");
+            if (finalConfirm) finalConfirm.checked = false;
             renderConsentRecords();
+            updateConsentConfirmation();
             if (typeof dialog.close === "function") dialog.close();
             else dialog.removeAttribute("open");
         });
@@ -993,16 +1025,28 @@
             blob: blob,
             mime: "image/jpeg",
             card: card,
-            consentRecordedInput: consentRecordedInput,
-            consentRecords: consentRecords
+            peopleInPhotoInput: peopleInPhotoInput,
+            consentRecords: consentRecords,
+            consentFormsConfirmed: !!(saved && (saved.consent_forms_confirmed === true || saved.consent_ok === true || saved.consent_recorded === true))
         };
         photosDraft.push(photoItem);
+        peopleInPhotoInput.addEventListener("change", function () {
+            consentDetails.hidden = !peopleInPhotoInput.checked;
+            if (!peopleInPhotoInput.checked) {
+                consentRecords.length = 0;
+                photoItem.consentFormsConfirmed = false;
+                renderConsentRecords();
+            }
+            updateConsentConfirmation();
+        });
         removePhotoButton.addEventListener("click", function () {
             var photoIndex = photosDraft.indexOf(photoItem);
             if (photoIndex !== -1) photosDraft.splice(photoIndex, 1);
             URL.revokeObjectURL(preview);
             card.remove();
+            updateConsentConfirmation();
         });
+        updateConsentConfirmation();
     }
 
     function setupRecord() {
@@ -1012,6 +1056,7 @@
         var placeInput = document.getElementById("place_name");
         var locBtn = document.getElementById("use-location");
         var locStatus = document.getElementById("location-status");
+        var finalConsentConfirm = document.getElementById("photo-consent-confirm");
         var projects;
         var places;
         if (!form) {
@@ -1019,6 +1064,15 @@
         }
         projects = setupCombo("project_name", "project-catalog", "project-suggest");
         places = setupCombo("place_name", "place-catalog", "place-suggest");
+        if (finalConsentConfirm) {
+            finalConsentConfirm.addEventListener("change", function () {
+                photosDraft.forEach(function (photo) {
+                    photo.consentFormsConfirmed = finalConsentConfirm.checked
+                        && photo.peopleInPhotoInput.checked
+                        && photo.consentRecords.length > 0;
+                });
+            });
+        }
         if (placeInput) {
             placeInput.addEventListener("input", function () {
                 if (geoSelected && !sameLabel(placeInput.value, gpsPlaceName)) {
@@ -1105,6 +1159,8 @@
             event.preventDefault();
             var photos = [];
             var blocked = false;
+            var peopleInAnyPhoto = false;
+            var finalConsentConfirm = document.getElementById("photo-consent-confirm");
             var i;
             if (formLocked) {
                 return;
@@ -1112,9 +1168,13 @@
             for (i = 0; i < keptPhotos.length; i += 1) {
                 photos.push(keptPhotos[i]);
             }
-            // Keep a photo only after confirming consent and saving one form per person shown.
+            // Photos without people need no person consent forms; people in a photo do.
             photosDraft.forEach(function (item) {
-                if (!item.consentRecordedInput.checked || !item.consentRecords.length) {
+                var hasPeople = item.peopleInPhotoInput.checked;
+                if (hasPeople) {
+                    peopleInAnyPhoto = true;
+                }
+                if (hasPeople && !item.consentRecords.length) {
                     blocked = true;
                     return;
                 }
@@ -1122,19 +1182,24 @@
                     photo_order: item.photo_order,
                     blob: item.blob,
                     mime: item.mime,
-                    consent_recorded: true,
-                    consent_records: item.consentRecords.map(function (record) {
+                    has_people: hasPeople,
+                    consent_forms_confirmed: hasPeople && !!(finalConsentConfirm && finalConsentConfirm.checked),
+                    consent_recorded: hasPeople && !!(finalConsentConfirm && finalConsentConfirm.checked),
+                    consent_records: hasPeople ? item.consentRecords.map(function (record) {
                         return {
                             person_first_name: record.person_first_name,
                             consent_date: record.consent_date,
                             is_child: record.is_child,
                             guardian_first_name: record.guardian_first_name
                         };
-                    })
+                    }) : []
                 });
             });
+            if (peopleInAnyPhoto && !(finalConsentConfirm && finalConsentConfirm.checked)) {
+                blocked = true;
+            }
             if (blocked) {
-                window.alert("For each photo, confirm consent is recorded for everyone shown and add a consent form for each person. A minor needs a parent or guardian name.");
+                window.alert("Add a consent form for each person shown, then confirm the forms are filled out before saving.");
                 return;
             }
             var projectName = form.project_name.value.trim();

@@ -1964,10 +1964,10 @@ app.get("/impact/photo/:photoId", async (req, res) => {
             .join("field_entry as e", "e.entry_id", "p.entry_id")
             .where("p.photo_id", req.params.photoId)
             .andWhere("e.review_status", "approved")
-            .select("p.photo_file_key").first();
+            .select("p.photo_file_key", "p.has_people").first();
         if (!photo) return res.sendStatus(404);
         let consents = await getDb()("photo_consent").where({ photo_id: req.params.photoId });
-        if (!fieldWork.hasActiveConsent(consents)) return res.sendStatus(404);
+        if (!fieldWork.hasActiveConsent(consents, photo.has_people)) return res.sendStatus(404);
         let key = String(photo.photo_file_key || "");
         let match = key.match(/^s3:\/\/([^/]+)\/(.+)$/);
         if (!match) return sendLocalFieldPhoto(res, key);
@@ -2345,8 +2345,13 @@ app.post("/field/api/photos", requireFieldStaff, function (req, res, next) {
                 guardian_first_name: String(record && record.guardian_first_name || "").trim()
             };
         });
-        let consentRecorded = meta.consent_recorded === true || meta.consent_ok === true;
-        if (!consentRecorded || !consentRecords.length || consentRecords.some(function (record) {
+        let hasPeople = meta.has_people === undefined ? true : meta.has_people;
+        let consentFormsConfirmed = meta.consent_forms_confirmed === true
+            || meta.consent_recorded === true || meta.consent_ok === true;
+        if (typeof hasPeople !== "boolean"
+            || (hasPeople && (!consentFormsConfirmed || !consentRecords.length))
+            || (!hasPeople && consentRecords.length > 0)
+            || consentRecords.some(function (record) {
             return !record.person_first_name || record.person_first_name.length > 80
                 || typeof record.is_child !== "boolean" || record.guardian_first_name.length > 80
                 || !validConsentDate(record.consent_date)
@@ -2382,17 +2387,20 @@ app.post("/field/api/photos", requireFieldStaff, function (req, res, next) {
             let [photo] = await trx("entry_photo").insert({
                 entry_id: entry.entry_id,
                 photo_order: order,
-                photo_file_key: photoKey
+                photo_file_key: photoKey,
+                has_people: hasPeople
             }).returning("photo_id");
-            await trx("photo_consent").insert(consentRecords.map(function (record) {
-                return {
-                    photo_id: photo.photo_id,
-                    person_first_name: record.person_first_name,
-                    consent_date: record.consent_date,
-                    is_child: record.is_child,
-                    guardian_first_name: record.is_child ? record.guardian_first_name : null
-                };
-            }));
+            if (consentRecords.length) {
+                await trx("photo_consent").insert(consentRecords.map(function (record) {
+                    return {
+                        photo_id: photo.photo_id,
+                        person_first_name: record.person_first_name,
+                        consent_date: record.consent_date,
+                        is_child: record.is_child,
+                        guardian_first_name: record.is_child ? record.guardian_first_name : null
+                    };
+                }));
+            }
             return photo.photo_id;
         });
         res.json({ ok: true, photo_id: photoId });

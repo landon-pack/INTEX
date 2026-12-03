@@ -103,9 +103,11 @@
             </p>
         </section>
 
-        <% function renderConsent(kind, records, photoId) { %>
+        <% function renderConsent(kind, records, photoId, hasPeople) { %>
+            <% const noConsentNeeded = kind === "photo" && !hasPeople; %>
             <% const withdrawn = records.some(function (record) { return record.consent_withdrawn_at; }); %>
-            <% if (!records.length) { %><p>No consent on file. Hidden from the Impact page.</p><% } %>
+            <% if (noConsentNeeded) { %><p>No people are shown in this photo. Person-specific consent forms are not needed.</p><% } %>
+            <% if (!noConsentNeeded && !records.length) { %><p>No consent on file. Hidden from the Impact page.</p><% } %>
             <% if (withdrawn) { %><p>Consent withdrawn. Hidden from the Impact page.</p><% } %>
             <% if (records.length) { %>
                 <ul>
@@ -123,7 +125,7 @@
                     <% }); %>
                 </ul>
             <% } %>
-            <% if (!withdrawn) { %>
+            <% if (!withdrawn && !noConsentNeeded) { %>
                 <details>
                     <summary>Record <%= kind %> consent</summary>
                     <form class="sf-form" method="post" action="/admin/entries/<%= entry.entry_id %>/consent">
@@ -195,7 +197,7 @@
                         <% } %>
                         <% if (photo.caption) { %><figcaption><%= photo.caption %></figcaption><% } %>
                     </figure>
-                    <% renderConsent("photo", photo.consents, photo.photo_id); %>
+                    <% renderConsent("photo", photo.consents, photo.photo_id, photo.has_people); %>
                 </li>
                 <% }); %>
             </ul>

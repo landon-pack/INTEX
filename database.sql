@@ -148,6 +148,7 @@ CREATE TABLE entry_photo (
     entry_id INTEGER NOT NULL REFERENCES field_entry(entry_id) ON DELETE CASCADE,
     photo_order INTEGER NOT NULL DEFAULT 1 CHECK (photo_order > 0),
     photo_file_key TEXT NOT NULL,
+    has_people BOOLEAN NOT NULL DEFAULT TRUE,
     crop_x SMALLINT NOT NULL DEFAULT 50 CHECK (crop_x BETWEEN 0 AND 100),
     crop_y SMALLINT NOT NULL DEFAULT 50 CHECK (crop_y BETWEEN 0 AND 100),
     crop_zoom SMALLINT NOT NULL DEFAULT 100 CHECK (crop_zoom BETWEEN 100 AND 300),
