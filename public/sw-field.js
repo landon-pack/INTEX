@@ -1,10 +1,10 @@
 // This cache holds pages and assets. Visit drafts are stored separately in IndexedDB.
-var CACHE = "src-field-v14";
+var CACHE = "src-field-v15";
 var PRECACHE = [
     "/field/login",
-    "/css/field.css?v=photo-people-consent-2",
+    "/css/field.css?v=photo-people-consent-3",
     "/images/shave-ice-mark.png",
-    "/js/field.js?v=photo-people-consent-2",
+    "/js/field.js?v=photo-people-consent-3",
     "/manifest-field.json",
     "/icons/field-192.png",
     "/icons/field-512.png",

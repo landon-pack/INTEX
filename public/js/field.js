@@ -7,6 +7,7 @@
     var geoSelected = false;
     var gpsPlaceName = null;
     var syncing = false;
+    var officeRefreshInProgress = false;
     var editingId = "";
     var formLocked = false;
     var loadedEntry = null;
@@ -506,6 +507,10 @@
         if (!navigator.onLine) {
             return drawSaves();
         }
+        if (officeRefreshInProgress) {
+            return Promise.resolve();
+        }
+        officeRefreshInProgress = true;
         return fetch("/field/api/bootstrap", { credentials: "same-origin" }).then(function (res) {
             if (!res.ok) {
                 throw new Error("boot");
@@ -529,7 +534,15 @@
             return drawSaves();
         }).catch(function () {
             return drawSaves();
+        }).then(function () {
+            officeRefreshInProgress = false;
         });
+    }
+
+    function refreshHistoryIfVisible() {
+        if (document.getElementById("saves") && document.visibilityState !== "hidden" && navigator.onLine) {
+            refreshFromOffice();
+        }
     }
 
     function isAccepted(row) {
@@ -1339,6 +1352,9 @@
         window.addEventListener("online", function () {
             sendPending(false);
         });
+        window.addEventListener("focus", refreshHistoryIfVisible);
+        document.addEventListener("visibilitychange", refreshHistoryIfVisible);
+        window.setInterval(refreshHistoryIfVisible, 15000);
         // Warm the record page for offline use without prefetching on slow links.
         if (!isSlowLink()) {
             fetch("/field/record", { credentials: "same-origin" }).catch(function () {});
