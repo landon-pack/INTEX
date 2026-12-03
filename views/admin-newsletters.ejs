@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Newsletters</title>
     <link rel="stylesheet" href="/css/staff.css?v=shave-ice">
-    <link rel="stylesheet" href="/css/newsletters.css?v=1">
+    <link rel="stylesheet" href="/css/newsletters.css?v=2">
 </head>
 <body>
     <header class="sf-global">
@@ -65,42 +65,35 @@
                         </section>
 
                         <% if (selectedNewsletter) { %>
-                        <section class="sf-panel newsletter-editor" id="newsletter-editor">
-                            <div class="newsletter-editor-heading">
-                                <div>
-                                    <p class="sf-object"><%= selectedNewsletter.week_key ? "Weekly draft" : "Manual draft" %></p>
-                                    <h2><%= selectedNewsletter.status === "sent" ? "Sent newsletter" : "Review newsletter draft" %></h2>
-                                    <% if (canEdit && ['draft', 'error'].includes(selectedNewsletter.status)) { %>
-                                    <p><a href="/admin/records/newsletters/<%= selectedNewsletter.newsletter_id %>/edit">Edit draft</a> · <a href="/admin/records/newsletters/<%= selectedNewsletter.newsletter_id %>/delete">Delete draft</a></p>
-                                    <% } %>
-                                    <p class="sf-meta">Field data from <%= String(selectedNewsletter.date_start).slice(0, 10) %> to <%= String(selectedNewsletter.date_end).slice(0, 10) %></p>
+                        <div class="newsletter-modal-backdrop">
+                            <section class="sf-panel newsletter-preview" role="dialog" aria-modal="true" aria-labelledby="newsletter-preview-title">
+                                <div class="newsletter-editor-heading">
+                                    <div>
+                                        <p class="sf-object"><%= selectedNewsletter.week_key ? "Weekly draft" : "Newsletter" %></p>
+                                        <h2 id="newsletter-preview-title"><%= selectedNewsletter.subject || "Newsletter preview" %></h2>
+                                        <p class="sf-meta">Field data from <%= String(selectedNewsletter.date_start).slice(0, 10) %> to <%= String(selectedNewsletter.date_end).slice(0, 10) %></p>
+                                    </div>
+                                    <% if (selectedNewsletter.status === "draft") { %><span class="newsletter-status">Ready to review</span><% } %>
+                                    <% if (selectedNewsletter.status === "sent") { %><span class="newsletter-status is-sent">Sent</span><% } %>
+                                    <% if (selectedNewsletter.status === "error") { %><span class="newsletter-status is-error">Draft error</span><% } %>
                                 </div>
-                                <% if (selectedNewsletter.status === "draft") { %><span class="newsletter-status">Ready to review</span><% } %>
-                                <% if (selectedNewsletter.status === "sent") { %><span class="newsletter-status is-sent">Sent</span><% } %>
-                                <% if (selectedNewsletter.status === "error") { %><span class="newsletter-status is-error">Draft error</span><% } %>
-                            </div>
-                            <% if (selectedNewsletter.status === "error") { %>
-                            <p class="sf-flash">This weekly draft could not be generated. A later automatic run can retry it.</p>
-                            <% } else { %>
-                            <form class="sf-form" action="/admin/newsletters/<%= selectedNewsletter.newsletter_id %>/save" method="post">
-                                <label for="newsletter_subject">Subject</label>
-                                <input id="newsletter_subject" name="subject" type="text" maxlength="200" value="<%= selectedNewsletter.subject || "" %>" required <%= selectedNewsletter.status === "sent" || !canEdit ? "readonly" : "" %>>
-                                <label for="newsletter_body">Message</label>
-                                <textarea id="newsletter_body" name="body" rows="18" required <%= selectedNewsletter.status === "sent" || !canEdit ? "readonly" : "" %>><%= selectedNewsletter.body || "" %></textarea>
+                                <% if (canEdit && ['draft', 'error'].includes(selectedNewsletter.status)) { %>
+                                <p><a href="/admin/records/newsletters/<%= selectedNewsletter.newsletter_id %>/edit">Edit draft</a> · <a href="/admin/records/newsletters/<%= selectedNewsletter.newsletter_id %>/delete">Delete draft</a></p>
+                                <% } %>
+                                <% if (selectedNewsletter.status === "error") { %>
+                                <p class="sf-flash">This weekly draft could not be generated. A later automatic run can retry it.</p>
+                                <% } else { %>
+                                <div class="newsletter-preview-body"><%= selectedNewsletter.body || "" %></div>
+                                <% } %>
                                 <% if (selectedNewsletter.status === "draft" && canEdit) { %>
-                                <div class="sf-toolbar">
-                                    <button class="sf-btn" type="submit">Save edits</button>
-                                </div>
-                                </form>
                                 <form class="sf-form newsletter-send-form" action="/admin/newsletters/<%= selectedNewsletter.newsletter_id %>/send" method="post" data-recipient-count="<%= recipientCount %>">
                                     <p class="sf-meta">This sends to <strong><%= recipientCount %></strong> people whose latest recorded choice is to receive newsletters.</p>
                                     <button class="sf-btn sf-btn-brand" type="submit">Send to subscribers</button>
                                 </form>
-                                <% } else { %>
-                                </form>
                                 <% } %>
-                            <% } %>
-                        </section>
+                                <p><button class="sf-btn" id="close-newsletter-preview" type="button">Close preview</button></p>
+                            </section>
+                        </div>
                         <% } %>
                     </div>
 
@@ -113,7 +106,7 @@
                             <ul>
                                 <% drafts.forEach(function (draft) { %>
                                 <li class="<%= String(selectedNewsletter && selectedNewsletter.newsletter_id) === String(draft.newsletter_id) ? "is-selected" : "" %>">
-                                    <a href="/admin/newsletters?id=<%= draft.newsletter_id %>">
+                                    <a href="/admin/newsletters?id=<%= draft.newsletter_id %>&amp;preview=1">
                                         <strong><%= draft.subject || (draft.week_key ? "Weekly newsletter" : "Newsletter draft") %></strong>
                                         <span><%= String(draft.date_start).slice(0, 10) %> to <%= String(draft.date_end).slice(0, 10) %></span>
                                         <small><%= draft.status === "sent" ? "Sent" : (draft.status === "error" ? "Needs retry" : "Draft ready") %></small>
@@ -128,6 +121,6 @@
             </div>
         </div>
     </main>
-    <script src="/js/newsletters.js?v=1" defer></script>
+    <script src="/js/newsletters.js?v=3" defer></script>
 </body>
 </html>

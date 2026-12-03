@@ -3540,9 +3540,9 @@ app.get("/admin/newsletters", requireStaff, async (req, res) => {
     try {
         let db = getDb();
         let drafts = await newsletters.listDrafts(db);
-        let selectedNewsletter = req.query.id
+        let selectedNewsletter = req.query.preview === "1" && req.query.id
             ? await newsletters.getDraft(db, req.query.id)
-            : drafts.find(function (draft) { return draft.status === "draft" || draft.status === "error"; }) || drafts[0] || null;
+            : null;
         let recipients = await newsletters.listNewsletterRecipients(db);
         let readyCount = drafts.filter(function (draft) { return draft.status === "draft"; }).length;
         res.render("admin-newsletters", {

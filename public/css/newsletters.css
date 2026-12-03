@@ -151,3 +151,29 @@
         grid-row: auto;
     }
 }
+
+.newsletter-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    overflow-y: auto;
+    background: rgba(20, 28, 32, 0.62);
+}
+
+.newsletter-preview {
+    width: min(100%, 48rem);
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+    background: #fff;
+}
+
+.newsletter-preview-body {
+    padding: 1rem 0;
+    border-top: 1px solid var(--sf-line);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
