@@ -1,3 +1,4 @@
+// Express entry point for public pages, staff tools, and the field app.
 // Every database call goes through Knex (getDb). We do not use the pg client directly.
 let express = require("express");
 let app = express();
@@ -205,6 +206,7 @@ function isSqlite() {
     return getDb().client.config.client === "sqlite3";
 }
 
+// Translate stored block fields into the names the templates and editor expect, including older links stored in the photo field.
 function presentBlock(block) {
     if (!block) return block;
     if (block.body_text != null && block.text == null) block.text = block.body_text;
@@ -232,6 +234,7 @@ function namesFromBody(body, firstKey, lastKey, combinedKey) {
     return { first_name: first, last_name: last };
 }
 
+// Backfill separate name fields from older records before routes use them.
 async function splitLegacyNameColumn(db, tableName, pk, fromCol, firstCol, lastCol, requiredFirst) {
     if (!(await db.schema.hasTable(tableName))) return;
     let hasOld = await db.schema.hasColumn(tableName, fromCol);
@@ -313,6 +316,7 @@ async function sendProspectAssignmentNotice(req, prospectId, ownerId) {
 }
 
 // Email a reminder five days after assignment if staff have not sent an email.
+// Claim each due reminder before sending so overlapping background runs do not send the same notice.
 async function sendOverdueAssignmentReminders() {
     let baseUrl = process.env.PUBLIC_SITE_URL;
     if (!baseUrl || !process.env.SMTP_HOST) return;
@@ -521,6 +525,7 @@ async function ensureTables() {
 }
 
 
+// Reload the staff record for each request so role changes and deactivation take effect without a new login.
 async function loadStaff(staffId) {
     if (!staffId) return null;
     let staff = await getDb()("staff").where({ staff_id: staffId, active: true }).first();
@@ -554,6 +559,7 @@ function setRememberFlag(req) {
     req.session.rememberMe = req.body && req.body.remember === "yes";
 }
 
+// Apply the remember-me duration after the final sign-in step.
 function applySessionLength(req) {
     if (req.session.rememberMe) {
         req.session.cookie.maxAge = REMEMBER_MS;
@@ -616,6 +622,7 @@ function canEditCrm(staff) {
     return staff && (staff.role === "admin" || staff.role === "editor");
 }
 
+// Look back at recorded login failures to apply the password attempt limit.
 async function recentFailures(email, ip) {
     let db = getDb();
     let since = new Date(Date.now() - LOGIN_LOCK_MINUTES * 60 * 1000);
@@ -641,6 +648,7 @@ async function statusId(name) {
     return row ? row.crm_status_id : null;
 }
 
+// Match contacts by normalized email before creating another contact.
 async function findOrCreateContact(person) {
     let db = getDb();
     let existing = await db("contact").where({ email: person.email }).first();
@@ -833,6 +841,7 @@ async function markProspectContacted(prospectId, staffId) {
     });
 }
 
+// Add only the filters supplied by the staff list request.
 function applyProspectFilters(db, query, reqQuery) {
     let mine = reqQuery.owner === "me";
     if (mine && reqQuery.staffId) {
@@ -1050,6 +1059,7 @@ async function liveTriageValues(prospect) {
     };
 }
 
+// Compare staff changes against the suggested values for triage reporting.
 async function logTriageOverrides(prospectId, staffId, actual) {
     let db = getDb();
     if (!(await db.schema.hasTable("inquiry_triage"))) return;
@@ -1335,6 +1345,7 @@ function uniqueValues(values) {
 
 // Store the exact answers from one public form submission separately from the
 // current inquiry record, which combines repeat messages under the same email.
+// Save each submitted message separately even when it updates an existing inquiry.
 async function saveInquirySubmissionHistory(db, inquiryId, input, isReconstructed) {
     let submittedAt = input.submitted_at || new Date();
     let email = inquiryProtection.normalizeEmail(input.email);
@@ -1657,6 +1668,7 @@ async function firstStaffId() {
     return row ? row.staff_id : null;
 }
 
+// Escape less-than signs before embedding serialized data in a script element.
 function jsonForScript(value) {
     return JSON.stringify(value).replace(/</g, "\\u003c");
 }
@@ -1676,6 +1688,7 @@ function builderBlock(block) {
     };
 }
 
+// Read the builder JSON and keep support for drafts submitted as individual form fields.
 function parseDraftBlocks(body) {
     if (body.blocks_json != null && String(body.blocks_json).trim() !== "") {
         let parsed;
@@ -1754,6 +1767,7 @@ function handlePagePhoto(req, res, next) {
     });
 }
 
+// Map the draft back to stored columns and tie its block order to one page version.
 function blockWriteFields(block, order, versionId) {
     let extra = block.record_type || null;
     let photo = block.photo_file || block.photo_file_key || null;
@@ -1824,6 +1838,7 @@ async function versionFor(page, versionNumber) {
     return db("page_version").where({ page_id: page.page_id }).orderBy("version_number", "desc").first();
 }
 
+// Choose the requested historical version or the default draft for preview.
 async function versionForPreview(page, queryVersion) {
     if (queryVersion == null || queryVersion === "") {
         return versionFor(page);
@@ -1886,6 +1901,7 @@ async function publishedBlocks(slug) {
     return blocksForVersion(version);
 }
 
+// Load published content for a built-in page and render it with that page?s template.
 async function renderManagedPage(slug, res, extra) {
     let meta = managedPage(slug);
     if (!meta) {
@@ -1948,6 +1964,7 @@ app.get("/work", async (req, res) => {
     await renderManagedPage("work", res);
 });
 
+// Serve a locally stored field photo through a route that has already checked access.
 function sendLocalFieldPhoto(res, key) {
     let match = String(key || "").match(/^\/uploads\/field\/([^/\\]+\.jpg)$/i);
     if (!match) return res.sendStatus(404);
@@ -2587,6 +2604,7 @@ app.get("/admin/entries/:id", requireStaff, requireRole("admin", "editor"), asyn
     });
 });
 
+// Check the calendar date by parsing and converting it back to the original format.
 function validConsentDate(value) {
     if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
     let date = new Date(value);
@@ -2641,6 +2659,7 @@ app.post("/admin/entries/:id/consent", requireStaff, requireRole("admin", "edito
     res.redirect(303, "/admin/entries/" + entry.entry_id);
 });
 
+// Collect the entry details used to draft the public Impact highlight.
 function highlightFactsFromEntry(entry) {
     let revenue = entry.monthly_revenue == null || entry.monthly_revenue === ""
         ? ""
@@ -4217,6 +4236,7 @@ app.post("/admin/staff/:id/pay-week", requireStaff, requireRole("admin"), async 
     res.redirect("/admin/staff/" + req.params.id + "/edit");
 });
 
+// Clear or reassign references that would prevent a staff account from being removed.
 async function reassignStaffWork(db, fromId, toId) {
     await db("prospect").where({ owner_staff_id: fromId }).update({ owner_staff_id: null });
     await db("login_attempt").where({ staff_id: fromId }).update({ staff_id: null });

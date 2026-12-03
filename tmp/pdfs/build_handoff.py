@@ -1,3 +1,4 @@
+# Assembles the IS 404 handoff from the architecture narrative and captured deployment evidence.
 from pathlib import Path
 import json, textwrap, html
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, PageBreak, Table, TableStyle, Preformatted, Image, KeepTogether

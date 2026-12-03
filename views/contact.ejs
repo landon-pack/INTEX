@@ -1,3 +1,4 @@
+<%# Uses the selected inquiry route to prefill the form and collect contact consent. -%>
 <%
 const allowedTypes = ['donor', 'funder', 'university', 'business', 'volunteer', 'other'];
 const currentType = typeof inquiryType !== 'undefined' && allowedTypes.includes(inquiryType) ? inquiryType : '';

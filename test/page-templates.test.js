@@ -1,3 +1,4 @@
+// Checks how starter templates, page addresses, and menu links are generated.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const templates = require('../src/page-templates');

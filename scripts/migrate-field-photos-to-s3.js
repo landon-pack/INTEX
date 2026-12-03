@@ -1,3 +1,4 @@
+// Moves legacy field photos to the configured S3 bucket and updates their stored references.
 // Move existing local field photos into the shared bucket and update their database keys.
 let fs = require("fs");
 let path = require("path");

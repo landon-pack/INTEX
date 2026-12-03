@@ -1,3 +1,4 @@
+// Records staff actions and prepares audit history for the dashboard and individual records.
 const RECORD_TYPES = ["entry", "prospect", "page", "staff", "partner", "conflict"];
 
 function staffLabel(row) {
@@ -28,6 +29,7 @@ function recordLabel(row) {
     return "—";
 }
 
+// Save the acting staff member, action, and record reference for later review.
 async function recordAudit(db, opts) {
     try {
         if (!(await db.schema.hasTable("audit_log"))) return;
@@ -61,6 +63,7 @@ function decorateRow(row, formatStamp) {
     };
 }
 
+// Apply the dashboard filters before decorating the results with record labels and links.
 async function loadAuditLog(db, options) {
     options = options || {};
     if (!(await db.schema.hasTable("audit_log"))) return [];
@@ -94,6 +97,7 @@ async function loadAuditLog(db, options) {
     });
 }
 
+// Limit history to the record currently open in the staff dashboard.
 async function loadRecordHistory(db, recordType, recordId, formatStamp) {
     if (!(await db.schema.hasTable("audit_log"))) return [];
     if (!recordType || recordId == null || recordId === "") return [];

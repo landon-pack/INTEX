@@ -1,3 +1,4 @@
+// Defines starter page layouts and groups saved components for the public page templates.
 const BLOCK_TYPES = ["kicker", "hero", "heading", "body", "pillar", "cta", "stat"];
 const PALETTE_TYPES = ["hero", "heading", "body", "pillar", "cta", "stat"];
 
@@ -91,6 +92,7 @@ function blocksForTemplate(id, page) {
     ];
 }
 
+// Keep adjacent photo cards together while leaving other component types in their original order.
 function groupBlocks(blocks) {
     let groups = [];
     let list = Array.isArray(blocks) ? blocks : [];
@@ -157,6 +159,7 @@ function applyPublicChrome(html, menuPages, currentPath, previewSlug) {
     return html;
 }
 
+// Normalize either stored JSON or a draft object to the width, alignment, and position the view supports.
 function photoLayout(value, blockType) {
     if (!["hero", "pillar"].includes(blockType)) return null;
     if (typeof value === "string") {

@@ -1,3 +1,4 @@
+# Builds the database normalization workbook from sample records and shows how each form separates dependencies.
 """Build the SRCA normalization workbook in the IS 402 tab layout.
 
 Edit the lists in this file, then run:
@@ -494,6 +495,7 @@ def photo_cell(photo):
     )
 
 
+# Present the source information with repeating groups before splitting it into separate rows.
 def unnormalized_rows():
     rows = []
     for entry in ENTRIES:
@@ -547,6 +549,7 @@ FIRST_NF_HEADERS = [
 ]
 
 
+# Expand repeating groups into rows to show the first normal form step.
 def first_nf_rows():
     rows = []
     for entry in ENTRIES:
@@ -897,6 +900,7 @@ def widen(ws, count=36, width=24):
         ws.column_dimensions[get_column_letter(index)].width = width
 
 
+# Create the workbook tabs and write the tables in normalization order.
 def build():
     nf_rows = first_nf_rows()
     wb = Workbook()

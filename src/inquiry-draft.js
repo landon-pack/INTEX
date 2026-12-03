@@ -1,3 +1,4 @@
+// Builds a draft reply from inquiry information. Sending the reply is handled separately.
 // Gemini drafts a follow-up email from a CRM inquiry. Network stays on the server.
 
 let partners = require("./partners");

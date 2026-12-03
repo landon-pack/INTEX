@@ -1,3 +1,4 @@
+// Requests potential partner suggestions and normalizes the returned records for staff review.
 // Gemini-backed nonprofit prospecting for Solomon Rise & Care.
 // Network calls stay on the server. Admin pages do not load client JS for this.
 

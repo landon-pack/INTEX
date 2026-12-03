@@ -1,3 +1,4 @@
+// Uses local rules when Gemini is unavailable and validates AI suggestions against the staff roster.
 // Gemini classifies a CRM inquiry. Network stays on the server.
 
 let partners = require("./partners");
@@ -55,6 +56,7 @@ function ownerIdFromRoster(value, staff) {
     return null;
 }
 
+// Use the rules result for invalid or missing values and accept only recognized staff suggestions.
 function parseTriageJson(text, fallback) {
     fallback = fallback || {};
     let empty = {
@@ -198,6 +200,7 @@ function ownerNameFromRoster(staffId, staff) {
     return "";
 }
 
+// Produce a baseline classification even when the external service cannot respond.
 function classifyByRules(inquiry, staff) {
     inquiry = inquiry || {};
     let inquiryType = typeFromKeywords(inquiry);

@@ -1,3 +1,4 @@
+// Connects public map markers with the approved visit details already rendered on the page.
 // The server provides only approved, consent-checked map details in these elements.
 let mapElement = document.getElementById("impact-google-map");
 let staticMap = document.getElementById("impact-static-map");

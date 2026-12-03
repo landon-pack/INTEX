@@ -1,3 +1,4 @@
+-- PostgreSQL schema and sample records for the public site, staff portal, and field app.
 -- Solomon Rise & Care starter database
 --
 -- Person names are stored as first_name and last_name. last_name may be empty

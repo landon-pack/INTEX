@@ -1,3 +1,4 @@
+// Updates the photo crop preview and keeps the chosen framing in the entry edit form.
 document.querySelectorAll('.photo-crop-editor').forEach(function (editor) {
     const frame = editor.querySelector('.field-photo-frame');
     const image = frame.querySelector('img');

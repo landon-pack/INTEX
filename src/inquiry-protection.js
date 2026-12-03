@@ -1,3 +1,4 @@
+// Normalizes inquiry identifiers and maintains database-backed daily request counters.
 const crypto = require("crypto");
 
 const RATE_LIMIT_TABLE = "inquiry_rate_limit";

@@ -1,3 +1,4 @@
+// Checks role restrictions, validation, and how record changes affect related data.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');

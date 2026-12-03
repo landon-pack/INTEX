@@ -1,3 +1,4 @@
+# Collects database role and grant evidence for the deployment handoff.
 import boto3,json,psycopg
 from psycopg.rows import dict_row
 a=json.loads(boto3.client('secretsmanager',region_name='us-east-2').get_secret_value(SecretId='intex/database/app')['SecretString'])

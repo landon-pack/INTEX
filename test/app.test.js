@@ -1,3 +1,4 @@
+// Exercises the public, staff, and field workflows through real HTTP requests to an isolated test server.
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');

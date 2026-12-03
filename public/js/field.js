@@ -1,3 +1,4 @@
+// Keeps field visits on the device until sync and tracks the server review state separately.
 (function () {
     var DB_NAME = "src-field";
     var STORE = "entries";
@@ -32,6 +33,7 @@
     }
 
     // IndexedDB keeps drafts and photo blobs available after a reload or loss of signal.
+    // Open the device database where drafts and pending photos remain available without a connection.
     function openDb() {
         return new Promise(function (resolve, reject) {
             var req = indexedDB.open(DB_NAME, 1);
@@ -49,6 +51,7 @@
         });
     }
 
+    // Use one IndexedDB transaction per operation against the visit store.
     function withStore(mode, fn) {
         return openDb().then(function (db) {
             return new Promise(function (resolve, reject) {
@@ -262,6 +265,7 @@
         return n;
     }
 
+    // Send record fields and photo metadata first. Image files are uploaded separately.
     function entryForSync(row) {
         return {
             client_id: row.client_id,
@@ -334,6 +338,7 @@
     }
 
     // Upload photos one at a time after sync has created the visit they belong to.
+    // Upload pending photos after the server has accepted the parent visit.
     function sendPhotos(entry) {
         var list = entry.photos || [];
         var chain = Promise.resolve();
@@ -362,6 +367,7 @@
 
     // The Sync button and the connection event share this queue. A guard prevents
     // two sends from this page running at the same time.
+    // Send pending entries and retain unsynced work on the device so a later attempt can retry.
     function sendPending(fromButton) {
         if (!navigator.onLine) {
             if (fromButton) {
@@ -459,6 +465,7 @@
         });
     }
 
+    // Check for review changes that the office made after a visit synced.
     function refreshFromOffice() {
         if (!navigator.onLine) {
             return drawSaves();
@@ -580,6 +587,7 @@
     }
 
     // Resize and encode photos on the device to keep offline storage and uploads smaller.
+    // Scale the image and lower JPEG quality before saving it to reduce upload and storage size.
     function compressPhoto(file, done) {
         var img = new Image();
         var url = URL.createObjectURL(file);
@@ -753,6 +761,7 @@
         }
     }
 
+    // Build a photo preview and keep its consent fields with the local draft.
     function addPhotoCard(blob, saved) {
         var list = document.getElementById("photo-list");
         var card = document.createElement("div");
@@ -1040,6 +1049,7 @@
             navigator.standalone === true;
     }
 
+    // Show installation instructions when the field interface runs in a supported browser.
     function setupInstallHelp() {
         var help = document.getElementById("install-help");
         var ok;

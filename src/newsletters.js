@@ -1,3 +1,4 @@
+// Builds newsletter drafts from approved field data and tracks the latest recipient opt-in.
 // Builds newsletters from approved field records and the contacts' latest newsletter choice.
 let partners = require("./partners");
 
@@ -32,6 +33,7 @@ function sum(rows, field) {
     }, 0);
 }
 
+// Select the latest result per project before calculating totals for snapshot metrics.
 function latestByProject(rows, field, beforeDate) {
     let latest = {};
     rows.forEach(function (row) {
@@ -361,6 +363,7 @@ async function getDraft(db, newsletterId) {
 }
 
 // Use each email's newest recorded newsletter choice, so a later opt-out wins.
+// Use each email address?s latest submission to determine whether it opted in.
 async function listNewsletterRecipients(db) {
     let rows = await db("inquiry")
         .join("contact", "contact.contact_id", "inquiry.contact_id")
