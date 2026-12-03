@@ -171,7 +171,7 @@ function pick(type, i) {
     <% if (typeof sent !== "undefined" && sent) { %>
     <dialog class="contact-success-dialog" id="contact-success-dialog" aria-labelledby="contact-success-title">
         <h2 id="contact-success-title">Thank you for reaching out</h2>
-        <p>Your form has been received! Our team will be in touch shortly to discuss more details!</p>
+        <p>Your inquiry has been received. Our team will review it and follow up using the contact details you provided. <% if (typeof contactEmailSent !== 'undefined' && contactEmailSent) { %>We also sent a confirmation email to your inbox.<% } else { %>We could not send a confirmation email right now, but your inquiry was still saved.<% } %></p>
         <form method="dialog">
             <button class="btn" type="submit">Okay</button>
         </form>

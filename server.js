@@ -236,10 +236,10 @@ async function staffChoices() {
 
 // Optional email for inquiry auto-replies and owner notices. MFA does not use email.
 async function sendMail(to, subject, text) {
-    if (!to) return;
+    if (!to) return false;
     if (!process.env.SMTP_HOST) {
-        console.log("MAIL (no SMTP_HOST):", to, subject, text);
-        return;
+        console.log("Email was not sent because SMTP_HOST is not configured.");
+        return false;
     }
     let transporter = nodemailer.createTransport({
         host: process.env.SMTP_HOST,
@@ -256,6 +256,7 @@ async function sendMail(to, subject, text) {
         subject: subject,
         text: text
     });
+    return true;
 }
 
 // Create the ERD tables if they are missing. Safe to run on every start.
@@ -1406,10 +1407,13 @@ app.get("/contact", async (req, res) => {
     let inquiryTypes = ["donor", "funder", "university", "business", "volunteer", "other"];
     let inquiryType = inquiryTypes.includes(req.query.type) ? req.query.type : "";
     let sent = req.session.contactSent === true;
+    let contactEmailSent = req.session.contactEmailSent === true;
     delete req.session.contactSent;
+    delete req.session.contactEmailSent;
     await renderManagedPage("contact", res, {
         inquiryType: inquiryType,
         sent: sent,
+        contactEmailSent: contactEmailSent,
         sourcePage: contactSourcePage(req)
     });
 });
@@ -1417,6 +1421,7 @@ app.get("/contact", async (req, res) => {
 app.post("/contact", async (req, res) => {
     if (req.body.company_url) {
         req.session.contactSent = true;
+        req.session.contactEmailSent = false;
         return res.redirect("/contact");
     }
     let ip = clientIp(req);
@@ -1455,13 +1460,18 @@ app.post("/contact", async (req, res) => {
             supports: asList(req.body.supportTypes)
         }, null);
 
-        await sendMail(
-            email,
-            "We received your message — Solomon Rise & Care",
-            "Thank you for contacting Solomon Rise & Care. A staff member will follow up."
-        );
-
+        let contactEmailSent = false;
+        try {
+            contactEmailSent = await sendMail(
+                email,
+                "We received your message",
+                "Thank you for contacting Solomon Rise & Care. We have received your message, and our team will review it and follow up using the contact details you provided.\n\nThis is an automatic confirmation. Please do not reply to this email.\n\nSolomon Rise & Care"
+            );
+        } catch (mailError) {
+            console.error("Contact confirmation email failed:", mailError.message);
+        }
         req.session.contactSent = true;
+        req.session.contactEmailSent = contactEmailSent;
         res.redirect("/contact");
     } catch (err) {
         console.error(err);
