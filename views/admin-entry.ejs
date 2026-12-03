@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Entry <%= entry.entry_id %></title>
     <link rel="stylesheet" href="/css/staff.css?v=shave-ice">
+    <link rel="icon" type="image/png" href="/images/shave-ice-mark.png">
 </head>
 <body>
     <header class="sf-global">
@@ -109,17 +110,66 @@
                 <span class="sf-field-label">Story</span>
                 <%= entry.story_text || "—" %>
             </p>
-            <% if (entry.consent_summary) { %>
-            <p>
-                <span class="sf-field-label">Consent</span>
-                <%= entry.consent_summary %>
-            </p>
-            <% } else if (entry.story_consents && entry.story_consents.length) { %>
-            <p>
-                <span class="sf-field-label">Consent</span>
-                <%= entry.story_consents.length %> story consent<%= entry.story_consents.length === 1 ? "" : "s" %> on file.
-            </p>
+        </section>
+
+        <% function renderConsent(kind, records, photoId) { %>
+            <% const withdrawn = records.some(function (record) { return record.consent_withdrawn_at; }); %>
+            <% if (!records.length) { %><p>No consent on file. Hidden from the Impact page.</p><% } %>
+            <% if (withdrawn) { %><p>Consent withdrawn. Hidden from the Impact page.</p><% } %>
+            <% if (records.length) { %>
+                <ul>
+                    <% records.forEach(function (record) { %>
+                        <li>
+                            <%= [record.person_first_name, record.person_last_name].filter(Boolean).join(" ") %>
+                            <% if (record.is_child) { %>
+                                (guardian: <%= [record.guardian_first_name, record.guardian_last_name].filter(Boolean).join(" ") %>)
+                            <% } %>
+                            &middot; <%= new Date(record.consent_date).toISOString().slice(0, 10) %>
+                            <% if (record.consent_withdrawn_at) { %>
+                                &middot; Withdrawn <%= new Date(record.consent_withdrawn_at).toISOString().slice(0, 10) %>
+                            <% } %>
+                        </li>
+                    <% }); %>
+                </ul>
             <% } %>
+            <% if (!withdrawn) { %>
+                <details>
+                    <summary>Record <%= kind %> consent</summary>
+                    <form class="sf-form" method="post" action="/admin/entries/<%= entry.entry_id %>/consent">
+                        <input type="hidden" name="consent_token" value="<%= consentToken %>">
+                        <input type="hidden" name="kind" value="<%= kind %>">
+                        <% if (photoId) { %><input type="hidden" name="photo_id" value="<%= photoId %>"><% } %>
+                        <label>Person's full name <input name="person_name" maxlength="80" required></label>
+                        <label>Date consent was given <input name="consent_date" type="date" required></label>
+                        <label>Is this person a child?
+                            <select name="is_child" required>
+                                <option value="">Select an answer</option>
+                                <option value="no">No</option>
+                                <option value="yes">Yes</option>
+                            </select>
+                        </label>
+                        <label>Full name of guardian who gave consent (required for a child)
+                            <input name="guardian_name" maxlength="80">
+                        </label>
+                        <label><input type="checkbox" name="confirmed" value="yes" required> The adult or the child's guardian agreed to public use.</label>
+                        <button class="sf-btn sf-btn-brand" type="submit" name="action" value="record">Save consent</button>
+                    </form>
+                </details>
+                <% if (records.length) { %>
+                    <form class="sf-form" method="post" action="/admin/entries/<%= entry.entry_id %>/consent">
+                        <input type="hidden" name="consent_token" value="<%= consentToken %>">
+                        <input type="hidden" name="kind" value="<%= kind %>">
+                        <% if (photoId) { %><input type="hidden" name="photo_id" value="<%= photoId %>"><% } %>
+                        <button class="sf-btn" type="submit" name="action" value="withdraw">Withdraw <%= kind %> from the Impact page</button>
+                    </form>
+                <% } %>
+            <% } %>
+        <% } %>
+
+        <section class="sf-panel">
+            <h2>Story consent</h2>
+            <p class="sf-meta">Consent covers the story and its public highlight. Record consent for each person featured.</p>
+            <% renderConsent("story", entry.story_consents); %>
         </section>
 
         <section class="sf-panel">
@@ -143,6 +193,7 @@
         <% if (photos && photos.length) { %>
         <section class="sf-panel">
             <h2>Photos</h2>
+            <p class="sf-meta">Record consent for every person shown before approving the entry.</p>
             <ul class="sf-photo-list">
                 <% photos.forEach(function (photo) { %>
                 <li>
@@ -152,6 +203,7 @@
                         <% } %>
                         <% if (photo.caption) { %><figcaption><%= photo.caption %></figcaption><% } %>
                     </figure>
+                    <% renderConsent("photo", photo.consents, photo.photo_id); %>
                 </li>
                 <% }); %>
             </ul>

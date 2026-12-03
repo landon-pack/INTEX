@@ -36,7 +36,8 @@ entries.forEach(function (entry, index) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Impact Map | Solomon Rise &amp; Care</title>
-    <link rel="stylesheet" href="/css/brand.css?v=public-card-layout">
+    <link rel="stylesheet" href="/css/brand.css?v=footer-spacing">
+    <link rel="icon" type="image/png" href="/images/shave-ice-mark.png">
 </head>
 <body>
     <a class="home-skip" href="#main">Skip to content</a>
@@ -58,7 +59,7 @@ entries.forEach(function (entry, index) {
             <h2 id="impact-results-heading"><%= totals.hasApproved ? ("Results as of " + totals.as_of) : "Results" %></h2>
             <div class="stats">
                 <article class="stat"><p class="stat-number"><%= totals.people_served %></p><p>people served</p></article>
-                <article class="stat"><p class="stat-number"><%= totals.employees %></p><p>local employees</p></article>
+                <article class="stat"><p class="stat-number"><%= localEmployeeCount %></p><p>local employees</p></article>
                 <article class="stat"><p class="stat-number"><%= totals.hours_worked %></p><p>hours worked</p></article>
             </div>
         </section>

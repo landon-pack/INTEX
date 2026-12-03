@@ -934,10 +934,51 @@ test('staff can draft and save an impact highlight', async (t) => {
   });
   assert.equal(review.status, 302);
 
-  const impact = await fetch(`${base}/impact`);
-  const html = await impact.text();
-  assert.match(html, /School fee support reached six people in Honiara/);
-  assert.doesNotMatch(html, /Mary said the tank was leaking/);
+  const impactPage = async () => (await fetch(`${base}/impact`)).text();
+  const highlight = /School fee support reached six people in Honiara/;
+  assert.doesNotMatch(await impactPage(), highlight);
+  const consentToken = adminHtml.match(/name="consent_token" value="([^"]+)"/)[1];
+  const consent = (fields) => fetch(`${base}/admin/entries/${entryId}/consent`, {
+    method: 'POST',
+    headers: { cookie: admin.cookie },
+    body: new URLSearchParams({ consent_token: consentToken, ...fields }),
+    redirect: 'manual'
+  });
+  const record = {
+    action: 'record', person_name: 'Test subject', consent_date: '2026-04-10',
+    is_child: 'no', confirmed: 'yes'
+  };
+  assert.equal((await consent({ ...record, kind: 'story', consent_token: 'invalid' })).status, 403);
+  assert.equal((await consent({ ...record, kind: 'story' })).status, 303);
+  assert.match(await impactPage(), highlight);
+  assert.doesNotMatch(await impactPage(), /Mary said the tank was leaking/);
+
+  const fileName = `consent-${crypto.randomUUID()}.jpg`;
+  const fixturePath = path.join(__dirname, '../public/uploads/field', fileName);
+  fs.writeFileSync(fixturePath, Buffer.from([255, 216, 255, 217]));
+  t.after(() => fs.unlinkSync(fixturePath));
+  const [photoId] = await db('entry_photo').insert({
+    entry_id: entryId, photo_order: 1, photo_file_key: '/uploads/field/' + fileName
+  });
+  const photoUrl = `/impact/photo/${photoId}`;
+  assert.equal((await fetch(base + photoUrl)).status, 404);
+  const child = { ...record, kind: 'photo', photo_id: photoId, is_child: 'yes' };
+  assert.equal((await consent(child)).status, 400);
+  assert.equal((await consent({ ...child, guardian_name: 'Test guardian' })).status, 303);
+  const publicPhoto = await fetch(base + photoUrl);
+  assert.equal(publicPhoto.status, 200);
+  assert.equal(publicPhoto.headers.get('cache-control'), 'no-store');
+  assert.ok((await impactPage()).includes(photoUrl));
+  assert.equal((await consent({ action: 'withdraw', kind: 'story' })).status, 303);
+  assert.doesNotMatch(await impactPage(), highlight);
+  assert.equal((await fetch(base + photoUrl)).status, 200);
+  assert.equal((await consent({ action: 'withdraw', kind: 'photo', photo_id: photoId })).status, 303);
+  assert.ok(!(await impactPage()).includes(photoUrl));
+  assert.equal((await fetch(base + photoUrl)).status, 404);
+  assert.equal((await fetch(base + '/uploads/field/' + fileName)).status, 404);
+  assert.equal((await fetch(`${base}/admin/entries/${entryId}/photos/${photoId}`, {
+    headers: { cookie: admin.cookie }
+  })).status, 200);
 });
 
 test('Gemini partner JSON is parsed and normalized', () => {
