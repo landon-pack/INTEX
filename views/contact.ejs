@@ -28,6 +28,9 @@ function pick(type, i) {
     </header>
 
     <main id="main">
+    <% if (typeof contactError !== "undefined" && contactError) { %>
+    <div class="wrap"><p class="note" role="alert"><%= contactError %></p></div>
+    <% } %>
     <section class="hero">
         <div class="wrap">
             <p class="kicker"><%= pick("kicker").heading || "Start a conversation" %></p>
@@ -171,7 +174,7 @@ function pick(type, i) {
     <% if (typeof sent !== "undefined" && sent) { %>
     <dialog class="contact-success-dialog" id="contact-success-dialog" aria-labelledby="contact-success-title">
         <h2 id="contact-success-title">Thank you for reaching out</h2>
-        <p>Your inquiry has been received. Our team will review it and follow up using the contact details you provided. <% if (typeof contactEmailSent !== 'undefined' && contactEmailSent) { %>We also sent a confirmation email to your inbox.<% } else { %>We could not send a confirmation email right now, but your inquiry was still saved.<% } %></p>
+        <p>Your inquiry has been received. Our team will review it and follow up using the contact details you provided. <% if (typeof contactMerged !== 'undefined' && contactMerged) { %>We added your latest message to your existing inquiry and kept the earlier details together.<% } else if (typeof contactEmailSent !== 'undefined' && contactEmailSent) { %>We also sent a confirmation email to your inbox.<% } else { %>We could not send a confirmation email right now, but your inquiry was still saved.<% } %></p>
         <form method="dialog">
             <button class="btn" type="submit">Okay</button>
         </form>

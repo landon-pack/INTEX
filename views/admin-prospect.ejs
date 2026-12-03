@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><%= prospect.prospect_name %></title>
-    <link rel="stylesheet" href="/css/staff.css?v=18">
+    <link rel="stylesheet" href="/css/staff.css?v=21">
 </head>
 <body>
     <% if (typeof celebrate !== "undefined" && celebrate) { %>
@@ -38,6 +38,7 @@
     </header>
     <nav class="sf-appnav" aria-label="Staff">
         <a href="/admin/prospects" aria-current="page">Inquiries</a>
+        <a href="/admin/newsletters">Newsletters<% if (typeof unsentNewsletterCount !== "undefined" && unsentNewsletterCount) { %><span class="newsletter-bell" aria-label="<%= unsentNewsletterCount %> draft newsletter ready">&#128276;</span><% } %></a>
         <% if (staff.role === "admin") { %>
         <a href="/admin/pages">Pages</a>
         <% } %>
@@ -63,6 +64,7 @@
                 <% if (canEdit) { %>
                 <a class="sf-btn" href="/admin/prospects/<%= prospect.prospect_id %>/edit">Edit</a>
                 <% } %>
+                <a class="sf-btn" href="/admin/prospects/<%= prospect.prospect_id %>/submissions">View submission history (<%= submissionCount || 0 %>)</a>
                 <a class="sf-btn" href="/admin/prospects">Back to list</a>
             </div>
             <div class="sf-fields">

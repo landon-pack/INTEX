@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Submission history - <%= prospect.prospect_name %></title>
+    <link rel="stylesheet" href="/css/staff.css?v=22">
+</head>
+<body>
+    <header class="sf-global">
+        <a class="sf-mark" href="/admin/prospects"><span class="sf-badge" aria-hidden="true">SR<span>&amp;C</span></span><span>Solomon Rise &amp; Care<small>STAFF</small></span></a>
+        <div class="sf-account">
+            <div class="sf-account-top">
+                <p class="sf-who"><%= staff.name %></p>
+                <a class="sf-launch" href="/field">Launch field app</a>
+            </div>
+            <a class="sf-logout" href="/admin/logout">Log out</a>
+            <a class="sf-home-link" href="/">Back to Home</a>
+        </div>
+    </header>
+    <nav class="sf-appnav" aria-label="Staff">
+        <a href="/admin/prospects">Inquiries</a>
+        <% if (staff.role === "admin") { %><a href="/admin/pages">Pages</a><% } %>
+        <% if (staff.role === "admin" || staff.role === "editor") { %>
+        <a href="/admin/entries">Entries</a>
+        <a href="/admin/conflicts">Conflicts</a>
+        <% } %>
+        <a href="/admin/newsletters">Newsletters</a>
+        <% if (staff.role === "admin") { %>
+        <a href="/admin/staff">Staff</a>
+        <a href="/admin/partners">Potential partners</a>
+        <% } %>
+    </nav>
+    <main class="sf-workspace">
+        <div class="sf-page-layout">
+            <div class="sf-page-content">
+                <section class="sf-highlight">
+                    <p class="sf-object">Inquiry history</p>
+                    <h1>Submissions from <%= email || prospect.email %></h1>
+                    <p>Each card shows the answers from one form submission, including its own checkbox and dropdown choices.</p>
+                    <div class="sf-toolbar">
+                        <a class="sf-btn sf-btn-brand" href="/admin/prospects/<%= prospect.prospect_id %>">Back to inquiry</a>
+                        <span class="sf-meta"><%= submissions.length %> submission<%= submissions.length === 1 ? "" : "s" %></span>
+                    </div>
+                </section>
+
+                <% if (submissions.some(function (submission) { return submission.is_reconstructed; })) { %>
+                <p class="sf-flash">Older submissions were saved before individual answers were tracked. Those entries show the information available on the merged record at the time history tracking was added; earlier separate checkbox and dropdown choices could not be recovered.</p>
+                <% } %>
+
+                <% if (!submissions.length) { %>
+                <section class="sf-panel"><p>No submission history is available for this email yet.</p></section>
+                <% } %>
+                <% submissions.forEach(function (submission, index) { %>
+                <section class="sf-panel">
+                    <div class="sf-list-top">
+                        <div>
+                            <p class="sf-object">Submission <%= submissions.length - index %></p>
+                            <h2><%= submission.first_name %> <%= submission.last_name || "" %></h2>
+                            <p class="sf-meta"><time datetime="<%= new Date(submission.submitted_at).toISOString() %>"><%= new Date(submission.submitted_at).toLocaleString() %></time><% if (submission.is_reconstructed) { %> · Reconstructed from the merged inquiry<% } %></p>
+                        </div>
+                        <% if (submission.prospect_id) { %>
+                        <a class="sf-btn" href="/admin/prospects/<%= submission.prospect_id %>">Open inquiry record</a>
+                        <% } %>
+                    </div>
+                    <div class="sf-fields">
+                        <div><span class="sf-field-label">Email</span><%= submission.submitted_email || "—" %></div>
+                        <div><span class="sf-field-label">Phone</span><%= submission.phone || "—" %></div>
+                        <div><span class="sf-field-label">Country</span><%= submission.country || "—" %></div>
+                        <div><span class="sf-field-label">Organization</span><%= submission.organization_name || "—" %></div>
+                        <div><span class="sf-field-label">Organization role</span><%= submission.organization_role || "—" %></div>
+                        <div><span class="sf-field-label">Inquiry type</span><%= submission.inquiry_type || "—" %></div>
+                        <div><span class="sf-field-label">University/program</span><%= submission.university_program || "—" %></div>
+                        <div><span class="sf-field-label">Giving range</span><%= submission.giving_range || "—" %></div>
+                        <div><span class="sf-field-label">Estimated amount</span><%= submission.estimated_amount ? (submission.currency || "") + " " + submission.estimated_amount : "—" %></div>
+                        <div><span class="sf-field-label">Source page</span><%= submission.source_page || "—" %></div>
+                        <div><span class="sf-field-label">Contact consent</span><%= submission.consent_to_contact ? "Yes" : "No" %></div>
+                        <div><span class="sf-field-label">Newsletter checkbox</span><%= submission.newsletter ? "Selected" : "Not selected" %></div>
+                    </div>
+                    <p><span class="sf-field-label">Pillars selected</span><%= submission.pillars.map(function (item) { return item.pillar_name; }).join(", ") || "None" %></p>
+                    <p><span class="sf-field-label">Support types selected</span><%= submission.supports.map(function (item) { return item.support_name; }).join(", ") || "None" %></p>
+                    <div>
+                        <span class="sf-field-label">Message from this submission</span>
+                        <p style="white-space:pre-wrap"><%= submission.message || "—" %></p>
+                    </div>
+                </section>
+                <% }); %>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

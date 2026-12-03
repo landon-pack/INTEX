@@ -146,9 +146,20 @@ textarea:focus-visible {
     gap: 1.25rem;
 }
 
+.sf-inquiries-layout {
+    grid-template-columns: minmax(8.5rem, 1fr) minmax(0, 72rem) minmax(12rem, 1fr);
+}
+
 .sf-page-side {
     grid-column: 1;
     justify-self: end;
+    padding-top: 0.1rem;
+}
+
+.sf-page-side-right {
+    grid-column: 3;
+    justify-self: start;
+    min-width: 0;
     padding-top: 0.1rem;
 }
 
@@ -499,6 +510,78 @@ table.sf-grid a {
     font-size: 1.15rem;
 }
 
+.sf-flagged-panel {
+    width: 100%;
+    min-width: 12rem;
+}
+
+.newsletter-bell {
+    display: inline-block;
+    margin-left: 6px;
+    font-size: 0.95em;
+    line-height: 1;
+}
+
+.sf-flagged-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.sf-flagged-heading h2 {
+    margin-bottom: 0;
+}
+
+.sf-flagged-count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.75rem;
+    min-height: 1.75rem;
+    padding: 0.15rem 0.4rem;
+    border-radius: 1rem;
+    background: var(--sf-clay);
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.sf-flagged-list {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.sf-flagged-link {
+    display: grid;
+    gap: 0.15rem;
+    padding: 0.65rem 0.7rem;
+    border: 1px solid var(--sf-line);
+    border-left: 3px solid var(--sf-clay);
+    background: var(--sf-white);
+    text-decoration: none;
+}
+
+.sf-flagged-link strong {
+    color: var(--sf-brand-dark);
+}
+
+.sf-flagged-link span {
+    color: var(--sf-muted);
+    font-size: 0.8rem;
+}
+
+.sf-flagged-link:hover strong {
+    text-decoration: underline;
+}
+
+.sf-flagged-empty {
+    margin-bottom: 0;
+    color: var(--sf-muted);
+}
+
 .sf-login {
     max-width: 24rem;
     margin: 2rem auto;
@@ -516,6 +599,7 @@ table.sf-grid a {
     }
 
     .sf-page-side,
+    .sf-page-side-right,
     .sf-page-content,
     .sf-login-layout .sf-home-link,
     .sf-login-layout .sf-login {
@@ -523,6 +607,7 @@ table.sf-grid a {
     }
 
     .sf-page-side,
+    .sf-page-side-right,
     .sf-login-layout .sf-home-link {
         justify-self: start;
     }

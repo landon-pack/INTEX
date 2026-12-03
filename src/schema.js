@@ -80,6 +80,13 @@ async function createAppTables(db) {
         table.string("ip_address");
     });
 
+    await createTable(db, "inquiry_rate_limit", function (table) {
+        table.string("ip_hash", 64).notNullable();
+        table.date("submission_day").notNullable();
+        table.integer("accepted_count").notNullable().defaultTo(0);
+        table.primary(["ip_hash", "submission_day"]);
+    });
+
     await createTable(db, "pillar", function (table) {
         table.increments("pillar_id");
         table.string("pillar_name").notNullable().unique();
@@ -285,6 +292,45 @@ async function createAppTables(db) {
         table.timestamp("submitted_at").notNullable().defaultTo(db.fn.now());
     });
 
+    // Keep each form submission as a snapshot so changed choices are not lost
+    // when repeat inquiries are merged into the current inquiry record.
+    await createTable(db, "inquiry_submission", function (table) {
+        table.increments("inquiry_submission_id");
+        table.integer("inquiry_id").notNullable().references("inquiry_id").inTable("inquiry").onDelete("CASCADE");
+        table.string("submitted_email", 255).notNullable();
+        table.string("first_name", 80).notNullable();
+        table.string("last_name", 80);
+        table.string("phone", 50);
+        table.string("country", 100);
+        table.string("organization_name", 200);
+        table.string("organization_role", 120);
+        table.string("inquiry_type", 30).notNullable();
+        table.text("message").notNullable();
+        table.string("source_page", 200).notNullable();
+        table.string("university_program", 200);
+        table.string("giving_range", 100);
+        table.decimal("estimated_amount", 12, 2);
+        table.string("currency", 3);
+        table.boolean("consent_to_contact").notNullable();
+        table.timestamp("consent_recorded_at").notNullable();
+        table.boolean("newsletter").notNullable().defaultTo(false);
+        table.timestamp("submitted_at").notNullable();
+        table.boolean("is_reconstructed").notNullable().defaultTo(false);
+        table.index(["submitted_email", "submitted_at"]);
+    });
+
+    await createTable(db, "inquiry_submission_pillar", function (table) {
+        table.integer("inquiry_submission_id").notNullable().references("inquiry_submission_id").inTable("inquiry_submission").onDelete("CASCADE");
+        table.integer("pillar_id").notNullable().references("pillar_id").inTable("pillar");
+        table.primary(["inquiry_submission_id", "pillar_id"]);
+    });
+
+    await createTable(db, "inquiry_submission_support", function (table) {
+        table.integer("inquiry_submission_id").notNullable().references("inquiry_submission_id").inTable("inquiry_submission").onDelete("CASCADE");
+        table.integer("support_type_id").notNullable().references("support_type_id").inTable("support_type");
+        table.primary(["inquiry_submission_id", "support_type_id"]);
+    });
+
     await createTable(db, "crm_status", function (table) {
         table.increments("crm_status_id");
         table.string("status_name").notNullable().unique();
@@ -298,10 +344,39 @@ async function createAppTables(db) {
         table.integer("owner_staff_id").references("staff_id").inTable("staff");
         table.integer("current_status_id").notNullable().references("crm_status_id").inTable("crm_status");
         table.timestamp("created_at").defaultTo(db.fn.now());
+        table.timestamp("owner_assigned_at");
+        table.timestamp("assignment_reminder_claimed_at");
+        table.timestamp("assignment_reminder_sent_at");
         table.text("email_draft_subject");
         table.text("email_draft_body");
         table.timestamp("email_draft_at");
         table.timestamp("email_sent_at");
+    });
+
+    await createTable(db, "newsletter", function (table) {
+        table.increments("newsletter_id");
+        table.string("week_key").unique();
+        table.date("date_start").notNullable();
+        table.date("date_end").notNullable();
+        table.string("status").notNullable().defaultTo("generating");
+        table.string("subject", 200);
+        table.text("body");
+        table.text("facts_json");
+        table.integer("generated_by").references("staff_id").inTable("staff");
+        table.timestamp("generated_at");
+        table.timestamp("sent_at");
+        table.string("error_message", 300);
+    });
+
+    await createTable(db, "newsletter_delivery", function (table) {
+        table.integer("newsletter_id").notNullable().references("newsletter_id").inTable("newsletter").onDelete("CASCADE");
+        table.string("email").notNullable();
+        table.string("recipient_name");
+        table.string("delivery_status").notNullable().defaultTo("pending");
+        table.timestamp("claimed_at");
+        table.timestamp("sent_at");
+        table.text("last_error");
+        table.primary(["newsletter_id", "email"]);
     });
 
     await createTable(db, "prospect_pillar", function (table) {
@@ -365,6 +440,17 @@ async function addColumnIfMissing(db, tableName, column, build) {
 }
 
 async function migrateFieldColumns(db) {
+    await addColumnIfMissing(db, "prospect", "owner_assigned_at", function (table) {
+        table.timestamp("owner_assigned_at");
+    });
+    await addColumnIfMissing(db, "prospect", "assignment_reminder_claimed_at", function (table) {
+        table.timestamp("assignment_reminder_claimed_at");
+    });
+    await addColumnIfMissing(db, "prospect", "assignment_reminder_sent_at", function (table) {
+        table.timestamp("assignment_reminder_sent_at");
+    });
+    await db("prospect").whereNotNull("owner_staff_id").whereNull("owner_assigned_at")
+        .update({ owner_assigned_at: db.raw("created_at") });
     await addColumnIfMissing(db, "staff", "hourly_wage", function (table) {
         table.decimal("hourly_wage", 10, 2);
     });
