@@ -1161,6 +1161,14 @@ img {
     cursor: pointer;
 }
 
+.impact-card-control .impact-static-popup {
+    position: relative;
+    inset: auto;
+    width: min(20rem, 74vw);
+    max-height: min(20rem, 50vh);
+    margin: 0.5rem;
+}
+
 .impact-info-window img {
     display: block;
     width: 100%;

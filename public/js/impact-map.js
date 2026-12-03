@@ -130,10 +130,10 @@ function makeProjectDetails(entry) {
     return content;
 }
 
-function makeInfoWindowContent(projectEntries, startIndex) {
+function makeInfoWindowContent(projectEntries) {
     let content = document.createElement("div");
     content.className = "impact-info-window";
-    let selectedIndex = Math.max(0, Math.min(Number(startIndex) || 0, projectEntries.length - 1));
+    let selectedIndex = 0;
     let details = document.createElement("div");
     let navigation = null;
     let previous = null;
@@ -196,8 +196,8 @@ async function showGoogleImpactMap() {
             google.maps.importLibrary("marker")
         ]);
         let Map = libraries[0].Map;
-        let InfoWindow = libraries[0].InfoWindow;
         let AdvancedMarkerElement = libraries[1].AdvancedMarkerElement;
+        mapElement.hidden = false;
         let map = new Map(mapElement, {
             center: { lat: -9.6, lng: 160.2 },
             zoom: 6,
@@ -206,17 +206,20 @@ async function showGoogleImpactMap() {
             mapTypeControl: false,
             streetViewControl: false
         });
-        let infoWindow = new InfoWindow();
         let bounds = new google.maps.LatLngBounds();
 
         let activeMarkers = [];
+        let lastClusterZoom;
 
         function showMapClusters() {
-            infoWindow.close();
+            let zoom = map.getZoom();
+            // Panning doesn't change which pins are close enough to group.
+            if (zoom == null || zoom === lastClusterZoom) return;
+            lastClusterZoom = zoom;
             activeMarkers.forEach(function (marker) { marker.map = null; });
             activeMarkers = [];
 
-            clusterMapEntries(entries, map.getZoom()).forEach(function (pinGroup) {
+            clusterMapEntries(entries, zoom).forEach(function (pinGroup) {
                 let entry = pinGroup.entries[0];
                 let pin = document.createElement("div");
                 pin.className = "impact-google-marker";
@@ -231,8 +234,7 @@ async function showGoogleImpactMap() {
                     content: pin
                 });
                 marker.addEventListener("gmp-click", function () {
-                    infoWindow.setContent(makeInfoWindowContent(pinGroup.entries));
-                    infoWindow.open({ map: map, anchor: marker });
+                    openProjectCard(pinGroup.entries, marker);
                 });
                 activeMarkers.push(marker);
             });
@@ -246,7 +248,12 @@ async function showGoogleImpactMap() {
         else if (entries.length === 1) map.setCenter({ lat: entries[0].latitude, lng: entries[0].longitude });
         showMapClusters();
         map.addListener("idle", showMapClusters);
-        mapElement.hidden = false;
+        // The card belongs to the map controls, so redrawing pins cannot dismiss it.
+        let cardControl = document.createElement("div");
+        cardControl.className = "impact-card-control";
+        map.controls[google.maps.ControlPosition.TOP_RIGHT].push(cardControl);
+        google.maps.OverlayView.preventMapHitsAndGesturesFrom(cardControl);
+        cardControl.appendChild(projectCard);
         staticMap.hidden = true;
         if (mapCaption) {
             mapCaption.textContent = entries.length
@@ -255,29 +262,45 @@ async function showGoogleImpactMap() {
         }
     } catch (error) {
         // Keep the illustrated map and the visit list if the external map cannot load.
+        mapElement.hidden = true;
+        staticMap.hidden = false;
+        staticMap.appendChild(projectCard);
         console.error("Google map could not be loaded.", error);
     }
 }
 
-// The illustrated fallback map uses the same data to show a small detail card.
-let staticPopup = document.getElementById("impact-static-popup");
-let staticPopupContent = document.getElementById("impact-static-popup-content");
-let closeStaticPopup = document.getElementById("impact-static-popup-close");
+let projectCard = document.getElementById("impact-static-popup");
+let cardContent = document.getElementById("impact-static-popup-content");
+let closeCard = document.getElementById("impact-static-popup-close");
+let selectedMarker;
+
+function openProjectCard(entries, marker) {
+    selectedMarker = marker;
+    cardContent.replaceChildren(makeInfoWindowContent(entries));
+    projectCard.hidden = false;
+    projectCard.scrollTop = 0;
+    closeCard.focus({ preventScroll: true });
+}
+
+function closeProjectCard() {
+    projectCard.hidden = true;
+    if (selectedMarker && selectedMarker.isConnected) selectedMarker.focus({ preventScroll: true });
+}
+
 document.querySelectorAll(".impact-map-marker").forEach(function (marker) {
     marker.addEventListener("click", function (event) {
         let entries = mapEntries();
         let pinGroup = groupMapEntries(entries)[Number(marker.dataset.mapGroupIndex)];
-        if (!pinGroup || !staticPopup || !staticPopupContent) return;
+        if (!pinGroup) return;
         event.preventDefault();
-        staticPopupContent.replaceChildren(makeInfoWindowContent(entries, Number(pinGroup.entries[0].number) - 1));
-        staticPopup.hidden = false;
+        openProjectCard(pinGroup.entries, marker);
     });
 });
 
-if (closeStaticPopup && staticPopup) {
-    closeStaticPopup.addEventListener("click", function () { staticPopup.hidden = true; });
+if (closeCard && projectCard) {
+    closeCard.addEventListener("click", closeProjectCard);
     document.addEventListener("keydown", function (event) {
-        if (event.key === "Escape") staticPopup.hidden = true;
+        if (event.key === "Escape" && !projectCard.hidden) closeProjectCard();
     });
 }
 

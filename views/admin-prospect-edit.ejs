@@ -16,24 +16,15 @@
                 <a class="sf-launch" href="/field">Launch field app</a>
             </div>
             <a class="sf-logout" href="/admin/logout">Log out</a>
-            <a class="sf-home-link" href="/">Back to Home</a>
         </div>
     </header>
     <nav class="sf-appnav" aria-label="Staff">
+        <a href="/">Home</a>
         <a href="/admin/prospects" aria-current="page">Inquiries</a>
-        <% if (staff.role === "admin") { %>
-        <a href="/admin/pages">Pages</a>
-        <% } %>
-        <% if (staff.role === "admin" || staff.role === "editor") { %>
-        <a href="/admin/entries">Entries</a>
-        <a href="/admin/conflicts">Conflicts</a>
-        <% } %>
-        <% if (staff.role === "admin") { %>
-        <a href="/admin/staff">Staff</a>
-        <a href="/admin/partners">Potential partners</a>
-        <a href="/admin/audit">Audit log</a>
-        <% } %>
-        <a href="/admin/newsletters">Newsletters</a>
+        <a href="/admin/newsletters">Newsletters<% if (typeof unsentNewsletterCount !== "undefined" && unsentNewsletterCount) { %><span class="newsletter-bell" aria-label="<%= unsentNewsletterCount %> draft newsletter ready">&#128276;</span><% } %></a>
+        <% if (staff.role === "admin") { %><a href="/admin/pages">Pages</a><% } %>
+        <% if (staff.role === "admin" || staff.role === "editor") { %><a href="/admin/entries">Entries</a><a href="/admin/conflicts">Conflicts</a><% } %>
+        <% if (staff.role === "admin") { %><a href="/admin/staff">Staff</a><a href="/admin/partners">Potential partners</a><a href="/admin/audit">Audit log</a><% } %>
     </nav>
     <main class="sf-workspace">
         <div class="sf-page-layout">
