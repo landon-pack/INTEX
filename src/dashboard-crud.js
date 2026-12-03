@@ -89,6 +89,25 @@ async function assertMutable(db, kind, row) {
         }
     }
 }
+
+// Save only photos belonging to the entry being edited, in the same transaction.
+async function savePhotoCrops(db, entryId, crops) {
+    if (!crops) return;
+    for (const [key, crop] of Object.entries(crops)) {
+        if (!/^photo_[1-9]\d*$/.test(key) || !crop) fail('Invalid photo.');
+        const photoId = key.slice('photo_'.length);
+        const values = {};
+        for (const [name, min, max] of [['crop_x', 0, 100], ['crop_y', 0, 100], ['crop_zoom', 100, 300]]) {
+            const raw = crop[name];
+            if (typeof raw !== 'string' || !/^\d{1,3}$/.test(raw) || Number(raw) < min || Number(raw) > max) {
+                fail('Choose a valid photo crop.');
+            }
+            values[name] = Number(raw);
+        }
+        const updated = await db('entry_photo').where({ entry_id: entryId, photo_id: photoId }).update(values);
+        if (!updated) fail('This photo is no longer attached to the entry.');
+    }
+}
 async function prepare(db, kind, values, previous, staffId) {
     if (kind === 'entries') {
         if (values.community_id && !(await db('project_community').where({ project_id: values.project_id, community_id: values.community_id }).first())) fail('Choose a place assigned to this project.');
@@ -145,7 +164,11 @@ function router(getDb, requireStaff) {
         await assertMutable(db, kind, row);
         const values = error ? req.body : { ...(row || {}) };
         for (const f of def.fields) if (values[f.name] instanceof Date) values[f.name] = values[f.name].toISOString().slice(0, 10);
-        res.status(status).render('admin-record-form', { staff: req.staff, def, kind, row, values, fields: await formFields(db, def), error, deleting: req.path.endsWith('/delete') });
+        const deleting = req.path.endsWith('/delete');
+        const photos = kind === 'entries' && row && !deleting
+            ? await db('entry_photo').where({ entry_id: row.entry_id }).orderBy('photo_order')
+            : [];
+        res.status(status).render('admin-record-form', { staff: req.staff, def, kind, row, values, photos, fields: await formFields(db, def), error, deleting });
     };
     routes.get('/:kind/new', (req, res) => render(req, res));
     routes.get('/:kind/:id/edit', (req, res) => render(req, res));
@@ -165,6 +188,7 @@ function router(getDb, requireStaff) {
                 else {
                     const values = await valuesFor(trx, def, req.body);
                     await prepare(trx, kind, values, previous, req.staff.staff_id);
+                    if (id && kind === 'entries') await savePhotoCrops(trx, id, req.body.crops);
                     if (id) await trx(def.table).where({ [def.key]: id }).update(values);
                     else { const [created] = await trx(def.table).insert(values).returning(def.key); recordId = typeof created === 'object' ? created[def.key] : created; }
                 }

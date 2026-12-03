@@ -387,6 +387,9 @@ async function publicImpactEntries(db) {
         });
         entry.photo_url = safePhoto ? "/impact/photo/" + safePhoto.photo_id : null;
         entry.photo_caption = safePhoto ? safePhoto.caption : null;
+        entry.crop_x = safePhoto?.crop_x ?? 50;
+        entry.crop_y = safePhoto?.crop_y ?? 50;
+        entry.crop_zoom = safePhoto?.crop_zoom ?? 100;
         let pin = mapCoordsForEntry(entry);
         if (pin) {
             entry.latitude = pin.latitude;

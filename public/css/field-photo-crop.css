@@ -1,0 +1,30 @@
+/* The editor and both public cards use the same 16:9 window onto the original. */
+.field-photo-frame {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 4px;
+}
+
+.field-photo-frame > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    object-fit: cover;
+    object-position: var(--crop-x, 50%) var(--crop-y, 50%);
+    transform-origin: var(--crop-x, 50%) var(--crop-y, 50%);
+    transform: scale(var(--crop-scale, 1));
+}
+
+.photo-crop-editor {
+    max-width: 32rem;
+    margin: 1rem 0;
+}
+
+.photo-crop-editor summary { cursor: pointer; }
+.photo-crop-editor .field-photo-frame { touch-action: none; cursor: grab; }
+.photo-crop-editor .field-photo-frame:active { cursor: grabbing; }
+.photo-crop-editor label { display: block; margin: .75rem 0; }
+.photo-crop-editor input[type="range"] { display: block; width: 100%; }

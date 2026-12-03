@@ -1,4 +1,13 @@
 (function () {
+    var closePreviewButton = document.getElementById("close-newsletter-preview");
+    if (closePreviewButton) {
+        closePreviewButton.addEventListener("click", function () {
+            var preview = document.querySelector(".newsletter-modal-backdrop");
+            if (preview) {
+                preview.style.display = "none";
+            }
+        });
+    }
     var sendForms = document.querySelectorAll(".newsletter-send-form");
     sendForms.forEach(function (form) {
         form.addEventListener("submit", function (event) {

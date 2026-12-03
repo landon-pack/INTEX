@@ -178,6 +178,9 @@ async function createAppTables(db) {
         table.integer("entry_id").notNullable().references("entry_id").inTable("field_entry");
         table.integer("photo_order").notNullable().defaultTo(1);
         table.text("photo_file_key").notNullable();
+        table.smallint("crop_x").notNullable().defaultTo(50);
+        table.smallint("crop_y").notNullable().defaultTo(50);
+        table.smallint("crop_zoom").notNullable().defaultTo(100);
         table.text("caption");
         table.timestamp("uploaded_at").defaultTo(db.fn.now());
         table.unique(["entry_id", "photo_order"]);
@@ -470,6 +473,12 @@ async function addColumnIfMissing(db, tableName, column, build) {
 }
 
 async function migrateFieldColumns(db) {
+    // Old and newly uploaded photos start with a centered preview at normal size.
+    for (const [column, initial] of [["crop_x", 50], ["crop_y", 50], ["crop_zoom", 100]]) {
+        await addColumnIfMissing(db, "entry_photo", column, function (table) {
+            table.smallint(column).notNullable().defaultTo(initial);
+        });
+    }
     if (!(await db.schema.hasTable("staff_invoice_adjustment"))) {
         await db.schema.createTable("staff_invoice_adjustment", function (table) {
             table.increments("adjustment_id");
