@@ -1722,6 +1722,12 @@ app.post("/field/api/photos", requireFieldStaff, function (req, res, next) {
         let clientId = req.body.client_id;
         // The visit ID and photo order let an upload retry reuse the same photo slot.
         let order = fieldWork.asNumber(req.body.photo_order) || 1;
+        let cropX = Number(req.body.crop_x);
+        let cropY = Number(req.body.crop_y);
+        if (!Number.isFinite(cropX) || cropX < 0 || cropX > 100) cropX = 50;
+        if (!Number.isFinite(cropY) || cropY < 0 || cropY > 100) cropY = 50;
+        cropX = Math.round(cropX);
+        cropY = Math.round(cropY);
         let entry = await getDb()("field_entry").where({ client_id: clientId }).first();
         if (!entry) {
             fs.unlink(req.file.path, function () {});
@@ -1763,12 +1769,18 @@ app.post("/field/api/photos", requireFieldStaff, function (req, res, next) {
         }).first();
         let photoId = existingPhoto && existingPhoto.photo_id;
         if (existingPhoto) {
-            await getDb()("entry_photo").where({ photo_id: photoId }).update({ photo_file_key: photoKey });
+            await getDb()("entry_photo").where({ photo_id: photoId }).update({
+                photo_file_key: photoKey,
+                crop_x: cropX,
+                crop_y: cropY
+            });
         } else {
             photoId = await insertAndId("entry_photo", {
                 entry_id: entry.entry_id,
                 photo_order: order,
-                photo_file_key: photoKey
+                photo_file_key: photoKey,
+                crop_x: cropX,
+                crop_y: cropY
             }, "photo_id");
         }
         let already = await getDb()("photo_consent").where({ photo_id: photoId }).first();
@@ -2000,6 +2012,24 @@ app.get("/admin/entries/:id/photos/:photoId", requireStaff, requireRole("admin",
         console.error(err);
         res.sendStatus(503);
     }
+});
+
+app.post("/admin/entries/:id/photos/:photoId/crop", requireStaff, requireRole("admin", "editor"), async (req, res) => {
+    let cropX = Number(req.body.crop_x);
+    let cropY = Number(req.body.crop_y);
+    if (!Number.isInteger(cropX) || cropX < 0 || cropX > 100 ||
+        !Number.isInteger(cropY) || cropY < 0 || cropY > 100) {
+        return res.redirect("/admin/entries/" + encodeURIComponent(req.params.id));
+    }
+    let photo = await getDb()("entry_photo")
+        .where({ entry_id: req.params.id, photo_id: req.params.photoId })
+        .first();
+    if (!photo) return res.sendStatus(404);
+    await getDb()("entry_photo").where({ photo_id: photo.photo_id }).update({
+        crop_x: cropX,
+        crop_y: cropY
+    });
+    res.redirect("/admin/entries/" + encodeURIComponent(req.params.id));
 });
 
 app.post("/admin/entries/:id/review", requireStaff, requireRole("admin", "editor"), async (req, res) => {

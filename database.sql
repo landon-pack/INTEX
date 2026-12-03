@@ -141,6 +141,8 @@ CREATE TABLE entry_photo (
     photo_order INTEGER NOT NULL DEFAULT 1 CHECK (photo_order > 0),
     photo_file_key TEXT NOT NULL,
     caption TEXT,
+    crop_x INTEGER NOT NULL DEFAULT 50 CHECK (crop_x BETWEEN 0 AND 100),
+    crop_y INTEGER NOT NULL DEFAULT 50 CHECK (crop_y BETWEEN 0 AND 100),
     uploaded_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE (entry_id, photo_order)
 );

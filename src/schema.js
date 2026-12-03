@@ -169,6 +169,8 @@ async function createAppTables(db) {
         table.integer("photo_order").notNullable().defaultTo(1);
         table.text("photo_file_key").notNullable();
         table.text("caption");
+        table.integer("crop_x").notNullable().defaultTo(50);
+        table.integer("crop_y").notNullable().defaultTo(50);
         table.timestamp("uploaded_at").defaultTo(db.fn.now());
         table.unique(["entry_id", "photo_order"]);
     });
@@ -365,6 +367,12 @@ async function addColumnIfMissing(db, tableName, column, build) {
 }
 
 async function migrateFieldColumns(db) {
+    await addColumnIfMissing(db, "entry_photo", "crop_x", function (table) {
+        table.integer("crop_x").notNullable().defaultTo(50);
+    });
+    await addColumnIfMissing(db, "entry_photo", "crop_y", function (table) {
+        table.integer("crop_y").notNullable().defaultTo(50);
+    });
     await addColumnIfMissing(db, "staff", "hourly_wage", function (table) {
         table.decimal("hourly_wage", 10, 2);
     });
