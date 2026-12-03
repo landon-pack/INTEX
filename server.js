@@ -84,7 +84,7 @@ app.use(bodyParser.json());
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 app.locals.groupPageBlocks = pageTemplates.groupBlocks;
-app.locals.localEmployeeCount = 112;
+app.locals.localEmployeeCount = 110;
 
 // One local stylesheet. Cache it so a return visit does not download it again.
 app.use(function (req, res, next) {
