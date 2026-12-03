@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pay period invoice</title>
     <link rel="stylesheet" href="/css/staff.css?v=shave-ice">
+    <link rel="icon" type="image/png" href="/images/shave-ice-mark.png">
 </head>
 <body>
     <header class="sf-global">
@@ -15,24 +16,15 @@
                 <a class="sf-launch" href="/field">Launch field app</a>
             </div>
             <a class="sf-logout" href="/admin/logout">Log out</a>
-            <a class="sf-home-link" href="/">Back to Home</a>
         </div>
     </header>
     <nav class="sf-appnav" aria-label="Staff">
+        <a href="/">Home</a>
         <a href="/admin/prospects">Inquiries</a>
-        <% if (staff.role === "admin") { %>
-        <a href="/admin/pages">Pages</a>
-        <% } %>
-        <% if (staff.role === "admin" || staff.role === "editor") { %>
-        <a href="/admin/entries">Entries</a>
-        <a href="/admin/conflicts">Conflicts</a>
-        <% } %>
-        <% if (staff.role === "admin") { %>
-        <a href="/admin/staff" aria-current="page">Staff</a>
-        <a href="/admin/partners">Potential partners</a>
-        <a href="/admin/audit">Audit log</a>
-        <% } %>
-        <a href="/admin/newsletters">Newsletters</a>
+        <a href="/admin/newsletters">Newsletters<% if (typeof unsentNewsletterCount !== "undefined" && unsentNewsletterCount) { %><span class="newsletter-bell" aria-label="<%= unsentNewsletterCount %> draft newsletter ready">&#128276;</span><% } %></a>
+        <% if (staff.role === "admin") { %><a href="/admin/pages">Pages</a><% } %>
+        <% if (staff.role === "admin" || staff.role === "editor") { %><a href="/admin/entries">Entries</a><a href="/admin/conflicts">Conflicts</a><% } %>
+        <% if (staff.role === "admin") { %><a href="/admin/staff" aria-current="page">Staff</a><a href="/admin/partners">Potential partners</a><a href="/admin/audit">Audit log</a><% } %>
     </nav>
     <main class="sf-workspace">
         <div class="sf-page-layout">
@@ -65,7 +57,10 @@
                                 <th>Staff</th>
                                 <th>Hours in period</th>
                                 <th>Hourly wage</th>
-                                <th>Amount owed</th>
+                                <th>Base amount</th>
+                                <th>Extra / bonus</th>
+                                <th>Total owed</th>
+                                <th>Actions</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -75,6 +70,25 @@
                                 <td><%= row.hours %></td>
                                 <td><% if (row.wageMissing) { %>Wage is missing<% } else { %><%= row.wage %> <%= row.currency %><% } %></td>
                                 <td><% if (row.wageMissing) { %>Wage is missing<% } else { %><%= row.amount %> <%= row.currency %><% } %></td>
+                                <td><%= row.extraAmount %> <%= row.currency %><% if (row.extraNote) { %><br><small><%= row.extraNote %></small><% } %></td>
+                                <td><% if (row.total == null) { %>Wage is missing<% } else { %><%= row.total %> <%= row.currency %><% } %></td>
+                                <td>
+                                    <% if (!row.wageMissing) { %>
+                                    <details>
+                                        <summary class="sf-btn" aria-label="Edit bonus for <%= row.name %>">Edit</summary>
+                                        <form class="sf-form" action="/admin/staff/invoice/adjustment" method="post" data-invoice-adjustment>
+                                            <input type="hidden" name="start" value="<%= start %>">
+                                            <input type="hidden" name="end" value="<%= end %>">
+                                            <input type="hidden" name="staff_id" value="<%= row.staffId %>">
+                                            <p><label for="bonus-<%= row.staffId %>">Extra / bonus (<%= row.currency %>)</label><br>
+                                            <input id="bonus-<%= row.staffId %>" name="extra_amount" type="number" min="0" max="100000000" step="0.01" value="<%= row.extraAmount %>" required></p>
+                                            <p><label for="note-<%= row.staffId %>">Bonus or adjustment note</label><br>
+                                            <input id="note-<%= row.staffId %>" name="note" type="text" maxlength="250" value="<%= row.extraNote %>"></p>
+                                            <button class="sf-btn" type="submit">Save changes</button>
+                                        </form>
+                                    </details>
+                                    <% } else { %>Set wage first<% } %>
+                                </td>
                             </tr>
                             <% }); %>
                         </tbody>
@@ -87,10 +101,15 @@
                 <% } else { %>
                 <p>Grand total: wage is missing</p>
                 <% } %>
+                <% if (showResults && rows.length) { %>
+                <p>Save any edits before exporting. Bonuses apply to this pay period only.</p>
+                <p class="sf-toolbar"><a data-invoice-export class="sf-btn sf-btn-brand" href="/admin/staff/invoice.csv?start=<%= encodeURIComponent(start) %>&amp;end=<%= encodeURIComponent(end) %>">Export to CSV</a></p>
+                <% } %>
                 <% } %>
             </section>
         </div>
         </div>
     </main>
+    <script src="/js/staff-invoice.js" defer></script>
 </body>
 </html>

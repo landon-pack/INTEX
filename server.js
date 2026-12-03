@@ -6,6 +6,8 @@ let bodyParser = require("body-parser");
 let session = require("express-session");
 let multer = require("multer");
 let fs = require("fs");
+let { randomBytes } = require("node:crypto");
+let { pipeline } = require("node:stream/promises");
 let os = require("os");
 let bcrypt = require("bcryptjs");
 let nodemailer = require("nodemailer");
@@ -82,8 +84,24 @@ app.use(bodyParser.json());
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 app.locals.groupPageBlocks = pageTemplates.groupBlocks;
+app.locals.localEmployeeCount = 112;
 
 // One local stylesheet. Cache it so a return visit does not download it again.
+app.use(function (req, res, next) {
+    // Field photos must go through the consent-checked route or the staff preview.
+    let pathname;
+    try {
+        pathname = decodeURIComponent(req.path);
+    } catch {
+        return res.sendStatus(400);
+    }
+    pathname = path.win32.normalize(pathname).replace(/\\/g, "/");
+    if (process.platform === "win32") pathname = pathname.replace(/[. ]+(?=\/|$)/g, "");
+    if (/^\/uploads\/field(?:\/|$)/i.test(pathname)) {
+        return res.sendStatus(404);
+    }
+    next();
+});
 app.use(express.static(path.join(__dirname, "public"), { maxAge: "7d" }));
 
 // Sessions let the app keep visitor-specific data between requests without saving empty sessions.
@@ -1501,7 +1519,7 @@ function starterBlocks(slug) {
             { block_type: "stat", heading: "977", text: "children and youth kept in school through school fees" },
             { block_type: "stat", heading: "105", text: "WASH stations built, serving 450+ people with water, toilets, showers, and sinks" },
             { block_type: "stat", heading: "65", text: "widows and single mothers receiving food support" },
-            { block_type: "stat", heading: "110", text: "local employees" },
+            { block_type: "stat", heading: String(app.locals.localEmployeeCount), text: "local employees" },
             { block_type: "stat", heading: "600+", text: "microloans given while the earlier small-business loan model was tested" },
             { block_type: "body", text: "These figures are SR&C program data as of November 2026. Headline results will later be calculated from approved field entries, each with an as-of date." },
             { block_type: "heading", heading: "Three ways the work happens" },
@@ -1925,30 +1943,41 @@ app.get("/work", async (req, res) => {
     await renderManagedPage("work", res);
 });
 
-// Public links are issued only for approved photos with active consent records.
+function sendLocalFieldPhoto(res, key) {
+    let match = String(key || "").match(/^\/uploads\/field\/([^/\\]+\.jpg)$/i);
+    if (!match) return res.sendStatus(404);
+    res.sendFile(match[1], { root: FIELD_UPLOAD_DIR, cacheControl: false });
+}
+
 app.get("/impact/photo/:photoId", async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    if (!/^[1-9]\d{0,9}$/.test(req.params.photoId) || Number(req.params.photoId) > 2147483647) {
+        return res.sendStatus(404);
+    }
     try {
         let photo = await getDb()("entry_photo as p")
             .join("field_entry as e", "e.entry_id", "p.entry_id")
             .where("p.photo_id", req.params.photoId)
             .andWhere("e.review_status", "approved")
-            .select("p.photo_file_key")
-            .first();
-        if (!photo || !String(photo.photo_file_key || "").startsWith("s3://")) {
-            return res.sendStatus(404);
-        }
+            .select("p.photo_file_key").first();
+        if (!photo) return res.sendStatus(404);
         let consents = await getDb()("photo_consent").where({ photo_id: req.params.photoId });
-        if (!consents.length || consents.some(function (consent) { return !!consent.consent_withdrawn_at; })) {
-            return res.sendStatus(404);
-        }
-        await redirectToFieldPhoto(res, photo.photo_file_key);
+        if (!fieldWork.hasActiveConsent(consents)) return res.sendStatus(404);
+        let key = String(photo.photo_file_key || "");
+        let match = key.match(/^s3:\/\/([^/]+)\/(.+)$/);
+        if (!match) return sendLocalFieldPhoto(res, key);
+        if (!fieldPhotoS3 || match[1] !== FIELD_PHOTO_BUCKET) return res.sendStatus(404);
+        let object = await fieldPhotoS3.send(new GetObjectCommand({ Bucket: match[1], Key: match[2] }));
+        res.type("image/jpeg");
+        await pipeline(object.Body, res);
     } catch (err) {
         console.error(err);
-        res.sendStatus(503);
+        if (!res.headersSent && !res.destroyed) res.sendStatus(503);
     }
 });
 
 app.get("/impact", async (req, res) => {
+    res.set("Cache-Control", "no-store");
     // Treat localhost as a preview even when it connects to a configured database.
     let localMapPreview = isLocalDemo() || ["localhost", "127.0.0.1", "::1"].includes(req.hostname);
     let impactTotals = {
@@ -2287,16 +2316,25 @@ app.post("/field/api/photos", requireFieldStaff, function (req, res, next) {
         let meta = metas.find(function (row) {
             return Number(row.photo_order) === order;
         }) || metas[order - 1] || {};
-        if (!meta.consent_ok || !meta.person_first_name) {
+        let consentDate = meta.consent_date;
+        let personName = String(meta.person_first_name || "").trim();
+        let guardianName = String(meta.guardian_first_name || "").trim();
+        if (meta.consent_ok !== true || typeof meta.is_child !== "boolean" || !personName
+            || personName.length > 80 || guardianName.length > 80 || !validConsentDate(consentDate)) {
             fs.unlink(req.file.path, function () {});
             return res.status(400).json({ error: "need consent" });
         }
-        if (meta.is_child && !meta.guardian_first_name) {
+        if (meta.is_child && !guardianName) {
             fs.unlink(req.file.path, function () {});
             return res.status(400).json({ error: "need guardian" });
         }
+        let priorPhoto = await getDb()("entry_photo").where({ entry_id: entry.entry_id, photo_order: order }).first();
+        if (priorPhoto) {
+            fs.unlink(req.file.path, function () {});
+            return res.json({ ok: true, photo_id: priorPhoto.photo_id });
+        }
         let ext = ".jpg";
-        let stored = entry.entry_id + "-" + order + ext;
+        let stored = entry.entry_id + "-" + order + "-" + randomBytes(8).toString("hex") + ext;
         let dest = path.join(FIELD_UPLOAD_DIR, stored);
         let photoKey;
         if (fieldPhotoS3) {
@@ -2313,30 +2351,21 @@ app.post("/field/api/photos", requireFieldStaff, function (req, res, next) {
             fs.renameSync(req.file.path, dest);
             photoKey = "/uploads/field/" + stored;
         }
-        let existingPhoto = await getDb()("entry_photo").where({
-            entry_id: entry.entry_id,
-            photo_order: order
-        }).first();
-        let photoId = existingPhoto && existingPhoto.photo_id;
-        if (existingPhoto) {
-            await getDb()("entry_photo").where({ photo_id: photoId }).update({ photo_file_key: photoKey });
-        } else {
-            photoId = await insertAndId("entry_photo", {
+        let photoId = await getDb().transaction(async function (trx) {
+            let [photo] = await trx("entry_photo").insert({
                 entry_id: entry.entry_id,
                 photo_order: order,
                 photo_file_key: photoKey
-            }, "photo_id");
-        }
-        let already = await getDb()("photo_consent").where({ photo_id: photoId }).first();
-        if (!already) {
-            await getDb()("photo_consent").insert({
-                photo_id: photoId,
-                person_first_name: meta.person_first_name,
-                consent_date: fieldWork.asDate(entry.entry_date),
-                is_child: !!meta.is_child,
-                guardian_first_name: meta.guardian_first_name || null
+            }).returning("photo_id");
+            await trx("photo_consent").insert({
+                photo_id: photo.photo_id,
+                person_first_name: personName,
+                consent_date: consentDate,
+                is_child: meta.is_child,
+                guardian_first_name: guardianName || null
             });
-        }
+            return photo.photo_id;
+        });
         res.json({ ok: true, photo_id: photoId });
     } catch (err) {
         if (req.file && req.file.path && fs.existsSync(req.file.path)) {
@@ -2535,21 +2564,76 @@ app.get("/admin/entries/:id", requireStaff, requireRole("admin", "editor"), asyn
     let photos = await getDb()("entry_photo").where({ entry_id: entry.entry_id }).orderBy("photo_order");
     let consents = await getDb()("photo_consent").whereIn("photo_id", photos.map(function (row) { return row.photo_id; }).concat([0]));
     photos.forEach(function (photo) {
-        photo.url = String(photo.photo_file_key || "").startsWith("s3://")
-            ? "/admin/entries/" + entry.entry_id + "/photos/" + photo.photo_id
-            : photo.photo_file_key;
+        photo.url = "/admin/entries/" + entry.entry_id + "/photos/" + photo.photo_id;
         let names = consents.filter(function (row) { return String(row.photo_id) === String(photo.photo_id); });
-        photo.caption = names.map(function (row) { return row.person_first_name; }).join(", ") || photo.caption;
+        photo.consents = names;
     });
-    entry.consent_summary = consents.length ? (consents.length + " consent record(s)") : "";
+    entry.story_consents = await getDb()("story_consent").where({ entry_id: entry.entry_id });
+    if (!req.session.consentToken) req.session.consentToken = randomBytes(24).toString("hex");
+    res.set("Cache-Control", "no-store");
     res.render("admin-entry", {
         staff: req.staff,
         entry: entry,
         photos: photos,
+        consentToken: req.session.consentToken,
         hasGeminiKey: Boolean(process.env.GEMINI_API_KEY),
         highlightError: req.query.error || "",
         auditHistory: await audit.loadRecordHistory(getDb(), "entry", entry.entry_id, formatStamp)
     });
+});
+
+function validConsentDate(value) {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    let date = new Date(value);
+    return !Number.isNaN(date.valueOf()) && fieldWork.asDate(date) === value
+        && value <= fieldWork.asDate(new Date()) && value >= "0001-01-01";
+}
+
+app.post("/admin/entries/:id/consent", requireStaff, requireRole("admin", "editor"), async (req, res) => {
+    if (!req.session.consentToken || req.body.consent_token !== req.session.consentToken) return res.sendStatus(403);
+    let db = getDb();
+    let entry = await loadEntry(req.params.id);
+    if (!entry) return res.sendStatus(404);
+    let isPhoto = req.body.kind === "photo";
+    if (!isPhoto && req.body.kind !== "story") return res.sendStatus(400);
+    let table = isPhoto ? "photo_consent" : "story_consent";
+    let item = { entry_id: entry.entry_id };
+    if (isPhoto) {
+        if (!/^[1-9]\d{0,9}$/.test(req.body.photo_id) || Number(req.body.photo_id) > 2147483647) return res.sendStatus(400);
+        let photo = await db("entry_photo").where({ entry_id: entry.entry_id, photo_id: req.body.photo_id }).first();
+        if (!photo) return res.sendStatus(404);
+        item = { photo_id: photo.photo_id };
+    }
+    let action = req.body.action;
+    if (action === "withdraw") {
+        let changed = await db(table).where(item).whereNull("consent_withdrawn_at").update({ consent_withdrawn_at: db.fn.now() });
+        if (!changed) return res.status(409).send("No active consent to withdraw.");
+    } else if (action === "record") {
+        if (await db(table).where(item).whereNotNull("consent_withdrawn_at").first()) {
+            return res.status(409).send("Consent has been withdrawn for this item.");
+        }
+        let name = String(req.body.person_name || "").trim();
+        let guardian = String(req.body.guardian_name || "").trim();
+        let child = req.body.is_child === "yes";
+        if (!name || name.length > 80 || guardian.length > 80 || (child && !guardian)
+            || !["yes", "no"].includes(req.body.is_child) || !validConsentDate(req.body.consent_date)
+            || req.body.confirmed !== "yes") {
+            return res.status(400).send("Enter the name, valid consent date, and confirmation. A child needs a consenting guardian.");
+        }
+        await db(table).insert(Object.assign(item, {
+            person_first_name: name, consent_date: req.body.consent_date,
+            is_child: child, guardian_first_name: child ? guardian : null
+        }));
+    } else {
+        return res.sendStatus(400);
+    }
+    await audit.recordAudit(db, {
+        staffId: req.staff.staff_id,
+        actionName: (action === "withdraw" ? "Withdrew " : "Recorded ") + req.body.kind + " consent",
+        recordType: "entry",
+        recordId: entry.entry_id
+    });
+    res.redirect(303, "/admin/entries/" + entry.entry_id);
 });
 
 function highlightFactsFromEntry(entry) {
@@ -2622,7 +2706,8 @@ app.get("/admin/entries/:id/photos/:photoId", requireStaff, requireRole("admin",
         if (String(photo.photo_file_key || "").startsWith("s3://")) {
             return redirectToFieldPhoto(res, photo.photo_file_key);
         }
-        res.redirect(photo.photo_file_key);
+        res.set("Cache-Control", "no-store");
+        return sendLocalFieldPhoto(res, photo.photo_file_key);
     } catch (err) {
         console.error(err);
         res.sendStatus(503);
@@ -3935,6 +4020,51 @@ app.post("/admin/staff/new", requireStaff, requireRole("admin"), async (req, res
     }
 });
 
+app.post("/admin/staff/invoice/adjustment", requireStaff, requireRole("admin"), async (req, res) => {
+    let start = fieldWork.asDate(req.body.start);
+    let end = fieldWork.asDate(req.body.end);
+    let staffId = Number(req.body.staff_id);
+    let extra = Number(req.body.extra_amount);
+    let note = String(req.body.note || "").trim().slice(0, 250);
+    if (!start || !end || start > end || !Number.isSafeInteger(staffId) || staffId < 1 || !Number.isFinite(extra) || extra < 0 || extra > 100000000) {
+        return res.status(400).send("Enter a valid invoice period, staff member, and nonnegative extra amount.");
+    }
+    let person = await getDb()("staff").where({ staff_id: staffId }).first();
+    if (!person) return res.status(404).send("Staff member not found.");
+    let currency = (person.wage_currency || "SBD").trim().slice(0, 3).toUpperCase() || "SBD";
+    await getDb()("staff_invoice_adjustment").insert({ staff_id: staffId, period_start: start, period_end: end, extra_amount: Math.round(extra * 100) / 100, currency: currency, note: note || null, updated_by: req.staff.staff_id, updated_at: new Date() })
+        .onConflict(["staff_id", "period_start", "period_end"]).merge(["extra_amount", "currency", "note", "updated_by", "updated_at"]);
+    await audit.recordAudit(getDb(), { staffId: req.staff.staff_id, actionName: "Updated invoice bonus", recordType: "staff", recordId: staffId, details: start + " to " + end + ": " + extra + " " + currency + (note ? " — " + note : "") });
+    res.redirect("/admin/staff/invoice?start=" + encodeURIComponent(start) + "&end=" + encodeURIComponent(end));
+});
+
+app.get("/admin/staff/invoice.csv", requireStaff, requireRole("admin"), async (req, res) => {
+    let start = fieldWork.asDate(req.query.start), end = fieldWork.asDate(req.query.end);
+    if (!start || !end || start > end) return res.status(400).send("Choose a valid invoice period.");
+    let hours = await fieldWork.hoursByStaffInRange(getDb(), start, end);
+    let people = hours.length ? await getDb()("staff").whereIn("staff_id", hours.map(row => row.staff_id)) : [];
+    let adjustments = await getDb()("staff_invoice_adjustment").where({ period_start: start, period_end: end });
+    let personById = Object.fromEntries(people.map(person => [String(person.staff_id), person]));
+    let adjustmentById = Object.fromEntries(adjustments.map(row => [String(row.staff_id), row]));
+    let csv = [['Staff','Period start','Period end','Hours','Hourly wage','Base amount','Bonus','Bonus note','Currency','Total owed']];
+    let totals = {};
+    for (let item of hours) {
+        let person = personById[String(item.staff_id)];
+        let wage = person ? fieldWork.asNumber(person.hourly_wage) : null;
+        if (wage == null) return res.status(400).send("Set an hourly wage for every staff member before exporting this invoice.");
+        let bonus = adjustmentById[String(item.staff_id)];
+        let extra = bonus ? Number(bonus.extra_amount) || 0 : 0;
+        let currency = person.wage_currency || 'SBD';
+        let baseCents = Math.round(item.hours * wage * 100);
+        let totalCents = baseCents + Math.round(extra * 100);
+        csv.push([displayName(person), start, end, item.hours, wage, baseCents / 100, extra, bonus && bonus.note || '', currency, totalCents / 100]);
+        totals[currency] = (totals[currency] || 0) + totalCents;
+    }
+    for (let currency of Object.keys(totals).sort()) csv.push(['GRAND TOTAL', start, end, '', '', '', '', '', currency, totals[currency] / 100]);
+    let escapeCsv = value => '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"';
+    res.set('Content-Type','text/csv; charset=utf-8').set('Content-Disposition','attachment; filename="staff-invoice-' + start + '-to-' + end + '.csv"').send(csv.map(row => row.map(escapeCsv).join(',')).join('\r\n') + '\r\n');
+});
+
 app.get("/admin/staff/invoice", requireStaff, requireRole("admin"), async (req, res) => {
     let start = fieldWork.asDate(req.query.start);
     let end = fieldWork.asDate(req.query.end);
@@ -3954,7 +4084,7 @@ app.get("/admin/staff/invoice", requireStaff, requireRole("admin"), async (req, 
                 byId[String(person.staff_id)] = withDisplayName(person);
             });
             let byCurrency = {};
-            rows = hours.map(function (item) {
+            let rowsForPeriod = hours.map(function (item) {
                 let person = byId[String(item.staff_id)];
                 let wage = person ? fieldWork.asNumber(person.hourly_wage) : null;
                 let currency = (person && person.wage_currency ? String(person.wage_currency) : "SBD").trim() || "SBD";
@@ -3964,6 +4094,7 @@ app.get("/admin/staff/invoice", requireStaff, requireRole("admin"), async (req, 
                     byCurrency[currency] += amount;
                 }
                 return {
+                    staffId: item.staff_id,
                     name: person ? person.name : "Staff",
                     hours: item.hours,
                     wage: wage,
@@ -3972,13 +4103,27 @@ app.get("/admin/staff/invoice", requireStaff, requireRole("admin"), async (req, 
                     wageMissing: wage == null
                 };
             });
-            rows.sort(function (a, b) {
+            rowsForPeriod.sort(function (a, b) {
                 return a.name.localeCompare(b.name);
+            });
+            let adjustments = await getDb()("staff_invoice_adjustment").where({ period_start: start, period_end: end });
+            let adjustmentsByStaff = {};
+            adjustments.forEach(function (item) { adjustmentsByStaff[String(item.staff_id)] = item; });
+            rows = rowsForPeriod;
+            byCurrency = {};
+            rows.forEach(function (row) {
+                let item = adjustmentsByStaff[String(row.staffId)];
+                let baseCents = row.amount == null ? null : Math.round(row.amount * 100);
+                let extraCents = item ? Math.round(Number(item.extra_amount) * 100) : 0;
+                row.extraAmount = extraCents / 100;
+                row.extraNote = item ? item.note || "" : "";
+                row.total = baseCents == null ? null : (baseCents + extraCents) / 100;
+                if (row.total != null) byCurrency[row.currency] = (byCurrency[row.currency] || 0) + baseCents + extraCents;
             });
             totals = Object.keys(byCurrency).sort().map(function (currency) {
                 return {
                     currency: currency,
-                    amount: Math.round(byCurrency[currency] * 100) / 100
+                    amount: Number((byCurrency[currency] / 100).toFixed(2))
                 };
             });
         }

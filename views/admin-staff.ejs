@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Staff</title>
     <link rel="stylesheet" href="/css/staff.css?v=shave-ice">
+    <link rel="icon" type="image/png" href="/images/shave-ice-mark.png">
 </head>
 <body>
     <header class="sf-global">
@@ -15,24 +16,15 @@
                 <a class="sf-launch" href="/field">Launch field app</a>
             </div>
             <a class="sf-logout" href="/admin/logout">Log out</a>
-            <a class="sf-home-link" href="/">Back to Home</a>
         </div>
     </header>
     <nav class="sf-appnav" aria-label="Staff">
+        <a href="/">Home</a>
         <a href="/admin/prospects">Inquiries</a>
-        <% if (staff.role === "admin") { %>
-        <a href="/admin/pages">Pages</a>
-        <% } %>
-        <% if (staff.role === "admin" || staff.role === "editor") { %>
-        <a href="/admin/entries">Entries</a>
-        <a href="/admin/conflicts">Conflicts</a>
-        <% } %>
-        <% if (staff.role === "admin") { %>
-        <a href="/admin/staff" aria-current="page">Staff</a>
-        <a href="/admin/partners">Potential partners</a>
-        <a href="/admin/audit">Audit log</a>
-        <% } %>
-        <a href="/admin/newsletters">Newsletters</a>
+        <a href="/admin/newsletters">Newsletters<% if (typeof unsentNewsletterCount !== "undefined" && unsentNewsletterCount) { %><span class="newsletter-bell" aria-label="<%= unsentNewsletterCount %> draft newsletter ready">&#128276;</span><% } %></a>
+        <% if (staff.role === "admin") { %><a href="/admin/pages">Pages</a><% } %>
+        <% if (staff.role === "admin" || staff.role === "editor") { %><a href="/admin/entries">Entries</a><a href="/admin/conflicts">Conflicts</a><% } %>
+        <% if (staff.role === "admin") { %><a href="/admin/staff" aria-current="page">Staff</a><a href="/admin/partners">Potential partners</a><a href="/admin/audit">Audit log</a><% } %>
     </nav>
     <main class="sf-workspace">
         <div class="sf-page-layout">

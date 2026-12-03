@@ -829,9 +829,9 @@ button.btn {
 .home-footer-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 40px;
-    padding-top: 54px;
-    padding-bottom: 45px;
+    gap: 36px;
+    padding-top: 44px;
+    padding-bottom: 36px;
 }
 
 .home-footer-brand {
@@ -847,7 +847,7 @@ button.btn {
 }
 
 .home-footer-location {
-    margin-top: 24px;
+    margin-top: 18px;
 }
 
 .home-footer nav {
@@ -868,13 +868,13 @@ button.btn {
 
 .home-footer-bottom {
     border-top: 1px solid var(--srca-line);
-    padding-top: 20px;
-    padding-bottom: 25px;
+    padding-top: 16px;
+    padding-bottom: 20px;
     font-size: 0.7rem;
     color: var(--srca-muted);
     display: flex;
     justify-content: space-between;
-    gap: 15px;
+    gap: 12px;
 }
 
 .staff-link {
@@ -1159,6 +1159,14 @@ img {
     font: inherit;
     font-size: 1.1rem;
     cursor: pointer;
+}
+
+.impact-card-control .impact-static-popup {
+    position: relative;
+    inset: auto;
+    width: min(20rem, 74vw);
+    max-height: min(20rem, 50vh);
+    margin: 0.5rem;
 }
 
 .impact-info-window img {
@@ -1587,9 +1595,9 @@ img {
 
     .home-footer-grid {
         grid-template-columns: 1fr;
-        gap: 30px;
-        padding-top: 40px;
-        padding-bottom: 40px;
+        gap: 24px;
+        padding-top: 32px;
+        padding-bottom: 32px;
     }
 
     .home-footer-bottom {
