@@ -11,7 +11,8 @@
     var editingId = "";
     var formLocked = false;
     var loadedEntry = null;
-    var MAX_PHOTO_BYTES = 3 * 1024 * 1024;
+    var MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+    var photoProcessing = 0;
 
     // Assign the visit ID before going online so a retry can refer to the same visit.
     function newId() {
@@ -382,9 +383,12 @@
         var chain = Promise.resolve();
         list.forEach(function (photo) {
             chain = chain.then(function () {
-                if (!photo.blob || (photo.has_people !== false
-                    && !(photo.consent_forms_confirmed === true || photo.consent_recorded === true || photo.consent_ok === true))) {
-                    return;
+                if (!photo.blob) {
+                    throw new Error("photo_missing");
+                }
+                if (photo.has_people !== false
+                    && !(photo.consent_forms_confirmed === true || photo.consent_recorded === true || photo.consent_ok === true)) {
+                    throw new Error("photo_consent");
                 }
                 var body = new FormData();
                 body.append("client_id", entry.client_id);
@@ -395,7 +399,7 @@
                     body: body,
                     credentials: "same-origin"
                 }).then(function (res) {
-                    if (!res.ok) {
+                    if (!res.ok || res.redirected) {
                         throw new Error("photo");
                     }
                 });
@@ -443,12 +447,13 @@
             }).then(function (data) {
                 var details = resultList(data);
                 var next = Promise.resolve();
+                var failed = false;
                 pending.forEach(function (row) {
                     next = next.then(function () {
                         var found = resultFor(details, row.client_id);
                         var status = found ? (found.status || found.send_status || "") : "";
                         var review = found ? (found.review_status || "") : "";
-                        var ok = details.length === 0 || status === "saved" || status === "sent" || status === "ok" || status === "conflict";
+                        var ok = status === "saved" || status === "sent" || status === "ok" || status === "conflict";
                         if (status === "locked" || review === "approved" || review === "rejected") {
                             row.review_status = review || "approved";
                             return sendPhotos(row).catch(function () {
@@ -458,6 +463,7 @@
                             });
                         }
                         if (!ok) {
+                            failed = true;
                             row.send_status = "failed";
                             return putEntry(row);
                         }
@@ -466,12 +472,15 @@
                             row.send_status = "sent";
                             return putEntry(row);
                         }).catch(function () {
+                            failed = true;
                             row.send_status = "failed";
                             return putEntry(row);
                         });
                     });
                 });
-                return next;
+                return next.then(function () {
+                    return { failed: failed };
+                });
             }).catch(function () {
                 var fails = Promise.resolve();
                 pending.forEach(function (row) {
@@ -488,15 +497,21 @@
                 });
             }).then(function (result) {
                 return refreshFromOffice().then(function () {
-                    if (fromButton && !(result && result.failed)) {
-                        setSyncStatus("Sync finished.");
+                    if (document.getElementById("saves")) {
+                        if (result && result.failed) {
+                            setSyncStatus("Some items did not sync. They are still saved here and will retry when connected.");
+                        } else if (fromButton) {
+                            setSyncStatus("Sync finished.");
+                        } else {
+                            setSyncStatus("Synced to office. Waiting for review.");
+                        }
                     }
                     return result;
                 });
             });
         }).catch(function () {
-            if (fromButton) {
-                setSyncStatus("Could not sync. Wait for a signal, then press Sync.");
+            if (document.getElementById("saves")) {
+                setSyncStatus("Sync paused. Your visit is saved on this phone and will retry when connected.");
             }
         }).then(function () {
             syncing = false;
@@ -554,10 +569,10 @@
             return "Accepted";
         }
         if (row.send_status === "sent") {
-            return "Synced. Waiting for office.";
+            return "Synced to office. Waiting for review.";
         }
         if (row.send_status === "failed") {
-            return "Could not sync. Tap Sync to try again.";
+            return "Waiting to sync. Your visit is still saved on this phone.";
         }
         return "Saved on this phone";
     }
@@ -621,6 +636,13 @@
                 p = document.createElement("p");
                 p.textContent = statusWords(row);
                 card.appendChild(p);
+                var photoCount = (row.photos || []).length;
+                if (photoCount) {
+                    p = document.createElement("p");
+                    p.textContent = photoCount + (photoCount === 1 ? " photo " : " photos ")
+                        + (row.send_status === "sent" ? "uploaded" : "waiting to upload");
+                    card.appendChild(p);
+                }
                 if (!isAccepted(row) && row.client_id) {
                     edit = document.createElement("a");
                     edit.className = "fl-btn";
@@ -639,34 +661,51 @@
     function compressPhoto(file, done) {
         var img = new Image();
         var url = URL.createObjectURL(file);
+        var finished = false;
+        function finish(blob) {
+            if (finished) return;
+            finished = true;
+            URL.revokeObjectURL(url);
+            done(blob || null);
+        }
         img.onload = function () {
-            var w = img.width;
-            var h = img.height;
-            var canvas;
-            var ctx;
-            if (w > 1280) {
-                h = Math.round(h * 1280 / w);
-                w = 1280;
-            }
-            canvas = document.createElement("canvas");
-            canvas.width = w;
-            canvas.height = h;
-            ctx = canvas.getContext("2d");
-            ctx.drawImage(img, 0, 0, w, h);
-            canvas.toBlob(function (blob) {
-                URL.revokeObjectURL(url);
-                if (blob && blob.size <= MAX_PHOTO_BYTES) {
-                    done(blob);
+            try {
+                var w = img.width;
+                var h = img.height;
+                var canvas;
+                var ctx;
+                if (w > 1600) {
+                    h = Math.round(h * 1600 / w);
+                    w = 1600;
+                }
+                canvas = document.createElement("canvas");
+                canvas.width = w;
+                canvas.height = h;
+                ctx = canvas.getContext("2d");
+                if (!ctx || !w || !h) {
+                    finish(null);
                     return;
                 }
-                canvas.toBlob(function (small) {
-                    done(small && small.size <= MAX_PHOTO_BYTES ? small : null);
-                }, "image/jpeg", 0.5);
-            }, "image/jpeg", 0.7);
+                ctx.drawImage(img, 0, 0, w, h);
+                canvas.toBlob(function (blob) {
+                    if (blob && blob.size <= MAX_PHOTO_BYTES) {
+                        finish(blob);
+                        return;
+                    }
+                    try {
+                        canvas.toBlob(function (small) {
+                            finish(small && small.size <= MAX_PHOTO_BYTES ? small : null);
+                        }, "image/jpeg", 0.45);
+                    } catch (err2) {
+                        finish(null);
+                    }
+                }, "image/jpeg", 0.8);
+            } catch (err) {
+                finish(null);
+            }
         };
         img.onerror = function () {
-            URL.revokeObjectURL(url);
-            done(null);
+            finish(null);
         };
         img.src = url;
     }
@@ -979,7 +1018,7 @@
                 row.appendChild(summary);
                 row.appendChild(removeRecordButton);
                 recordsList.appendChild(row);
-            }
+            });
             recordsBox.appendChild(recordsList);
         }
 
@@ -1069,6 +1108,9 @@
         var placeInput = document.getElementById("place_name");
         var locBtn = document.getElementById("use-location");
         var locStatus = document.getElementById("location-status");
+        var photoStatus = document.getElementById("photo-status");
+        var formStatus = document.getElementById("record-status");
+        var saveBtn = form.querySelector("button[type=\"submit\"]");
         var finalConsentConfirm = document.getElementById("photo-consent-confirm");
         var projects;
         var places;
@@ -1119,7 +1161,11 @@
         }
         if (locBtn) {
             locBtn.addEventListener("click", function () {
-                if (!navigator.geolocation) {
+                if (window.isSecureContext === false) {
+                    if (locStatus) locStatus.textContent = "Location needs a secure HTTPS connection. You can still choose or type a place.";
+                    return;
+                }
+                if (!navigator.geolocation || !navigator.geolocation.getCurrentPosition) {
                     if (locStatus) {
                         locStatus.textContent = "Location is unavailable on this device. Choose a place from the list.";
                     }
@@ -1127,29 +1173,48 @@
                 }
                 locBtn.disabled = true;
                 if (locStatus) locStatus.textContent = "Finding your location…";
-                navigator.geolocation.getCurrentPosition(function (pos) {
-                    geo.latitude = pos.coords.latitude;
-                    geo.longitude = pos.coords.longitude;
-                    geoSelected = true;
-                    var nearby = nearestPlace(places, geo.latitude, geo.longitude);
-                    gpsPlaceName = nearby ? nearby.name : null;
-                    if (nearby && placeInput) placeInput.value = nearby.name;
-                    if (locStatus) {
-                        locStatus.textContent = nearby
-                            ? "Nearby place set to " + nearby.name + ". Location pin saved."
-                            : "Location pin saved. No nearby listed place matched; choose or type the place.";
-                    }
+                try {
+                    navigator.geolocation.getCurrentPosition(function (pos) {
+                        try {
+                            geo.latitude = pos.coords.latitude;
+                            geo.longitude = pos.coords.longitude;
+                            geoSelected = true;
+                            var nearby = nearestPlace(places, geo.latitude, geo.longitude);
+                            gpsPlaceName = nearby ? nearby.name : null;
+                            if (nearby && placeInput) placeInput.value = nearby.name;
+                            if (locStatus) {
+                                locStatus.textContent = nearby
+                                    ? "Nearby place set to " + nearby.name + ". Location pin saved."
+                                    : "Location pin saved. No nearby listed place matched; choose or type the place.";
+                            }
+                        } catch (err) {
+                            geo.latitude = null;
+                            geo.longitude = null;
+                            geoSelected = false;
+                            if (locStatus) locStatus.textContent = "Could not use this location. Choose or type a place instead.";
+                        } finally {
+                            locBtn.disabled = false;
+                        }
+                    }, function (err) {
+                        var message = "Could not get location. Choose a place from the list or try again.";
+                        if (err && err.code === 1) {
+                            message = "Location permission is off. Allow location in iPhone Settings for this site, then try again.";
+                        } else if (err && err.code === 2) {
+                            message = "The phone could not find a location. Check Location Services and try again.";
+                        } else if (err && err.code === 3) {
+                            message = "Location took too long. Try again or choose a place from the list.";
+                        }
+                        if (locStatus) locStatus.textContent = message;
+                        locBtn.disabled = false;
+                    }, {
+                        enableHighAccuracy: false,
+                        timeout: 20000,
+                        maximumAge: 30000
+                    });
+                } catch (err) {
+                    if (locStatus) locStatus.textContent = "Could not start location. Allow location for this site in iPhone Settings, then try again.";
                     locBtn.disabled = false;
-                }, function () {
-                    if (locStatus) {
-                        locStatus.textContent = "Could not get location. Choose a place from the list or try again.";
-                    }
-                    locBtn.disabled = false;
-                }, {
-                    enableHighAccuracy: false,
-                    timeout: 8000,
-                    maximumAge: 300000
-                });
+                }
             });
         }
         if (add) {
@@ -1159,12 +1224,23 @@
                 if (!file) {
                     return;
                 }
+                photoProcessing += 1;
+                if (saveBtn) saveBtn.disabled = true;
+                if (photoStatus) photoStatus.textContent = "Preparing photo… Keep this page open.";
                 compressPhoto(file, function (blob) {
+                    photoProcessing = Math.max(0, photoProcessing - 1);
                     if (blob) {
-                        addPhotoCard(blob);
+                        try {
+                            addPhotoCard(blob);
+                            if (photoStatus) photoStatus.textContent = "Photo ready. It will upload when you save and sync the visit.";
+                        } catch (err) {
+                            if (photoStatus) photoStatus.textContent = "Could not add that photo. Try another photo.";
+                        }
+                        if (saveBtn && !formLocked && photoProcessing === 0) saveBtn.disabled = false;
                         return;
                     }
-                    window.alert("That photo could not be added. Use a JPEG up to 3 MB.");
+                    if (photoStatus) photoStatus.textContent = "That photo could not be prepared. Try another photo.";
+                    if (saveBtn && !formLocked && photoProcessing === 0) saveBtn.disabled = false;
                 });
             });
         }
@@ -1176,6 +1252,10 @@
             var finalConsentConfirm = document.getElementById("photo-consent-confirm");
             var i;
             if (formLocked) {
+                return;
+            }
+            if (photoProcessing > 0) {
+                if (formStatus) formStatus.textContent = "Wait for the photo to finish preparing, then save again.";
                 return;
             }
             for (i = 0; i < keptPhotos.length; i += 1) {
@@ -1212,7 +1292,7 @@
                 blocked = true;
             }
             if (blocked) {
-                window.alert("Add a consent form for each person shown, then confirm the forms are filled out before saving.");
+                if (formStatus) formStatus.textContent = "Add a consent form for each person shown, then confirm the forms are filled out before saving.";
                 return;
             }
             var projectName = form.project_name.value.trim();
@@ -1238,14 +1318,26 @@
                 photos: photos
             };
             // Wait for the local write before leaving the form. Sync can happen later.
+            formLocked = true;
+            if (saveBtn) {
+                saveBtn.disabled = true;
+                saveBtn.textContent = "Saving…";
+            }
+            if (formStatus) formStatus.textContent = "Saving this visit on the phone…";
             putEntry(entry).then(function () {
-                location.href = "/field";
+                location.assign("/field");
+            }).catch(function () {
+                formLocked = false;
+                if (saveBtn) {
+                    saveBtn.disabled = false;
+                    saveBtn.textContent = "Save";
+                }
+                if (formStatus) formStatus.textContent = "Could not save on this phone. Check storage space and try again.";
             });
         });
         if (!editingId) {
             return;
         }
-        var saveBtn = form.querySelector("button[type=\"submit\"]");
         if (saveBtn) {
             saveBtn.disabled = true;
         }
@@ -1355,6 +1447,12 @@
         window.addEventListener("focus", refreshHistoryIfVisible);
         document.addEventListener("visibilitychange", refreshHistoryIfVisible);
         window.setInterval(refreshHistoryIfVisible, 15000);
+        window.setInterval(function () {
+            if (!navigator.onLine || document.visibilityState === "hidden" || syncing) return;
+            allEntries().then(function (rows) {
+                if (rows.some(needsSync)) sendPending(false);
+            }).catch(function () {});
+        }, 30000);
         // Warm the record page for offline use without prefetching on slow links.
         if (!isSlowLink()) {
             fetch("/field/record", { credentials: "same-origin" }).catch(function () {});

@@ -45,7 +45,7 @@ fs.mkdirSync(FIELD_UPLOAD_DIR, { recursive: true });
 fs.mkdirSync(FIELD_TEMP_DIR, { recursive: true });
 let fieldPhotos = multer({
     dest: FIELD_TEMP_DIR,
-    limits: { fileSize: 3 * 1024 * 1024 },
+    limits: { fileSize: 5 * 1024 * 1024 },
     fileFilter: function (req, file, callback) {
         callback(file.mimetype === "image/jpeg" ? null : new Error("Only JPEG photos are accepted."), file.mimetype === "image/jpeg");
     }
@@ -579,7 +579,12 @@ function requireFieldStaff(req, res, next) {
     loadStaff(req.session.staffId).then(function (staff) {
         if (!staff) {
             req.session.destroy(function () {
-                res.redirect("/field/login");
+                res.clearCookie(SESSION_COOKIE, { path: "/" });
+                if (req.path && req.path.indexOf("/field/api/") === 0) {
+                    res.status(401).json({ error: "sign in" });
+                } else {
+                    res.redirect("/field/login");
+                }
             });
             return;
         }
