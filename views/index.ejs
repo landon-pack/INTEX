@@ -10,8 +10,6 @@ let intro = pick("body");
 let cta1 = pick("cta");
 let getInvolvedLabel = (cta1.button_label || "Get involved").replace(/(?:\s*[\u2192\u2197\u2794\u27a1]\ufe0f?)+\s*$/, "").trim() || "Get involved";
 let cta2 = pick("cta", 1);
-let resultsHeading = pick("heading");
-let note = pick("body", 1);
 let pillarsHeading = pick("heading", 1);
 let workCta = pick("cta", 2);
 let familyHeading = pick("heading", 2);
@@ -25,7 +23,7 @@ let aboutCta = pick("cta", 3);
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Solomon Rise & Care</title>
     <link rel="stylesheet" href="/css/brand.css?v=footer-spacing">
-    <link rel="stylesheet" href="/css/home.css?v=mobile-home-caption">
+    <link rel="stylesheet" href="/css/home.css?v=glance-numbers-1">
     <link rel="icon" type="image/png" href="/images/shave-ice-mark.png">
 </head>
 <body class="home-page">
@@ -61,7 +59,7 @@ let aboutCta = pick("cta", 3);
         <div class="home-mission"><span class="kicker">LOCAL PEOPLE. LASTING CARE.</span><p><%= intro.text || "The work is guided by gospel principles. Primary beneficiaries are members of The Church of Jesus Christ of Latter-day Saints. Assistance also reaches others in the community when Church leaders direct it." %></p></div>
     </section>
 
-    <!-- These figures summarize reported program results; the note explains their date and source. -->
+    <!-- These figures summarize the reported program results, with live field totals kept separate. -->
     <section class="wrap home-impact">
         <%
         let live = typeof impactTotals !== "undefined" && impactTotals && impactTotals.hasApproved;
@@ -70,38 +68,38 @@ let aboutCta = pick("cta", 3);
             { heading: String(localEmployeeCount), text: "local employees" },
             { heading: String(impactTotals.hours_worked), text: "hours worked" }
         ] : null;
+        let reportedStats = [
+            { heading: "105", text: "WASH stations built, serving 450+ people with water, toilets, showers, and sinks" },
+            { heading: "977", text: "children kept in school through school fees" },
+            { heading: String(localEmployeeCount), text: "local employees, all members of the Church" },
+            { heading: "65", text: "widows and single mothers receiving food support" },
+            { heading: "600+", text: "microloans provided to start small businesses" }
+        ];
         %>
-        <h2><%= live ? ("Results as of " + impactTotals.as_of) : (resultsHeading.heading || "Results as of November 2026") %></h2>
-        <div class="stats <%= live ? "stats-live" : "stats-reported" %>">
-            <%
-            if (liveStats) {
-                liveStats.forEach(function (stat) {
-            %>
+        <h2>Solomon Rise &amp; Care at a glance</h2>
+        <div class="stats stats-reported">
+            <% reportedStats.forEach(function (stat) { %>
             <article class="stat">
                 <p class="stat-number"><%= stat.heading %></p>
                 <p><%= stat.text %></p>
             </article>
-            <%
-                });
-            } else {
-            let defaultStats = [
-                { heading: "977", text: "children and youth kept in school through school fees" },
-                { heading: "105", text: "WASH stations built, serving 450+ people with water, toilets, showers, and sinks" },
-                { heading: "65", text: "widows and single mothers receiving food support" },
-                { heading: String(localEmployeeCount), text: "local employees" },
-                { heading: "600+", text: "microloans given while the earlier small-business loan model was tested" }
-            ];
-            defaultStats.forEach(function (fallback, i) {
-                let stat = pick("stat", i);
-                if (!stat.heading || fallback.text === "local employees") stat = fallback;
-            %>
-            <article class="stat">
-                <p class="stat-number"><%= stat.heading %></p>
-                <p><%= stat.text %></p>
-            </article>
-            <% }); } %>
+            <% }); %>
         </div>
-        <p class="note"><%= live ? ("People served and hours worked come from approved field entries as of " + impactTotals.as_of + ". The employee count is reported by SR&C.") : (note.text || "These figures are SR&C program data as of November 2026. Headline results will later be calculated from approved field entries, each with an as-of date.") %></p>
+        <p class="note">Source: SR&amp;C program data, November 2026.</p>
+        <% if (live) { %>
+        <div class="home-field-results">
+            <h3>Results from approved field reports</h3>
+            <div class="stats stats-live">
+                <% liveStats.forEach(function (stat) { %>
+            <article class="stat">
+                <p class="stat-number"><%= stat.heading %></p>
+                <p><%= stat.text %></p>
+            </article>
+                <% }); %>
+            </div>
+            <p class="note">People served and hours worked come from approved field entries as of <%= impactTotals.as_of %>. The employee count is reported by SR&amp;C.</p>
+        </div>
+        <% } %>
     </section>
 
     <!-- These cards describe the main areas of work and link visitors to more detail. -->
