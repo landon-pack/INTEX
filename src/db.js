@@ -23,7 +23,7 @@ function getDb() {
     }
     database = knex({
       client: 'sqlite3',
-      connection: { filename: path.join(__dirname, '..', 'local.sqlite') },
+      connection: { filename: path.resolve(process.env.SQLITE_DB_FILE || path.join(__dirname, '..', 'local.sqlite')) },
       useNullAsDefault: true,
     });
     return database;

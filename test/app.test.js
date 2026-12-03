@@ -1,9 +1,23 @@
-const { test } = require('node:test');
+const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
+const testDatabasePath = path.join(os.tmpdir(), `intex-app-test-${process.pid}-${crypto.randomUUID()}.sqlite`);
+process.env.SQLITE_DB_FILE = testDatabasePath;
 const app = require('../server');
+
+after(async () => {
+  await app.closeDb();
+  for (const suffix of ['', '-wal', '-shm']) {
+    try {
+      fs.unlinkSync(testDatabasePath + suffix);
+    } catch (err) {
+      if (err.code !== 'ENOENT') throw err;
+    }
+  }
+});
 
 async function start() {
   const server = app.listen(0, '127.0.0.1');
