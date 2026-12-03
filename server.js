@@ -2250,11 +2250,13 @@ app.get("/field/record", requireFieldStaff, async (req, res) => {
     res.render("field-record", {
         staff: req.staff,
         projects: lists.projects,
-        communities: lists.communities
+        communities: lists.communities,
+        googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY || ""
     });
 });
 
 app.get("/field/api/bootstrap", requireFieldStaff, async (req, res) => {
+    res.set("Cache-Control", "no-store");
     let lists = await fieldLists();
     let reviews = await getDb()("field_entry")
         .where({ recorded_by: req.staff.staff_id })

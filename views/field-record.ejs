@@ -4,10 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#14344F">
+    <% if (googleMapsApiKey) { %><meta name="google-maps-api-key" content="<%= googleMapsApiKey %>"><% } %>
     <title>Record</title>
     <link rel="manifest" href="/manifest-field.json">
     <link rel="apple-touch-icon" href="/icons/field-180.png">
-    <link rel="stylesheet" href="/css/field.css?v=field-sync-reliable-4">
+    <link rel="stylesheet" href="/css/field.css?v=field-location-city-5">
     <link rel="icon" type="image/png" href="/images/shave-ice-mark.png">
 </head>
 <body>
@@ -100,6 +101,6 @@
         <p><a class="fl-btn fl-btn-back" href="/field">Back</a></p>
     </main>
     </div>
-    <script src="/js/field.js?v=field-sync-reliable-4"></script>
+    <script src="/js/field.js?v=field-location-city-5"></script>
 </body>
 </html>

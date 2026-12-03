@@ -13,6 +13,7 @@
     var loadedEntry = null;
     var MAX_PHOTO_BYTES = 5 * 1024 * 1024;
     var photoProcessing = 0;
+    var googleMapsLoader = null;
 
     // Assign the visit ID before going online so a retry can refer to the same visit.
     function newId() {
@@ -150,7 +151,7 @@
         return null;
     }
 
-    function nearestPlace(items, latitude, longitude) {
+    function nearestPlace(items, latitude, longitude, maxDistanceKm) {
         var best = null;
         var bestDistance = Infinity;
         var latRadians = latitude * Math.PI / 180;
@@ -175,7 +176,87 @@
                 bestDistance = distance;
             }
         }
-        return bestDistance <= 30 ? best : null;
+        return bestDistance <= (maxDistanceKm == null ? 30 : maxDistanceKm) ? best : null;
+    }
+
+    function loadGoogleMaps() {
+        if (window.google && window.google.maps && window.google.maps.Geocoder) {
+            return Promise.resolve();
+        }
+        if (googleMapsLoader) {
+            return googleMapsLoader;
+        }
+        var keyMeta = document.querySelector('meta[name="google-maps-api-key"]');
+        var key = keyMeta ? String(keyMeta.content || "").trim() : "";
+        if (!key) {
+            return Promise.reject(new Error("geocoding_unavailable"));
+        }
+        googleMapsLoader = new Promise(function (resolve, reject) {
+            var callbackName = "srcFieldGoogleMapsReady";
+            var script = document.createElement("script");
+            window[callbackName] = function () {
+                delete window[callbackName];
+                if (window.google && window.google.maps && window.google.maps.Geocoder) {
+                    resolve();
+                } else {
+                    reject(new Error("geocoding_unavailable"));
+                }
+            };
+            script.async = true;
+            script.onerror = function () {
+                delete window[callbackName];
+                googleMapsLoader = null;
+                reject(new Error("geocoding_unavailable"));
+            };
+            script.src = "https://maps.googleapis.com/maps/api/js?key=" + encodeURIComponent(key)
+                + "&callback=" + callbackName + "&loading=async";
+            document.head.appendChild(script);
+        });
+        return googleMapsLoader;
+    }
+
+    function cityFromAddress(results) {
+        var wanted = ["locality", "postal_town", "sublocality_level_1", "administrative_area_level_3", "administrative_area_level_2", "administrative_area_level_1"];
+        var i;
+        var j;
+        var components;
+        for (i = 0; i < results.length; i += 1) {
+            components = results[i].address_components || [];
+            for (j = 0; j < wanted.length; j += 1) {
+                var match = components.find(function (component) {
+                    return (component.types || []).indexOf(wanted[j]) !== -1;
+                });
+                if (match && match.long_name) {
+                    return match.long_name;
+                }
+            }
+        }
+        if (results.length && results[0].formatted_address) {
+            var first = String(results[0].formatted_address).split(",")[0].trim();
+            if (first && first.toLowerCase() !== "solomon islands") return first;
+        }
+        return "";
+    }
+
+    function reverseGeocodeCity(latitude, longitude) {
+        return loadGoogleMaps().then(function () {
+            return new Promise(function (resolve, reject) {
+                var geocoder = new window.google.maps.Geocoder();
+                geocoder.geocode({ location: { lat: latitude, lng: longitude } }, function (results, status) {
+                    var city;
+                    if (status !== "OK" || !results || !results.length) {
+                        reject(new Error("geocoding_failed"));
+                        return;
+                    }
+                    city = cityFromAddress(results);
+                    if (!city) {
+                        reject(new Error("city_not_found"));
+                        return;
+                    }
+                    resolve(city);
+                });
+            });
+        });
     }
 
     function rankMatch(name, query) {
@@ -526,7 +607,7 @@
             return Promise.resolve();
         }
         officeRefreshInProgress = true;
-        return fetch("/field/api/bootstrap", { credentials: "same-origin" }).then(function (res) {
+        return fetch("/field/api/bootstrap", { credentials: "same-origin", cache: "no-store" }).then(function (res) {
             if (!res.ok) {
                 throw new Error("boot");
             }
@@ -1175,26 +1256,26 @@
                 if (locStatus) locStatus.textContent = "Finding your location…";
                 try {
                     navigator.geolocation.getCurrentPosition(function (pos) {
-                        try {
-                            geo.latitude = pos.coords.latitude;
-                            geo.longitude = pos.coords.longitude;
-                            geoSelected = true;
-                            var nearby = nearestPlace(places, geo.latitude, geo.longitude);
-                            gpsPlaceName = nearby ? nearby.name : null;
-                            if (nearby && placeInput) placeInput.value = nearby.name;
+                        geo.latitude = pos.coords.latitude;
+                        geo.longitude = pos.coords.longitude;
+                        geoSelected = true;
+                        if (locStatus) locStatus.textContent = "Location found. Looking up the city…";
+                        reverseGeocodeCity(geo.latitude, geo.longitude).then(function (city) {
+                            gpsPlaceName = city;
+                            if (placeInput) placeInput.value = city;
+                            if (locStatus) locStatus.textContent = "Place set to " + city + ". Location pin saved.";
+                        }).catch(function () {
+                            var closest = nearestPlace(places, geo.latitude, geo.longitude, Infinity);
+                            gpsPlaceName = closest ? closest.name : null;
+                            if (closest && placeInput) placeInput.value = closest.name;
                             if (locStatus) {
-                                locStatus.textContent = nearby
-                                    ? "Nearby place set to " + nearby.name + ". Location pin saved."
-                                    : "Location pin saved. No nearby listed place matched; choose or type the place.";
+                                locStatus.textContent = closest
+                                    ? "Location pin saved. City lookup was unavailable; using closest listed place: " + closest.name + "."
+                                    : "Location pin saved, but the city name could not be found. Type the city name to continue.";
                             }
-                        } catch (err) {
-                            geo.latitude = null;
-                            geo.longitude = null;
-                            geoSelected = false;
-                            if (locStatus) locStatus.textContent = "Could not use this location. Choose or type a place instead.";
-                        } finally {
+                        }).then(function () {
                             locBtn.disabled = false;
-                        }
+                        });
                     }, function (err) {
                         var message = "Could not get location. Choose a place from the list or try again.";
                         if (err && err.code === 1) {
