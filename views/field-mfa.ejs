@@ -20,6 +20,9 @@
         <p class="fl-kicker">Sign in</p>
         <h1>Code</h1>
         <p>Type the 6-digit code.</p>
+        <% if (typeof testCode !== "undefined" && testCode) { %>
+        <p>Test login code (this computer only): <strong><%= testCode %></strong></p>
+        <% } %>
         <% if (typeof error !== "undefined" && error) { %>
         <p class="fl-err">That code did not work. Try again.</p>
         <% } %>
@@ -32,6 +35,6 @@
         </form>
     </main>
     </div>
-    <script src="/js/field.js?v=consent-date"></script>
+    <script src="/js/field.js?v=field-location-city-5"></script>
 </body>
 </html>

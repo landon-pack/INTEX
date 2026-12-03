@@ -15,7 +15,7 @@ let nodemailer = require("nodemailer");
 let { S3Client, PutObjectCommand, GetObjectCommand } = require("@aws-sdk/client-s3");
 let { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 // otplib builds the 6-digit codes that Google Authenticator / Authy show.
-let { generateSecret, generateURI, generate, verify } = require("otplib");
+let { generateSecret, generate, verify } = require("otplib");
 
 function isLocalDemo() {
     return !process.env.DB_HOST;
@@ -46,7 +46,7 @@ fs.mkdirSync(FIELD_UPLOAD_DIR, { recursive: true });
 fs.mkdirSync(FIELD_TEMP_DIR, { recursive: true });
 let fieldPhotos = multer({
     dest: FIELD_TEMP_DIR,
-    limits: { fileSize: 3 * 1024 * 1024 },
+    limits: { fileSize: 5 * 1024 * 1024 },
     fileFilter: function (req, file, callback) {
         callback(file.mimetype === "image/jpeg" ? null : new Error("Only JPEG photos are accepted."), file.mimetype === "image/jpeg");
     }
@@ -532,6 +532,18 @@ async function loadStaff(staffId) {
     return withDisplayName(staff);
 }
 
+function requireMfaEnrollment(req, res, staff) {
+    if (staff.mfa_enrolled && staff.mfa_secret) return true;
+    req.session.pendingStaffId = staff.staff_id;
+    req.session.staffId = null;
+    if (req.path && req.path.indexOf("/field/api/") === 0) {
+        res.status(401).json({ error: "mfa_setup_required", setup_url: "/admin/mfa" });
+    } else {
+        res.redirect("/admin/mfa");
+    }
+    return false;
+}
+
 // Send people to /admin if they are not signed in.
 function requireStaff(req, res, next) {
     if (!req.session.staffId) {
@@ -547,6 +559,7 @@ function requireStaff(req, res, next) {
         if (staff.role === "field" && String(req.path || "").indexOf("/admin") === 0) {
             return res.redirect("/field");
         }
+        if (!requireMfaEnrollment(req, res, staff)) return;
         req.staff = staff;
         next();
     }).catch(next);
@@ -585,10 +598,16 @@ function requireFieldStaff(req, res, next) {
     loadStaff(req.session.staffId).then(function (staff) {
         if (!staff) {
             req.session.destroy(function () {
-                res.redirect("/field/login");
+                res.clearCookie(SESSION_COOKIE, { path: "/" });
+                if (req.path && req.path.indexOf("/field/api/") === 0) {
+                    res.status(401).json({ error: "sign in" });
+                } else {
+                    res.redirect("/field/login");
+                }
             });
             return;
         }
+        if (!requireMfaEnrollment(req, res, staff)) return;
         req.staff = staff;
         next();
     }).catch(next);
@@ -1981,10 +2000,10 @@ app.get("/impact/photo/:photoId", async (req, res) => {
             .join("field_entry as e", "e.entry_id", "p.entry_id")
             .where("p.photo_id", req.params.photoId)
             .andWhere("e.review_status", "approved")
-            .select("p.photo_file_key").first();
+            .select("p.photo_file_key", "p.has_people").first();
         if (!photo) return res.sendStatus(404);
         let consents = await getDb()("photo_consent").where({ photo_id: req.params.photoId });
-        if (!fieldWork.hasActiveConsent(consents)) return res.sendStatus(404);
+        if (!fieldWork.hasActiveConsent(consents, photo.has_people)) return res.sendStatus(404);
         let key = String(photo.photo_file_key || "");
         let match = key.match(/^s3:\/\/([^/]+)\/(.+)$/);
         if (!match) return sendLocalFieldPhoto(res, key);
@@ -2160,6 +2179,13 @@ async function fieldLists() {
     let db = getDb();
     let projects = await db("project").orderBy("project_name");
     let communities = await db("community").orderBy("community_name");
+    communities.forEach(function (community) {
+        let known = fieldWork.coordsForName(community.community_name);
+        if (known && (community.latitude == null || community.longitude == null)) {
+            community.latitude = known.latitude;
+            community.longitude = known.longitude;
+        }
+    });
     return { projects: projects, communities: communities };
 }
 
@@ -2199,12 +2225,8 @@ app.post("/field/login", async (req, res) => {
             return res.redirect("/field/login?error=1");
         }
         setRememberFlag(req);
-        if (staff.mfa_enrolled && staff.mfa_secret) {
-            req.session.pendingStaffId = staff.staff_id;
-            return res.redirect("/field/mfa");
-        }
-        await recordLogin(staff.staff_id, "success", ip, email);
-        finishFieldLogin(req, res, staff);
+        req.session.pendingStaffId = staff.staff_id;
+        return res.redirect(staff.mfa_enrolled && staff.mfa_secret ? "/field/mfa" : "/admin/mfa");
     } catch (err) {
         console.error(err);
         res.redirect("/field/login?error=1");
@@ -2215,13 +2237,20 @@ app.get("/field/mfa", async (req, res) => {
     if (!req.session.pendingStaffId) {
         return res.redirect("/field/login");
     }
-    res.render("field-mfa", { error: req.query.error === "1" });
+    res.set("Cache-Control", "no-store");
+    let staff = await getDb()("staff").where({ staff_id: req.session.pendingStaffId }).first();
+    if (!staff || !staff.mfa_enrolled || !staff.mfa_secret) {
+        return res.redirect("/admin/mfa");
+    }
+    let testCode = isLocalDemo() && staff && staff.mfa_secret ? await generate({ secret: staff.mfa_secret }) : null;
+    res.render("field-mfa", { error: req.query.error === "1", testCode: testCode });
 });
 
 app.post("/field/mfa", async (req, res) => {
     let code = (req.body.code || "").trim();
     let ip = clientIp(req);
     try {
+        res.set("Cache-Control", "no-store");
         if (!req.session.pendingStaffId) {
             return res.redirect("/field/login");
         }
@@ -2229,10 +2258,16 @@ app.post("/field/mfa", async (req, res) => {
         if (!staff || !staff.mfa_secret) {
             return res.redirect("/field/login");
         }
+        if (!staff.mfa_enrolled) {
+            return res.redirect("/admin/mfa");
+        }
         let result = await verify({ secret: staff.mfa_secret, token: code });
         if (!result.valid) {
             await recordLogin(staff.staff_id, "failure", ip, staff.email);
-            return res.redirect("/field/mfa?error=1");
+            return res.render("field-mfa", {
+                error: true,
+                testCode: isLocalDemo() ? await generate({ secret: staff.mfa_secret }) : null
+            });
         }
         await recordLogin(staff.staff_id, "success", ip, staff.email);
         finishFieldLogin(req, res, staff);
@@ -2255,11 +2290,13 @@ app.get("/field/record", requireFieldStaff, async (req, res) => {
     res.render("field-record", {
         staff: req.staff,
         projects: lists.projects,
-        communities: lists.communities
+        communities: lists.communities,
+        googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY || ""
     });
 });
 
 app.get("/field/api/bootstrap", requireFieldStaff, async (req, res) => {
+    res.set("Cache-Control", "no-store");
     let lists = await fieldLists();
     let reviews = await getDb()("field_entry")
         .where({ recorded_by: req.staff.staff_id })
@@ -2338,17 +2375,37 @@ app.post("/field/api/photos", requireFieldStaff, function (req, res, next) {
         let meta = metas.find(function (row) {
             return Number(row.photo_order) === order;
         }) || metas[order - 1] || {};
-        let consentDate = meta.consent_date;
-        let personName = String(meta.person_first_name || "").trim();
-        let guardianName = String(meta.guardian_first_name || "").trim();
-        if (meta.consent_ok !== true || typeof meta.is_child !== "boolean" || !personName
-            || personName.length > 80 || guardianName.length > 80 || !validConsentDate(consentDate)) {
+        let consentRecords = Array.isArray(meta.consent_records) ? meta.consent_records : [];
+        if (!consentRecords.length && meta.person_first_name) {
+            consentRecords = [{
+                person_first_name: meta.person_first_name,
+                consent_date: meta.consent_date,
+                is_child: meta.is_child,
+                guardian_first_name: meta.guardian_first_name
+            }];
+        }
+        consentRecords = consentRecords.map(function (record) {
+            return {
+                person_first_name: String(record && record.person_first_name || "").trim(),
+                consent_date: record && record.consent_date,
+                is_child: record && record.is_child,
+                guardian_first_name: String(record && record.guardian_first_name || "").trim()
+            };
+        });
+        let hasPeople = meta.has_people === undefined ? true : meta.has_people;
+        let consentFormsConfirmed = meta.consent_forms_confirmed === true
+            || meta.consent_recorded === true || meta.consent_ok === true;
+        if (typeof hasPeople !== "boolean"
+            || (hasPeople && (!consentFormsConfirmed || !consentRecords.length))
+            || (!hasPeople && consentRecords.length > 0)
+            || consentRecords.some(function (record) {
+            return !record.person_first_name || record.person_first_name.length > 80
+                || typeof record.is_child !== "boolean" || record.guardian_first_name.length > 80
+                || !validConsentDate(record.consent_date)
+                || (record.is_child && !record.guardian_first_name);
+        })) {
             fs.unlink(req.file.path, function () {});
             return res.status(400).json({ error: "need consent" });
-        }
-        if (meta.is_child && !guardianName) {
-            fs.unlink(req.file.path, function () {});
-            return res.status(400).json({ error: "need guardian" });
         }
         let priorPhoto = await getDb()("entry_photo").where({ entry_id: entry.entry_id, photo_order: order }).first();
         if (priorPhoto) {
@@ -2377,15 +2434,20 @@ app.post("/field/api/photos", requireFieldStaff, function (req, res, next) {
             let [photo] = await trx("entry_photo").insert({
                 entry_id: entry.entry_id,
                 photo_order: order,
-                photo_file_key: photoKey
+                photo_file_key: photoKey,
+                has_people: hasPeople
             }).returning("photo_id");
-            await trx("photo_consent").insert({
-                photo_id: photo.photo_id,
-                person_first_name: personName,
-                consent_date: consentDate,
-                is_child: meta.is_child,
-                guardian_first_name: guardianName || null
-            });
+            if (consentRecords.length) {
+                await trx("photo_consent").insert(consentRecords.map(function (record) {
+                    return {
+                        photo_id: photo.photo_id,
+                        person_first_name: record.person_first_name,
+                        consent_date: record.consent_date,
+                        is_child: record.is_child,
+                        guardian_first_name: record.is_child ? record.guardian_first_name : null
+                    };
+                }));
+            }
             return photo.photo_id;
         });
         res.json({ ok: true, photo_id: photoId });
@@ -2446,28 +2508,27 @@ app.get("/admin/mfa", async (req, res) => {
         return res.redirect("/admin");
     }
     try {
+        res.set("Cache-Control", "no-store");
         let staff = await getDb()("staff").where({ staff_id: req.session.pendingStaffId }).first();
         if (!staff) {
             return res.redirect("/admin");
         }
         let setupSecret = null;
-        let otpauth = null;
-        if (!staff.mfa_enrolled) {
+        if (!staff.mfa_enrolled || !staff.mfa_secret) {
             if (!staff.mfa_secret) {
                 // TOTP secret. The phone app turns this into a new 6-digit code every 30 seconds.
                 let secret = generateSecret();
-                await getDb()("staff").where({ staff_id: staff.staff_id }).update({ mfa_secret: secret });
+                await getDb()("staff").where({ staff_id: staff.staff_id }).update({
+                    mfa_secret: secret,
+                    mfa_enrolled: false
+                });
                 staff.mfa_secret = secret;
+                staff.mfa_enrolled = false;
             }
             setupSecret = staff.mfa_secret;
-            otpauth = await Promise.resolve(generateURI({
-                issuer: "Solomon Rise and Care",
-                label: staff.email,
-                secret: staff.mfa_secret
-            }));
         }
         let testCode = isLocalDemo() && staff.mfa_secret ? await generate({ secret: staff.mfa_secret }) : null;
-        res.render("admin-mfa", { error: false, setupSecret: setupSecret, otpauth: otpauth, testCode: testCode });
+        res.render("admin-mfa", { error: false, setupSecret: setupSecret, staffEmail: staff.email, testCode: testCode });
     } catch (err) {
         console.error(err);
         res.redirect("/admin?error=1");
@@ -2478,6 +2539,7 @@ app.post("/admin/mfa", async (req, res) => {
     let code = (req.body.code || "").trim();
     let ip = clientIp(req);
     try {
+        res.set("Cache-Control", "no-store");
         if (!req.session.pendingStaffId) {
             return res.redirect("/admin");
         }
@@ -2490,12 +2552,8 @@ app.post("/admin/mfa", async (req, res) => {
             await recordLogin(staff.staff_id, "failure", ip, staff.email);
             return res.render("admin-mfa", {
                 error: true,
-                setupSecret: staff.mfa_enrolled ? null : staff.mfa_secret,
-                otpauth: staff.mfa_enrolled ? null : await Promise.resolve(generateURI({
-                    issuer: "Solomon Rise and Care",
-                    label: staff.email,
-                    secret: staff.mfa_secret
-                })),
+                setupSecret: !staff.mfa_enrolled || !staff.mfa_secret ? staff.mfa_secret : null,
+                staffEmail: staff.email,
                 testCode: isLocalDemo() ? await generate({ secret: staff.mfa_secret }) : null
             });
         }

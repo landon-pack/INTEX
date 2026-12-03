@@ -28,17 +28,17 @@ function coordsForName(name) {
 
 // Use valid saved coordinates first and try the reported place when coordinates are missing.
 function mapCoordsForEntry(entry) {
+    let lat = asNumber(entry && entry.latitude);
+    let lng = asNumber(entry && entry.longitude);
+    if (lat != null && lng != null) {
+        return { latitude: lat, longitude: lng };
+    }
     let named = coordsForName(entry && entry.community_name) || coordsForName(entry && entry.reported_place);
     if (named) return { latitude: named.latitude, longitude: named.longitude };
     let communityLat = asNumber(entry && entry.community_latitude);
     let communityLng = asNumber(entry && entry.community_longitude);
     if (communityLat != null && communityLng != null) {
         return { latitude: communityLat, longitude: communityLng };
-    }
-    let lat = asNumber(entry && entry.latitude);
-    let lng = asNumber(entry && entry.longitude);
-    if (lat != null && lng != null) {
-        return { latitude: lat, longitude: lng };
     }
     return null;
 }
@@ -386,7 +386,7 @@ async function publicImpactEntries(db) {
             if (String(photo.entry_id) !== String(entry.entry_id)) return false;
             return hasActiveConsent(consents.filter(function (consent) {
                 return String(consent.photo_id) === String(photo.photo_id);
-            }));
+            }), photo.has_people);
         });
         entry.photo_url = safePhoto ? "/impact/photo/" + safePhoto.photo_id : null;
         entry.photo_caption = safePhoto ? safePhoto.caption : null;
@@ -467,8 +467,11 @@ function thisWeekHours(weeks) {
     return { hours: 0, owed: 0, revenue: 0 };
 }
 
-// Require a consent record and hide the item when any record has been withdrawn.
-function hasActiveConsent(records) {
+// Photos marked as showing no people need no records. Otherwise, every recorded consent must be active.
+function hasActiveConsent(records, hasPeople) {
+    if (hasPeople === false || hasPeople === 0 || hasPeople === "false") {
+        return records.length === 0;
+    }
     return records.length > 0 && records.every(function (record) {
         return !record.consent_withdrawn_at && String(record.person_first_name || "").trim()
             && record.consent_date && (!record.is_child || String(record.guardian_first_name || "").trim());

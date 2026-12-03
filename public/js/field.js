@@ -5,11 +5,16 @@
     var photosDraft = [];
     var keptPhotos = [];
     var geo = { latitude: null, longitude: null };
+    var geoSelected = false;
+    var gpsPlaceName = null;
     var syncing = false;
+    var officeRefreshInProgress = false;
     var editingId = "";
     var formLocked = false;
     var loadedEntry = null;
-    var MAX_PHOTO_BYTES = 3 * 1024 * 1024;
+    var MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+    var photoProcessing = 0;
+    var googleMapsLoader = null;
 
     // Assign the visit ID before going online so a retry can refer to the same visit.
     function newId() {
@@ -127,7 +132,9 @@
         for (i = 0; i < rows.length; i += 1) {
             items.push({
                 id: numOrNull(rows[i].getAttribute("data-id")),
-                name: String(rows[i].textContent || "").trim()
+                name: String(rows[i].textContent || "").trim(),
+                latitude: numOrNull(rows[i].getAttribute("data-latitude")),
+                longitude: numOrNull(rows[i].getAttribute("data-longitude"))
             });
         }
         return items;
@@ -145,6 +152,114 @@
             }
         }
         return null;
+    }
+
+    function nearestPlace(items, latitude, longitude, maxDistanceKm) {
+        var best = null;
+        var bestDistance = Infinity;
+        var latRadians = latitude * Math.PI / 180;
+        var i;
+        var dLat;
+        var dLng;
+        var a;
+        var distance;
+        for (i = 0; i < items.length; i += 1) {
+            if (items[i].latitude == null || items[i].longitude == null) {
+                continue;
+            }
+            dLat = (items[i].latitude - latitude) * Math.PI / 180;
+            dLng = (items[i].longitude - longitude) * Math.PI / 180;
+            a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                + Math.cos(latRadians) * Math.cos(items[i].latitude * Math.PI / 180)
+                * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+            a = Math.min(1, Math.max(0, a));
+            distance = 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            if (distance < bestDistance) {
+                best = items[i];
+                bestDistance = distance;
+            }
+        }
+        return bestDistance <= (maxDistanceKm == null ? 30 : maxDistanceKm) ? best : null;
+    }
+
+    function loadGoogleMaps() {
+        if (window.google && window.google.maps && window.google.maps.Geocoder) {
+            return Promise.resolve();
+        }
+        if (googleMapsLoader) {
+            return googleMapsLoader;
+        }
+        var keyMeta = document.querySelector('meta[name="google-maps-api-key"]');
+        var key = keyMeta ? String(keyMeta.content || "").trim() : "";
+        if (!key) {
+            return Promise.reject(new Error("geocoding_unavailable"));
+        }
+        googleMapsLoader = new Promise(function (resolve, reject) {
+            var callbackName = "srcFieldGoogleMapsReady";
+            var script = document.createElement("script");
+            window[callbackName] = function () {
+                delete window[callbackName];
+                if (window.google && window.google.maps && window.google.maps.Geocoder) {
+                    resolve();
+                } else {
+                    reject(new Error("geocoding_unavailable"));
+                }
+            };
+            script.async = true;
+            script.onerror = function () {
+                delete window[callbackName];
+                googleMapsLoader = null;
+                reject(new Error("geocoding_unavailable"));
+            };
+            script.src = "https://maps.googleapis.com/maps/api/js?key=" + encodeURIComponent(key)
+                + "&callback=" + callbackName + "&loading=async";
+            document.head.appendChild(script);
+        });
+        return googleMapsLoader;
+    }
+
+    function cityFromAddress(results) {
+        var wanted = ["locality", "postal_town", "sublocality_level_1", "administrative_area_level_3", "administrative_area_level_2", "administrative_area_level_1"];
+        var i;
+        var j;
+        var components;
+        for (i = 0; i < results.length; i += 1) {
+            components = results[i].address_components || [];
+            for (j = 0; j < wanted.length; j += 1) {
+                var match = components.find(function (component) {
+                    return (component.types || []).indexOf(wanted[j]) !== -1;
+                });
+                if (match && match.long_name) {
+                    return match.long_name;
+                }
+            }
+        }
+        if (results.length && results[0].formatted_address) {
+            var first = String(results[0].formatted_address).split(",")[0].trim();
+            if (first && first.toLowerCase() !== "solomon islands") return first;
+        }
+        return "";
+    }
+
+    function reverseGeocodeCity(latitude, longitude) {
+        return loadGoogleMaps().then(function () {
+            return new Promise(function (resolve, reject) {
+                var geocoder = new window.google.maps.Geocoder();
+                geocoder.geocode({ location: { lat: latitude, lng: longitude } }, function (results, status) {
+                    var city;
+                    if (status !== "OK" || !results || !results.length) {
+                        reject(new Error("geocoding_failed"));
+                        return;
+                    }
+                    city = cityFromAddress(results);
+                    if (!city) {
+                        reject(new Error("city_not_found"));
+                        return;
+                    }
+                    resolve(city);
+                });
+            });
+        });
     }
 
     function rankMatch(name, query) {
@@ -208,6 +323,7 @@
                     return function (event) {
                         event.preventDefault();
                         input.value = picked;
+                        input.dispatchEvent(new Event("input", { bubbles: true }));
                         hide();
                     };
                 }(item.name));
@@ -286,6 +402,15 @@
                 return {
                     photo_order: p.photo_order,
                     mime: p.mime,
+                    has_people: p.has_people !== false,
+                    consent_forms_confirmed: p.consent_forms_confirmed === true,
+                    consent_recorded: p.consent_recorded === true || p.consent_ok === true,
+                    consent_records: Array.isArray(p.consent_records) ? p.consent_records : (p.consent_ok && p.person_first_name ? [{
+                        person_first_name: p.person_first_name,
+                        consent_date: p.consent_date,
+                        is_child: p.is_child === true,
+                        guardian_first_name: p.guardian_first_name || ""
+                    }] : []),
                     consent_ok: p.consent_ok,
                     consent_date: p.consent_date,
                     is_child: p.is_child,
@@ -344,8 +469,12 @@
         var chain = Promise.resolve();
         list.forEach(function (photo) {
             chain = chain.then(function () {
-                if (!photo.blob || !photo.consent_ok) {
-                    return;
+                if (!photo.blob) {
+                    throw new Error("photo_missing");
+                }
+                if (photo.has_people !== false
+                    && !(photo.consent_forms_confirmed === true || photo.consent_recorded === true || photo.consent_ok === true)) {
+                    throw new Error("photo_consent");
                 }
                 var body = new FormData();
                 body.append("client_id", entry.client_id);
@@ -356,7 +485,7 @@
                     body: body,
                     credentials: "same-origin"
                 }).then(function (res) {
-                    if (!res.ok) {
+                    if (!res.ok || res.redirected) {
                         throw new Error("photo");
                     }
                 });
@@ -405,12 +534,13 @@
             }).then(function (data) {
                 var details = resultList(data);
                 var next = Promise.resolve();
+                var failed = false;
                 pending.forEach(function (row) {
                     next = next.then(function () {
                         var found = resultFor(details, row.client_id);
                         var status = found ? (found.status || found.send_status || "") : "";
                         var review = found ? (found.review_status || "") : "";
-                        var ok = details.length === 0 || status === "saved" || status === "sent" || status === "ok" || status === "conflict";
+                        var ok = status === "saved" || status === "sent" || status === "ok" || status === "conflict";
                         if (status === "locked" || review === "approved" || review === "rejected") {
                             row.review_status = review || "approved";
                             return sendPhotos(row).catch(function () {
@@ -420,6 +550,7 @@
                             });
                         }
                         if (!ok) {
+                            failed = true;
                             row.send_status = "failed";
                             return putEntry(row);
                         }
@@ -428,12 +559,15 @@
                             row.send_status = "sent";
                             return putEntry(row);
                         }).catch(function () {
+                            failed = true;
                             row.send_status = "failed";
                             return putEntry(row);
                         });
                     });
                 });
-                return next;
+                return next.then(function () {
+                    return { failed: failed };
+                });
             }).catch(function () {
                 var fails = Promise.resolve();
                 pending.forEach(function (row) {
@@ -450,15 +584,21 @@
                 });
             }).then(function (result) {
                 return refreshFromOffice().then(function () {
-                    if (fromButton && !(result && result.failed)) {
-                        setSyncStatus("Sync finished.");
+                    if (document.getElementById("saves")) {
+                        if (result && result.failed) {
+                            setSyncStatus("Some items did not sync. They are still saved here and will retry when connected.");
+                        } else if (fromButton) {
+                            setSyncStatus("Sync finished.");
+                        } else {
+                            setSyncStatus("Synced to office. Waiting for review.");
+                        }
                     }
                     return result;
                 });
             });
         }).catch(function () {
-            if (fromButton) {
-                setSyncStatus("Could not sync. Wait for a signal, then press Sync.");
+            if (document.getElementById("saves")) {
+                setSyncStatus("Sync paused. Your visit is saved on this phone and will retry when connected.");
             }
         }).then(function () {
             syncing = false;
@@ -470,7 +610,11 @@
         if (!navigator.onLine) {
             return drawSaves();
         }
-        return fetch("/field/api/bootstrap", { credentials: "same-origin" }).then(function (res) {
+        if (officeRefreshInProgress) {
+            return Promise.resolve();
+        }
+        officeRefreshInProgress = true;
+        return fetch("/field/api/bootstrap", { credentials: "same-origin", cache: "no-store" }).then(function (res) {
             if (!res.ok) {
                 throw new Error("boot");
             }
@@ -493,7 +637,15 @@
             return drawSaves();
         }).catch(function () {
             return drawSaves();
+        }).then(function () {
+            officeRefreshInProgress = false;
         });
+    }
+
+    function refreshHistoryIfVisible() {
+        if (document.getElementById("saves") && document.visibilityState !== "hidden" && navigator.onLine) {
+            refreshFromOffice();
+        }
     }
 
     function isAccepted(row) {
@@ -505,10 +657,10 @@
             return "Accepted";
         }
         if (row.send_status === "sent") {
-            return "Synced. Waiting for office.";
+            return "Synced to office. Waiting for review.";
         }
         if (row.send_status === "failed") {
-            return "Could not sync. Tap Sync to try again.";
+            return "Waiting to sync. Your visit is still saved on this phone.";
         }
         return "Saved on this phone";
     }
@@ -572,6 +724,13 @@
                 p = document.createElement("p");
                 p.textContent = statusWords(row);
                 card.appendChild(p);
+                var photoCount = (row.photos || []).length;
+                if (photoCount) {
+                    p = document.createElement("p");
+                    p.textContent = photoCount + (photoCount === 1 ? " photo " : " photos ")
+                        + (row.send_status === "sent" ? "uploaded" : "waiting to upload");
+                    card.appendChild(p);
+                }
                 if (!isAccepted(row) && row.client_id) {
                     edit = document.createElement("a");
                     edit.className = "fl-btn";
@@ -591,53 +750,53 @@
     function compressPhoto(file, done) {
         var img = new Image();
         var url = URL.createObjectURL(file);
+        var finished = false;
+        function finish(blob) {
+            if (finished) return;
+            finished = true;
+            URL.revokeObjectURL(url);
+            done(blob || null);
+        }
         img.onload = function () {
-            var w = img.width;
-            var h = img.height;
-            var canvas;
-            var ctx;
-            if (w > 1280) {
-                h = Math.round(h * 1280 / w);
-                w = 1280;
-            }
-            canvas = document.createElement("canvas");
-            canvas.width = w;
-            canvas.height = h;
-            ctx = canvas.getContext("2d");
-            ctx.drawImage(img, 0, 0, w, h);
-            canvas.toBlob(function (blob) {
-                URL.revokeObjectURL(url);
-                if (blob && blob.size <= MAX_PHOTO_BYTES) {
-                    done(blob);
+            try {
+                var w = img.width;
+                var h = img.height;
+                var canvas;
+                var ctx;
+                if (w > 1600) {
+                    h = Math.round(h * 1600 / w);
+                    w = 1600;
+                }
+                canvas = document.createElement("canvas");
+                canvas.width = w;
+                canvas.height = h;
+                ctx = canvas.getContext("2d");
+                if (!ctx || !w || !h) {
+                    finish(null);
                     return;
                 }
-                canvas.toBlob(function (small) {
-                    done(small && small.size <= MAX_PHOTO_BYTES ? small : null);
-                }, "image/jpeg", 0.5);
-            }, "image/jpeg", 0.7);
+                ctx.drawImage(img, 0, 0, w, h);
+                canvas.toBlob(function (blob) {
+                    if (blob && blob.size <= MAX_PHOTO_BYTES) {
+                        finish(blob);
+                        return;
+                    }
+                    try {
+                        canvas.toBlob(function (small) {
+                            finish(small && small.size <= MAX_PHOTO_BYTES ? small : null);
+                        }, "image/jpeg", 0.45);
+                    } catch (err2) {
+                        finish(null);
+                    }
+                }, "image/jpeg", 0.8);
+            } catch (err) {
+                finish(null);
+            }
         };
         img.onerror = function () {
-            URL.revokeObjectURL(url);
-            done(null);
+            finish(null);
         };
         img.src = url;
-    }
-
-    function radioGroup(name, legend) {
-        var wrap = document.createElement("div");
-        var title = document.createElement("p");
-        var row = document.createElement("div");
-        var yesId = name + "-yes";
-        var noId = name + "-no";
-        title.className = "fl-label";
-        title.textContent = legend;
-        row.className = "fl-yesno";
-        row.innerHTML =
-            "<label for=\"" + yesId + "\"><input type=\"radio\" id=\"" + yesId + "\" name=\"" + name + "\" value=\"yes\"> Yes</label>" +
-            "<label for=\"" + noId + "\"><input type=\"radio\" id=\"" + noId + "\" name=\"" + name + "\" value=\"no\"> No</label>";
-        wrap.appendChild(title);
-        wrap.appendChild(row);
-        return wrap;
     }
 
     function queryValue(name) {
@@ -659,13 +818,6 @@
         return value !== null && value !== undefined && value !== "" && !isNaN(Number(value));
     }
 
-    function setRadio(name, value) {
-        var el = document.querySelector("input[name=\"" + name + "\"][value=\"" + value + "\"]");
-        if (el) {
-            el.checked = true;
-        }
-    }
-
     function nextPhotoOrder() {
         var max = 0;
         var i;
@@ -683,6 +835,23 @@
             }
         }
         return max + 1;
+    }
+
+    function updateConsentConfirmation() {
+        var wrap = document.getElementById("photo-consent-confirm-wrap");
+        var check = document.getElementById("photo-consent-confirm");
+        var peoplePhotos = photosDraft.filter(function (photo) {
+            return photo.peopleInPhotoInput.checked;
+        });
+        if (!wrap || !check) return;
+        wrap.hidden = peoplePhotos.length === 0;
+        if (!peoplePhotos.length) {
+            check.checked = false;
+        } else {
+            check.checked = peoplePhotos.every(function (photo) {
+                return photo.consentFormsConfirmed && photo.consentRecords.length > 0;
+            });
+        }
     }
 
     function sameLabel(a, b) {
@@ -732,8 +901,10 @@
         if (hasCoord(row.latitude) && hasCoord(row.longitude)) {
             geo.latitude = Number(row.latitude);
             geo.longitude = Number(row.longitude);
+            geoSelected = true;
+            gpsPlaceName = String(row.place_name || "").trim() || null;
             if (locStatus) {
-                locStatus.textContent = "Got it. " + geo.latitude.toFixed(4) + ", " + geo.longitude.toFixed(4);
+                locStatus.textContent = "Location saved for this visit.";
             }
         }
         photos = row.photos || [];
@@ -766,101 +937,271 @@
         var list = document.getElementById("photo-list");
         var card = document.createElement("div");
         var img = document.createElement("img");
-        var nameLabel = document.createElement("label");
-        var nameInput = document.createElement("input");
+        var peopleWrap = document.createElement("p");
+        var peopleLabel = document.createElement("label");
+        var peopleInPhotoInput = document.createElement("input");
+        var consentDetails = document.createElement("div");
+        var recordsBox = document.createElement("div");
+        var recordsList = document.createElement("ul");
+        var addConsentButton = document.createElement("button");
+        var removePhotoButton = document.createElement("button");
+        var dialog = document.createElement("dialog");
+        var dialogHeading = document.createElement("h2");
+        var dialogHint = document.createElement("p");
+        var personLabel = document.createElement("label");
+        var personInput = document.createElement("input");
+        var minorLabel = document.createElement("label");
+        var minorInput = document.createElement("input");
         var guardWrap = document.createElement("div");
         var guardLabel = document.createElement("label");
         var guardInput = document.createElement("input");
         var order = nextPhotoOrder();
         var consentDateLabel = document.createElement("label");
         var consentDateInput = document.createElement("input");
-        var consentName;
-        var childName;
+        var error = document.createElement("p");
+        var dialogActions = document.createElement("div");
+        var saveConsentButton = document.createElement("button");
+        var cancelConsentButton = document.createElement("button");
+        var consentRecords = [];
         var preview;
+        var photoItem;
+        var i;
         if (saved && saved.photo_order !== null && saved.photo_order !== undefined && saved.photo_order !== "") {
             order = Number(saved.photo_order);
         }
-        consentName = "consent_" + order;
-        childName = "child_" + order;
         preview = URL.createObjectURL(blob);
 
         card.className = "fl-photo";
         img.src = preview;
         img.alt = "Photo";
-        nameLabel.textContent = "Name";
-        nameLabel.setAttribute("for", "person_" + order);
-        nameInput.id = "person_" + order;
-        nameInput.type = "text";
-        nameInput.autocomplete = "name";
-        nameInput.maxLength = 80;
+        peopleWrap.className = "fl-check fl-photo-people";
+        peopleLabel.htmlFor = "people-in-photo-" + order;
+        peopleInPhotoInput.id = peopleLabel.htmlFor;
+        peopleInPhotoInput.type = "checkbox";
+        peopleInPhotoInput.checked = saved ? saved.has_people !== false : true;
+        peopleLabel.appendChild(peopleInPhotoInput);
+        peopleLabel.appendChild(document.createTextNode("Are there people in the photo?"));
+        peopleWrap.appendChild(peopleLabel);
+        consentDetails.className = "fl-photo-consent-details";
+        consentDetails.hidden = !peopleInPhotoInput.checked;
+        recordsBox.className = "fl-consent-records";
+        recordsBox.setAttribute("aria-live", "polite");
+        addConsentButton.type = "button";
+        addConsentButton.className = "fl-btn fl-btn-consent";
+        addConsentButton.textContent = "Add a new consent form";
+        removePhotoButton.type = "button";
+        removePhotoButton.className = "fl-btn fl-btn-remove-photo";
+        removePhotoButton.textContent = "Remove photo";
+
+        dialog.className = "fl-consent-dialog";
+        dialog.setAttribute("aria-labelledby", "photo-consent-title-" + order);
+        dialogHeading.id = "photo-consent-title-" + order;
+        dialogHeading.textContent = "Photo consent form";
+        dialogHint.className = "fl-hint";
+        dialogHint.textContent = "Record one form for each person shown in this photo.";
+        personLabel.htmlFor = "person-name-" + order;
+        personLabel.textContent = "Name of person in the photo";
+        personInput.id = personLabel.htmlFor;
+        personInput.type = "text";
+        personInput.autocomplete = "name";
+        personInput.maxLength = 80;
+        minorLabel.className = "fl-minor-check";
+        minorInput.id = "person-minor-" + order;
+        minorInput.type = "checkbox";
+        minorLabel.htmlFor = minorInput.id;
+        minorLabel.appendChild(minorInput);
+        minorLabel.appendChild(document.createTextNode("This person is a minor"));
         consentDateLabel.textContent = "Date consent was given";
-        consentDateLabel.htmlFor = "consent_date_" + order;
+        consentDateLabel.htmlFor = "consent-date-" + order;
         consentDateInput.id = consentDateLabel.htmlFor;
         consentDateInput.type = "date";
+        consentDateInput.max = todayStr();
+        consentDateInput.value = todayStr();
         guardWrap.hidden = true;
-        guardLabel.textContent = "Name of guardian who gave consent";
-        guardLabel.setAttribute("for", "guard_" + order);
-        guardInput.id = "guard_" + order;
+        guardLabel.textContent = "Name of parent or guardian";
+        guardLabel.htmlFor = "guardian-name-" + order;
+        guardInput.id = guardLabel.htmlFor;
         guardInput.type = "text";
+        guardInput.autocomplete = "name";
         guardInput.maxLength = 80;
+        error.className = "fl-err";
+        error.setAttribute("role", "alert");
+        error.hidden = true;
+        dialogActions.className = "fl-consent-actions";
+        saveConsentButton.type = "button";
+        saveConsentButton.className = "fl-btn fl-btn-main";
+        saveConsentButton.textContent = "Save consent form";
+        cancelConsentButton.type = "button";
+        cancelConsentButton.className = "fl-btn";
+        cancelConsentButton.textContent = "Cancel";
 
         card.appendChild(img);
-        card.appendChild(nameLabel);
-        card.appendChild(nameInput);
-        card.appendChild(radioGroup(consentName, "Did the person or their guardian agree to public use?"));
-        card.appendChild(consentDateLabel);
-        card.appendChild(consentDateInput);
-        card.appendChild(radioGroup(childName, "Is this person a child?"));
+        card.appendChild(peopleWrap);
+        consentDetails.appendChild(recordsBox);
+        consentDetails.appendChild(addConsentButton);
+        card.appendChild(consentDetails);
+        card.appendChild(removePhotoButton);
         guardWrap.appendChild(guardLabel);
         guardWrap.appendChild(guardInput);
-        card.appendChild(guardWrap);
+        dialog.appendChild(dialogHeading);
+        dialog.appendChild(dialogHint);
+        dialog.appendChild(personLabel);
+        dialog.appendChild(personInput);
+        dialog.appendChild(minorLabel);
+        dialog.appendChild(guardWrap);
+        dialog.appendChild(consentDateLabel);
+        dialog.appendChild(consentDateInput);
+        dialog.appendChild(error);
+        dialogActions.appendChild(saveConsentButton);
+        dialogActions.appendChild(cancelConsentButton);
+        dialog.appendChild(dialogActions);
+        card.appendChild(dialog);
         list.appendChild(card);
+        dialog.addEventListener("keydown", function (event) {
+            if (event.key === "Enter" && [personInput, guardInput, consentDateInput].indexOf(event.target) !== -1) {
+                event.preventDefault();
+                saveConsentButton.click();
+            }
+        });
 
-        var childInputs = card.querySelectorAll("input[name=\"" + childName + "\"]");
-        var i;
-        for (i = 0; i < childInputs.length; i += 1) {
-            childInputs[i].addEventListener("change", function () {
-                guardWrap.hidden = this.value !== "yes";
+        if (saved && Array.isArray(saved.consent_records)) {
+            consentRecords = saved.consent_records.map(function (record) {
+                return {
+                    person_first_name: String(record.person_first_name || "").trim(),
+                    consent_date: record.consent_date || "",
+                    is_child: record.is_child === true,
+                    guardian_first_name: String(record.guardian_first_name || "").trim()
+                };
+            });
+        } else if (saved && (saved.consent_ok || saved.consent_recorded) && saved.person_first_name) {
+            consentRecords.push({
+                person_first_name: String(saved.person_first_name).trim(),
+                consent_date: saved.consent_date || "",
+                is_child: saved.is_child === true,
+                guardian_first_name: String(saved.guardian_first_name || "").trim()
             });
         }
 
-        if (saved) {
-            nameInput.value = saved.person_first_name || "";
-            consentDateInput.value = saved.consent_date || "";
-            if (saved.consent_ok) {
-                setRadio(consentName, "yes");
+        function renderConsentRecords() {
+            recordsBox.innerHTML = "";
+            if (!consentRecords.length) {
+                recordsBox.textContent = "No consent forms added yet.";
+                return;
             }
-            if (saved.is_child) {
-                setRadio(childName, "yes");
-                guardWrap.hidden = false;
-                guardInput.value = saved.guardian_first_name || "";
-            } else {
-                setRadio(childName, "no");
-            }
+            recordsList.innerHTML = "";
+            consentRecords.forEach(function (record, index) {
+                var row = document.createElement("li");
+                var summary = document.createElement("span");
+                var removeRecordButton = document.createElement("button");
+                summary.textContent = record.person_first_name + (record.is_child ? " (minor; guardian: " + record.guardian_first_name + ")" : "") + " · consent " + record.consent_date;
+                removeRecordButton.type = "button";
+                removeRecordButton.textContent = "Remove";
+                removeRecordButton.setAttribute("aria-label", "Remove consent form for " + record.person_first_name);
+                removeRecordButton.addEventListener("click", function () {
+                    consentRecords.splice(index, 1);
+                    photoItem.consentFormsConfirmed = false;
+                    var finalConfirm = document.getElementById("photo-consent-confirm");
+                    if (finalConfirm) finalConfirm.checked = false;
+                    renderConsentRecords();
+                    updateConsentConfirmation();
+                });
+                row.appendChild(summary);
+                row.appendChild(removeRecordButton);
+                recordsList.appendChild(row);
+            });
+            recordsBox.appendChild(recordsList);
         }
 
-        photosDraft.push({
+        renderConsentRecords();
+        addConsentButton.addEventListener("click", function () {
+            error.hidden = true;
+            personInput.value = "";
+            minorInput.checked = false;
+            guardInput.value = "";
+            guardWrap.hidden = true;
+            consentDateInput.value = todayStr();
+            if (typeof dialog.showModal === "function") {
+                dialog.showModal();
+            } else {
+                dialog.setAttribute("open", "open");
+            }
+            personInput.focus();
+        });
+        minorInput.addEventListener("change", function () {
+            guardWrap.hidden = !minorInput.checked;
+        });
+        cancelConsentButton.addEventListener("click", function () {
+            if (typeof dialog.close === "function") dialog.close();
+            else dialog.removeAttribute("open");
+        });
+        saveConsentButton.addEventListener("click", function () {
+            var personName = personInput.value.trim();
+            var guardianName = guardInput.value.trim();
+            if (!personName || personName.length > 80 || !consentDateInput.value || consentDateInput.value > todayStr()) {
+                error.textContent = "Enter the person's name and the date consent was given.";
+                error.hidden = false;
+                return;
+            }
+            if (minorInput.checked && (!guardianName || guardianName.length > 80)) {
+                error.textContent = "Enter the name of the parent or guardian who gave consent.";
+                error.hidden = false;
+                return;
+            }
+            consentRecords.push({
+                person_first_name: personName,
+                consent_date: consentDateInput.value,
+                is_child: minorInput.checked,
+                guardian_first_name: minorInput.checked ? guardianName : ""
+            });
+            photoItem.consentFormsConfirmed = false;
+            var finalConfirm = document.getElementById("photo-consent-confirm");
+            if (finalConfirm) finalConfirm.checked = false;
+            renderConsentRecords();
+            updateConsentConfirmation();
+            if (typeof dialog.close === "function") dialog.close();
+            else dialog.removeAttribute("open");
+        });
+
+        photoItem = {
             photo_order: order,
             blob: blob,
             mime: "image/jpeg",
             card: card,
-            nameInput: nameInput,
-            guardInput: guardInput,
-            consentName: consentName,
-            consentDateInput: consentDateInput,
-            childName: childName
+            peopleInPhotoInput: peopleInPhotoInput,
+            consentRecords: consentRecords,
+            consentFormsConfirmed: !!(saved && (saved.consent_forms_confirmed === true || saved.consent_ok === true || saved.consent_recorded === true))
+        };
+        photosDraft.push(photoItem);
+        peopleInPhotoInput.addEventListener("change", function () {
+            consentDetails.hidden = !peopleInPhotoInput.checked;
+            if (!peopleInPhotoInput.checked) {
+                consentRecords.length = 0;
+                photoItem.consentFormsConfirmed = false;
+                renderConsentRecords();
+            }
+            updateConsentConfirmation();
         });
-    }
-
-    function radioValue(name) {
-        var el = document.querySelector("input[name=\"" + name + "\"]:checked");
-        return el ? el.value : "";
+        removePhotoButton.addEventListener("click", function () {
+            var photoIndex = photosDraft.indexOf(photoItem);
+            if (photoIndex !== -1) photosDraft.splice(photoIndex, 1);
+            URL.revokeObjectURL(preview);
+            card.remove();
+            updateConsentConfirmation();
+        });
+        updateConsentConfirmation();
     }
 
     function setupRecord() {
         var form = document.getElementById("record-form");
         var dateField = document.getElementById("entry_date");
         var add = document.getElementById("add-photo");
+        var placeInput = document.getElementById("place_name");
+        var locBtn = document.getElementById("use-location");
+        var locStatus = document.getElementById("location-status");
+        var photoStatus = document.getElementById("photo-status");
+        var formStatus = document.getElementById("record-status");
+        var saveBtn = form.querySelector("button[type=\"submit\"]");
+        var finalConsentConfirm = document.getElementById("photo-consent-confirm");
         var projects;
         var places;
         if (!form) {
@@ -868,6 +1209,28 @@
         }
         projects = setupCombo("project_name", "project-catalog", "project-suggest");
         places = setupCombo("place_name", "place-catalog", "place-suggest");
+        if (finalConsentConfirm) {
+            finalConsentConfirm.addEventListener("change", function () {
+                photosDraft.forEach(function (photo) {
+                    photo.consentFormsConfirmed = finalConsentConfirm.checked
+                        && photo.peopleInPhotoInput.checked
+                        && photo.consentRecords.length > 0;
+                });
+            });
+        }
+        if (placeInput) {
+            placeInput.addEventListener("input", function () {
+                if (geoSelected && !sameLabel(placeInput.value, gpsPlaceName)) {
+                    geo.latitude = null;
+                    geo.longitude = null;
+                    geoSelected = false;
+                    gpsPlaceName = null;
+                    if (locStatus) locStatus.textContent = "Map pin will use the selected place.";
+                } else if (!geoSelected && placeInput.value.trim() && locStatus) {
+                    locStatus.textContent = "Map pin will use this place's saved location, when available.";
+                }
+            });
+        }
         editingId = queryValue("id");
         if (dateField) {
             if (!editingId && !dateField.value) {
@@ -886,31 +1249,62 @@
                 }
             });
         }
-        var locBtn = document.getElementById("use-location");
-        var locStatus = document.getElementById("location-status");
         if (locBtn) {
             locBtn.addEventListener("click", function () {
-                if (!navigator.geolocation) {
+                if (window.isSecureContext === false) {
+                    if (locStatus) locStatus.textContent = "Location needs a secure HTTPS connection. You can still choose or type a place.";
+                    return;
+                }
+                if (!navigator.geolocation || !navigator.geolocation.getCurrentPosition) {
                     if (locStatus) {
-                        locStatus.textContent = "Could not get location. Try again.";
+                        locStatus.textContent = "Location is unavailable on this device. Choose a place from the list.";
                     }
                     return;
                 }
-                navigator.geolocation.getCurrentPosition(function (pos) {
-                    geo.latitude = pos.coords.latitude;
-                    geo.longitude = pos.coords.longitude;
-                    if (locStatus) {
-                        locStatus.textContent = "Got it. " + pos.coords.latitude.toFixed(4) + ", " + pos.coords.longitude.toFixed(4);
-                    }
-                }, function () {
-                    if (locStatus) {
-                        locStatus.textContent = "Could not get location. Try again.";
-                    }
-                }, {
-                    enableHighAccuracy: false,
-                    timeout: 8000,
-                    maximumAge: 300000
-                });
+                locBtn.disabled = true;
+                if (locStatus) locStatus.textContent = "Finding your location…";
+                try {
+                    navigator.geolocation.getCurrentPosition(function (pos) {
+                        geo.latitude = pos.coords.latitude;
+                        geo.longitude = pos.coords.longitude;
+                        geoSelected = true;
+                        if (locStatus) locStatus.textContent = "Location found. Looking up the city…";
+                        reverseGeocodeCity(geo.latitude, geo.longitude).then(function (city) {
+                            gpsPlaceName = city;
+                            if (placeInput) placeInput.value = city;
+                            if (locStatus) locStatus.textContent = "Place set to " + city + ". Location pin saved.";
+                        }).catch(function () {
+                            var closest = nearestPlace(places, geo.latitude, geo.longitude, Infinity);
+                            gpsPlaceName = closest ? closest.name : null;
+                            if (closest && placeInput) placeInput.value = closest.name;
+                            if (locStatus) {
+                                locStatus.textContent = closest
+                                    ? "Location pin saved. City lookup was unavailable; using closest listed place: " + closest.name + "."
+                                    : "Location pin saved, but the city name could not be found. Type the city name to continue.";
+                            }
+                        }).then(function () {
+                            locBtn.disabled = false;
+                        });
+                    }, function (err) {
+                        var message = "Could not get location. Choose a place from the list or try again.";
+                        if (err && err.code === 1) {
+                            message = "Location permission is off. Allow location in iPhone Settings for this site, then try again.";
+                        } else if (err && err.code === 2) {
+                            message = "The phone could not find a location. Check Location Services and try again.";
+                        } else if (err && err.code === 3) {
+                            message = "Location took too long. Try again or choose a place from the list.";
+                        }
+                        if (locStatus) locStatus.textContent = message;
+                        locBtn.disabled = false;
+                    }, {
+                        enableHighAccuracy: false,
+                        timeout: 20000,
+                        maximumAge: 30000
+                    });
+                } catch (err) {
+                    if (locStatus) locStatus.textContent = "Could not start location. Allow location for this site in iPhone Settings, then try again.";
+                    locBtn.disabled = false;
+                }
             });
         }
         if (add) {
@@ -920,12 +1314,23 @@
                 if (!file) {
                     return;
                 }
+                photoProcessing += 1;
+                if (saveBtn) saveBtn.disabled = true;
+                if (photoStatus) photoStatus.textContent = "Preparing photo… Keep this page open.";
                 compressPhoto(file, function (blob) {
+                    photoProcessing = Math.max(0, photoProcessing - 1);
                     if (blob) {
-                        addPhotoCard(blob);
+                        try {
+                            addPhotoCard(blob);
+                            if (photoStatus) photoStatus.textContent = "Photo ready. It will upload when you save and sync the visit.";
+                        } catch (err) {
+                            if (photoStatus) photoStatus.textContent = "Could not add that photo. Try another photo.";
+                        }
+                        if (saveBtn && !formLocked && photoProcessing === 0) saveBtn.disabled = false;
                         return;
                     }
-                    window.alert("That photo could not be added. Use a JPEG up to 3 MB.");
+                    if (photoStatus) photoStatus.textContent = "That photo could not be prepared. Try another photo.";
+                    if (saveBtn && !formLocked && photoProcessing === 0) saveBtn.disabled = false;
                 });
             });
         }
@@ -933,23 +1338,26 @@
             event.preventDefault();
             var photos = [];
             var blocked = false;
+            var peopleInAnyPhoto = false;
+            var finalConsentConfirm = document.getElementById("photo-consent-confirm");
             var i;
             if (formLocked) {
+                return;
+            }
+            if (photoProcessing > 0) {
+                if (formStatus) formStatus.textContent = "Wait for the photo to finish preparing, then save again.";
                 return;
             }
             for (i = 0; i < keptPhotos.length; i += 1) {
                 photos.push(keptPhotos[i]);
             }
-            // Only include newly staged photos with recorded consent and guardian details when needed.
+            // Photos without people need no person consent forms; people in a photo do.
             photosDraft.forEach(function (item) {
-                var consent = radioValue(item.consentName);
-                var child = radioValue(item.childName) === "yes";
-                var name = item.nameInput.value.trim();
-                var guardian = child ? item.guardInput.value.trim() : "";
-                if (consent !== "yes") {
-                    return;
+                var hasPeople = item.peopleInPhotoInput.checked;
+                if (hasPeople) {
+                    peopleInAnyPhoto = true;
                 }
-                if (!name || !item.consentDateInput.value || radioValue(item.childName) === "" || (child && !guardian)) {
+                if (hasPeople && !item.consentRecords.length) {
                     blocked = true;
                     return;
                 }
@@ -957,15 +1365,24 @@
                     photo_order: item.photo_order,
                     blob: item.blob,
                     mime: item.mime,
-                    consent_ok: true,
-                    consent_date: item.consentDateInput.value,
-                    is_child: child,
-                    person_first_name: name,
-                    guardian_first_name: guardian
+                    has_people: hasPeople,
+                    consent_forms_confirmed: hasPeople && !!(finalConsentConfirm && finalConsentConfirm.checked),
+                    consent_recorded: hasPeople && !!(finalConsentConfirm && finalConsentConfirm.checked),
+                    consent_records: hasPeople ? item.consentRecords.map(function (record) {
+                        return {
+                            person_first_name: record.person_first_name,
+                            consent_date: record.consent_date,
+                            is_child: record.is_child,
+                            guardian_first_name: record.guardian_first_name
+                        };
+                    }) : []
                 });
             });
+            if (peopleInAnyPhoto && !(finalConsentConfirm && finalConsentConfirm.checked)) {
+                blocked = true;
+            }
             if (blocked) {
-                window.alert("For each photo, enter the name and consent date. If the person is a child, enter the name of the guardian who consented.");
+                if (formStatus) formStatus.textContent = "Add a consent form for each person shown, then confirm the forms are filled out before saving.";
                 return;
             }
             var projectName = form.project_name.value.trim();
@@ -991,14 +1408,26 @@
                 photos: photos
             };
             // Wait for the local write before leaving the form. Sync can happen later.
+            formLocked = true;
+            if (saveBtn) {
+                saveBtn.disabled = true;
+                saveBtn.textContent = "Saving…";
+            }
+            if (formStatus) formStatus.textContent = "Saving this visit on the phone…";
             putEntry(entry).then(function () {
-                location.href = "/field";
+                location.assign("/field");
+            }).catch(function () {
+                formLocked = false;
+                if (saveBtn) {
+                    saveBtn.disabled = false;
+                    saveBtn.textContent = "Save";
+                }
+                if (formStatus) formStatus.textContent = "Could not save on this phone. Check storage space and try again.";
             });
         });
         if (!editingId) {
             return;
         }
-        var saveBtn = form.querySelector("button[type=\"submit\"]");
         if (saveBtn) {
             saveBtn.disabled = true;
         }
@@ -1106,6 +1535,15 @@
         window.addEventListener("online", function () {
             sendPending(false);
         });
+        window.addEventListener("focus", refreshHistoryIfVisible);
+        document.addEventListener("visibilitychange", refreshHistoryIfVisible);
+        window.setInterval(refreshHistoryIfVisible, 15000);
+        window.setInterval(function () {
+            if (!navigator.onLine || document.visibilityState === "hidden" || syncing) return;
+            allEntries().then(function (rows) {
+                if (rows.some(needsSync)) sendPending(false);
+            }).catch(function () {});
+        }, 30000);
         // Warm the record page for offline use without prefetching on slow links.
         if (!isSlowLink()) {
             fetch("/field/record", { credentials: "same-origin" }).catch(function () {});

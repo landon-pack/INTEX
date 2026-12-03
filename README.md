@@ -23,12 +23,15 @@ $env:GOOGLE_MAPS_API_KEY = "your restricted browser key"
 npm start
 ```
 
-Create a Google Cloud project, enable Maps JavaScript API and billing, then create
-a restricted browser key. Local development uses Google's demo map ID automatically.
+Create a Google Cloud project, enable Maps JavaScript API, Geocoding API, and billing,
+then create a restricted browser key. The field app uses reverse geocoding to turn
+GPS coordinates into a city name. Allow both Maps JavaScript API and Geocoding API
+for that key. Google bills geocoding requests separately. Local development uses
+Google's demo map ID automatically.
 In Beanstalk, also set `GOOGLE_MAPS_MAP_ID` to a JavaScript map ID created for the
-production site. Restrict the browser key to the Maps JavaScript API and the site's
-HTTP referrers. The key appears in the browser because Google Maps loads in the page,
-so the restrictions are important; do not commit the key. Without the required key
+production site. Restrict the browser key to the Maps JavaScript API, Geocoding API,
+and the site's HTTP referrers. The key appears in the browser because Google Maps
+loads in the page, so the restrictions are important; do not commit the key. Without the required key
 (or the production map ID), the Impact page keeps its illustrated map and visit list.
 See Google's
 [API key setup](https://developers.google.com/maps/documentation/javascript/get-api-key),
