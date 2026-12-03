@@ -3084,7 +3084,6 @@ app.get("/admin/prospects", requireStaff, async (req, res) => {
         let list = await listProspects(req.query, req.staff.staff_id);
         let owners = await staffChoices();
         let overdue = await flaggedInquiries.listFlaggedInquiries(getDb(), { thresholdDays: 5 });
-        let readyNewsletters = await getDb()("newsletter").where({ status: "draft" }).count("newsletter_id as total").first();
         res.render("admin-prospects", {
             staff: req.staff,
             prospects: list.rows,
@@ -3098,8 +3097,7 @@ app.get("/admin/prospects", requireStaff, async (req, res) => {
             pillars: PILLARS,
             canExport: req.staff.role === "admin",
             canEdit: canEditCrm(req.staff),
-            flaggedInquiries: overdue,
-            unsentNewsletterCount: Number(readyNewsletters && readyNewsletters.total) || 0
+            flaggedInquiries: overdue
         });
     } catch (err) {
         console.error(err);
@@ -3227,7 +3225,6 @@ app.get("/admin/prospects/:id", requireStaff, async (req, res) => {
             .where("prospect_support.prospect_id", prospect.prospect_id)
             .select("support_type.support_name as support_type");
         let owners = await staffChoices();
-        let readyNewsletters = await db("newsletter").where({ status: "draft" }).count("newsletter_id as total").first();
         let submissionCount = 0;
         if (prospect.email) {
             let count = await db("inquiry_submission")
@@ -3293,7 +3290,6 @@ app.get("/admin/prospects/:id", requireStaff, async (req, res) => {
             submissionCount: submissionCount,
             celebrate: req.query.celebrate === "1" && (prospect.current_status || "") === "Closed",
             hasGeminiKey: Boolean(process.env.GEMINI_API_KEY),
-            unsentNewsletterCount: Number(readyNewsletters && readyNewsletters.total) || 0,
             draftError: req.query.error || "",
             draftSent: req.query.sent === "1",
             triageSaved: req.query.triage === "1",

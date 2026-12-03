@@ -38,7 +38,6 @@
     </header>
     <nav class="sf-appnav" aria-label="Staff">
         <a href="/admin/prospects" aria-current="page">Inquiries</a>
-        <a href="/admin/newsletters">Newsletters<% if (typeof unsentNewsletterCount !== "undefined" && unsentNewsletterCount) { %><span class="newsletter-bell" aria-label="<%= unsentNewsletterCount %> draft newsletter ready">&#128276;</span><% } %></a>
         <% if (staff.role === "admin") { %>
         <a href="/admin/pages">Pages</a>
         <% } %>
@@ -51,6 +50,7 @@
         <a href="/admin/partners">Potential partners</a>
         <a href="/admin/audit">Audit log</a>
         <% } %>
+        <a href="/admin/newsletters">Newsletters</a>
     </nav>
     <main class="sf-workspace">
         <div class="sf-page-layout">

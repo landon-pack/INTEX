@@ -26,12 +26,12 @@
         <a href="/admin/entries">Entries</a>
         <a href="/admin/conflicts">Conflicts</a>
         <% } %>
-        <a class="newsletter-tab" href="/admin/newsletters" aria-current="page">Newsletters<% if (unsentNewsletterCount) { %><span class="newsletter-bell" aria-label="<%= unsentNewsletterCount %> draft newsletter ready">&#128276;</span><% } %></a>
         <% if (staff.role === "admin") { %>
         <a href="/admin/staff">Staff</a>
         <a href="/admin/partners">Potential partners</a>
         <a href="/admin/audit">Audit log</a>
         <% } %>
+        <a href="/admin/newsletters" aria-current="page">Newsletters</a>
     </nav>
     <main class="sf-workspace">
         <div class="sf-page-layout">
