@@ -25,6 +25,7 @@
     </header>
     <nav class="sf-appnav" aria-label="Staff">
         <a href="/admin/prospects" aria-current="page">Inquiries</a>
+        <a href="/admin/newsletters">Newsletters<% if (unsentNewsletterCount) { %><span class="newsletter-bell" aria-label="<%= unsentNewsletterCount %> draft newsletter ready">&#128276;</span><% } %></a>
         <% if (staff.role === "admin") { %>
         <a href="/admin/pages">Pages</a>
         <% } %>
@@ -39,7 +40,7 @@
         <% } %>
     </nav>
     <main class="sf-workspace">
-        <div class="sf-page-layout">
+        <div class="sf-page-layout sf-inquiries-layout">
             <div class="sf-page-content">
         <section class="sf-list-head">
             <div class="sf-list-top">
@@ -169,6 +170,30 @@
             <% } %>
         </p>
             </div>
+            <aside class="sf-page-side-right" aria-labelledby="flagged-inquiries-heading">
+                <section class="sf-panel sf-flagged-panel">
+                    <div class="sf-flagged-heading">
+                        <h2 id="flagged-inquiries-heading">Flagged inquiries</h2>
+                        <span class="sf-flagged-count"><%= (typeof flaggedInquiries !== "undefined" && flaggedInquiries ? flaggedInquiries.length : 0) %></span>
+                    </div>
+                    <p class="sf-meta">Assigned inquiries with no email sent after five days.</p>
+                    <% if (typeof flaggedInquiries !== "undefined" && flaggedInquiries && flaggedInquiries.length) { %>
+                    <ul class="sf-flagged-list">
+                        <% flaggedInquiries.forEach(function (flagged) { %>
+                        <li>
+                            <a class="sf-flagged-link" href="/admin/prospects/<%= flagged.prospect_id %>">
+                                <strong><%= flagged.prospect_name || "Inquiry" %></strong>
+                                <span>Assigned to <%= flagged.owner_name || "Staff member" %></span>
+                                <span><%= flagged.age_days %> days waiting</span>
+                            </a>
+                        </li>
+                        <% }); %>
+                    </ul>
+                    <% } else { %>
+                    <p class="sf-flagged-empty">No inquiries are waiting for a first email.</p>
+                    <% } %>
+                </section>
+            </aside>
         </div>
     </main>
 </body>

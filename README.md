@@ -50,6 +50,13 @@ the free tier does not allow on Gemini 3.
 The key never appears in the browser. Staff with the admin role can open
 `/admin/partners`; other staff roles cannot.
 
+The staff **Newsletters** tab uses the same server-side Gemini key to create a
+reviewable draft for the previous complete week. Staff review and send drafts
+manually; sending requires the existing `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`,
+`SMTP_PASSWORD`, and `MAIL_FROM` settings. Set `PUBLIC_SITE_URL` in Beanstalk to
+`https://solomonriseandcare.3-07.is404.net` so scheduled staff reminder emails
+contain links back to the right inquiry record.
+
 The homepage renders `views/index.ejs`. Add routes in `server.js` and render other
 templates with `res.render('template-name', { /* template data */ })`. Form and JSON
 request bodies are available as `req.body`.

@@ -27,6 +27,10 @@ const inquiryDraft = require("./src/inquiry-draft");
 const inquiryTriage = require("./src/inquiry-triage");
 const impactHighlight = require("./src/impact-highlight");
 const audit = require("./src/audit");
+const inquiryProtection = require("./src/inquiry-protection");
+const assignmentEmail = require("./src/assignment-email");
+const flaggedInquiries = require("./src/flagged-inquiries");
+const newsletters = require("./src/newsletters");
 
 let STAFF_ROLES = ["admin", "editor", "viewer", "field"];
 let FIELD_UPLOAD_DIR = path.join(__dirname, "public", "uploads", "field");
@@ -123,7 +127,8 @@ function asList(value) {
 }
 
 function clientIp(req) {
-    return (req.headers["x-forwarded-for"] || req.ip || "").toString().split(",")[0].trim();
+    // Express applies the configured trusted-proxy rules when it sets req.ip.
+    return (req.ip || "").toString().trim();
 }
 
 // Count Monday–Friday between two dates. Used for the 5-day "Needs reply" flag.
@@ -261,14 +266,119 @@ async function sendMail(to, subject, text, options) {
     let message = {
         from: process.env.MAIL_FROM || process.env.SMTP_USER,
         to: to,
-        subject: subject,
+        subject: String(subject || "").replace(/[\r\n]+/g, " ").slice(0, 200),
         text: text
     };
+    if (options.html) message.html = options.html;
     if (options.replyTo) message.replyTo = options.replyTo;
     await transporter.sendMail(message);
     return true;
 }
 app.sendMail = sendMail;
+
+// Email a staff member a direct link to the prospect record they own.
+async function sendProspectAssignmentNotice(req, prospectId, ownerId) {
+    if (!ownerId) return;
+    try {
+        let db = getDb();
+        let owner = await db("staff").where({ staff_id: ownerId, active: true }).first();
+        let prospect = await loadProspectRecord(prospectId);
+        if (!owner || !owner.email || !prospect) return;
+        let baseUrl = process.env.PUBLIC_SITE_URL || (req.protocol + "://" + req.get("host"));
+        let notice = assignmentEmail.buildAssignedProspectEmail(prospect, baseUrl);
+        await sendMail(owner.email, notice.subject, notice.text, { html: notice.html });
+    } catch (err) {
+        // Saving the assignment should still succeed if email delivery is unavailable.
+        console.error("Prospect assignment email failed:", err && err.message);
+    }
+}
+
+// Email a reminder five days after assignment if staff have not sent an email.
+async function sendOverdueAssignmentReminders() {
+    let baseUrl = process.env.PUBLIC_SITE_URL;
+    if (!baseUrl || !process.env.SMTP_HOST) return;
+    let db = getDb();
+    let now = new Date();
+    let cutoff = new Date(now.getTime() - 5 * 24 * 60 * 60 * 1000);
+    let staleClaim = new Date(now.getTime() - 60 * 60 * 1000);
+    let due = await db("prospect")
+        .join("inquiry", "inquiry.inquiry_id", "prospect.inquiry_id")
+        .join("contact", "contact.contact_id", "inquiry.contact_id")
+        .join("staff as owner", "owner.staff_id", "prospect.owner_staff_id")
+        .whereNull("prospect.email_sent_at")
+        .whereNull("prospect.assignment_reminder_sent_at")
+        .whereNotNull("prospect.owner_staff_id")
+        .where("owner.active", true)
+        .whereNotNull("owner.email")
+        .whereRaw("coalesce(prospect.owner_assigned_at, prospect.created_at) <= ?", [cutoff])
+        .where(function () {
+            this.whereNull("prospect.assignment_reminder_claimed_at")
+                .orWhere("prospect.assignment_reminder_claimed_at", "<", staleClaim);
+        })
+        .select("prospect.prospect_id", "prospect.owner_staff_id", "contact.first_name", "contact.last_name", "contact.email as prospect_email", "owner.email as owner_email", "owner.first_name as owner_first_name");
+
+    for (let row of due) {
+        let claimedAt = new Date();
+        let claimed = await db("prospect")
+            .where({ prospect_id: row.prospect_id, owner_staff_id: row.owner_staff_id })
+            .whereNull("email_sent_at")
+            .whereNull("assignment_reminder_sent_at")
+            .where(function () {
+                this.whereNull("assignment_reminder_claimed_at")
+                    .orWhere("assignment_reminder_claimed_at", "<", staleClaim);
+            })
+            .update({ assignment_reminder_claimed_at: claimedAt });
+        if (!claimed) continue;
+
+        let name = [row.first_name, row.last_name].filter(Boolean).join(" ") || row.prospect_email || "the prospect";
+        let link = assignmentEmail.recordLink(baseUrl, row.prospect_id);
+        let firstName = row.owner_first_name || "there";
+        let subject = "Reminder: follow up with " + name;
+        let text = "Hello " + firstName + ",\n\n" + name + " was assigned to you more than five days ago and has not yet received an email from the staff record. Please review the inquiry and follow up when appropriate.\n\nOpen the inquiry: " + link + "\n\nSolomon Rise & Care";
+        let safeName = htmlEscape(name);
+        let safeFirstName = htmlEscape(firstName);
+        let safeLink = htmlEscape(link);
+        let html = '<div style="font-family:Arial,sans-serif;line-height:1.5;color:#1c1917"><p>Hello ' + safeFirstName + ',</p><p><strong>' + safeName + '</strong> was assigned to you more than five days ago and has not yet received an email from the staff record. Please review the inquiry and follow up when appropriate.</p><p><a href="' + safeLink + '">Open the inquiry record</a></p><p>Solomon Rise &amp; Care</p></div>';
+        try {
+            await sendMail(row.owner_email, subject, text, { html: html });
+            await db("prospect").where({ prospect_id: row.prospect_id, owner_staff_id: row.owner_staff_id })
+                .update({ assignment_reminder_sent_at: new Date(), assignment_reminder_claimed_at: null });
+        } catch (err) {
+            await db("prospect").where({ prospect_id: row.prospect_id, owner_staff_id: row.owner_staff_id })
+                .update({ assignment_reminder_claimed_at: null });
+            console.error("Assignment reminder email failed:", err && err.message);
+        }
+    }
+}
+
+function htmlEscape(value) {
+    return String(value == null ? "" : value)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/\"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function previousFullWeek(now) {
+    let end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    let weekday = end.getUTCDay();
+    let daysSinceSunday = weekday;
+    if (daysSinceSunday === 0) daysSinceSunday = 7;
+    end.setUTCDate(end.getUTCDate() - daysSinceSunday);
+    let start = new Date(end);
+    start.setUTCDate(start.getUTCDate() - 6);
+    let iso = function (date) { return date.toISOString().slice(0, 10); };
+    return { startDate: iso(start), endDate: iso(end), weekKey: iso(start) };
+}
+
+// Create one reviewable weekly draft. Staff must edit/review and send it themselves.
+async function generateWeeklyNewsletter() {
+    if (!process.env.GEMINI_API_KEY) return;
+    try {
+        let week = previousFullWeek(new Date());
+        await newsletters.createWeeklyDraftIfNeeded(getDb(), Object.assign(week, { apiKey: process.env.GEMINI_API_KEY }));
+    } catch (err) {
+        console.error("Weekly newsletter draft failed:", err && (err.code || err.message));
+    }
+}
 
 // Create the ERD tables if they are missing. Safe to run on every start.
 async function ensureTables() {
@@ -388,6 +498,7 @@ async function ensureTables() {
     }
 
     await seedManagedPages();
+    await backfillInquirySubmissionHistory(db);
 }
 
 
@@ -1006,7 +1117,12 @@ async function applyInquiryTriage(prospectId) {
         if (result.pillar) await savePrimaryPillar(prospectId, result.pillar);
         let ownerId = result.owner_staff_id || inquiryTriage.leastLoadedOwner(roster);
         if (ownerId && !prospect.owner_staff_id) {
-            await db("prospect").where({ prospect_id: prospectId }).update({ owner_staff_id: ownerId });
+            await db("prospect").where({ prospect_id: prospectId }).update({
+                owner_staff_id: ownerId,
+                owner_assigned_at: new Date(),
+                assignment_reminder_claimed_at: null,
+                assignment_reminder_sent_at: null
+            });
         }
         await db("inquiry_triage").insert({
             prospect_id: prospectId,
@@ -1104,7 +1220,8 @@ async function createInquiryProspect(input, ownerStaffId) {
     let prospectId = await insertAndId("prospect", {
         inquiry_id: inquiryId,
         owner_staff_id: ownerStaffId || null,
-        current_status_id: newStatus
+        current_status_id: newStatus,
+        owner_assigned_at: ownerStaffId ? now : null
     }, "prospect_id");
     await db("status_change").insert({
         prospect_id: prospectId,
@@ -1113,6 +1230,185 @@ async function createInquiryProspect(input, ownerStaffId) {
     });
     await savePillarsAndSupport(prospectId, input.pillars, input.supports);
     return prospectId;
+}
+
+// Find the existing inquiry page for this email so repeat submissions update it.
+async function findPublicInquiryByEmail(email) {
+    return getDb()("inquiry")
+        .join("contact", "contact.contact_id", "inquiry.contact_id")
+        .join("prospect", "prospect.inquiry_id", "inquiry.inquiry_id")
+        .whereRaw("lower(contact.email) = ?", [inquiryProtection.normalizeEmail(email)])
+        .select("inquiry.*", "contact.contact_id", "prospect.prospect_id")
+        .orderBy("inquiry.submitted_at", "desc")
+        .first();
+}
+
+// Preserve earlier messages and interests while updating the one inquiry record.
+async function updateExistingPublicInquiry(existing, input) {
+    let db = getDb();
+    let now = new Date();
+    let type = inquiryTypeFromBody(input.inquiryType);
+    let contact = await db("contact").where({ contact_id: existing.contact_id }).first();
+    let organizationId = input.organization
+        ? await findOrCreateOrganization(input.organization, orgKindFromInquiry(type))
+        : existing.organization_id;
+    let amount = input.estimated_amount ? Number(input.estimated_amount) : null;
+    if (!Number.isFinite(amount) || amount <= 0) amount = null;
+    let currency = amount ? (emptyToNull(input.currency) || "USD") : null;
+
+    await db("contact").where({ contact_id: existing.contact_id }).update({
+        first_name: input.first_name || contact.first_name,
+        last_name: input.last_name || contact.last_name,
+        phone: input.phone || contact.phone,
+        country: input.country || contact.country
+    });
+    if (organizationId) {
+        let link = await db("contact_organization").where({
+            contact_id: existing.contact_id,
+            organization_id: organizationId
+        }).first();
+        if (!link) {
+            await db("contact_organization").insert({
+                contact_id: existing.contact_id,
+                organization_id: organizationId,
+                is_primary_contact: true
+            });
+        }
+    }
+    await db("inquiry").where({ inquiry_id: existing.inquiry_id }).update({
+        organization_id: organizationId || null,
+        inquiry_type: type,
+        message: inquiryProtection.appendSubmission(existing.message, input.message || "No message provided.", now),
+        source_page: normalizeSourcePage(input.source_page),
+        university_program: emptyToNull(input.university_program),
+        giving_range: givingRangeLabel(input.giving_range),
+        estimated_amount: amount,
+        currency: currency,
+        consent_to_contact: true,
+        consent_recorded_at: now,
+        newsletter: Boolean(input.newsletter),
+        submitted_at: now
+    });
+
+    let existingPillars = await db("prospect_pillar")
+        .join("pillar", "pillar.pillar_id", "prospect_pillar.pillar_id")
+        .where({ "prospect_pillar.prospect_id": existing.prospect_id })
+        .select("pillar.pillar_name");
+    let existingSupports = await db("prospect_support")
+        .join("support_type", "support_type.support_type_id", "prospect_support.support_type_id")
+        .where({ "prospect_support.prospect_id": existing.prospect_id })
+        .select("support_type.support_name");
+    let pillars = existingPillars.map(function (row) { return row.pillar_name; }).concat(input.pillars || []);
+    let supports = existingSupports.map(function (row) { return row.support_name; }).concat(input.supports || []);
+    await savePillarsAndSupport(existing.prospect_id, uniqueValues(pillars), uniqueValues(supports));
+    return existing.prospect_id;
+}
+
+function uniqueValues(values) {
+    let seen = {};
+    return (values || []).filter(function (value) {
+        let key = String(value || "").trim().toLowerCase();
+        if (!key || seen[key]) return false;
+        seen[key] = true;
+        return true;
+    });
+}
+
+// Store the exact answers from one public form submission separately from the
+// current inquiry record, which combines repeat messages under the same email.
+async function saveInquirySubmissionHistory(db, inquiryId, input, isReconstructed) {
+    let submittedAt = input.submitted_at || new Date();
+    let email = inquiryProtection.normalizeEmail(input.email);
+    let submissionId = await insertAndId("inquiry_submission", {
+        inquiry_id: inquiryId,
+        submitted_email: email,
+        first_name: String(input.first_name || "Unknown").trim().slice(0, 80),
+        last_name: emptyToNull(input.last_name) ? String(input.last_name).trim().slice(0, 80) : null,
+        phone: emptyToNull(input.phone) ? String(input.phone).trim().slice(0, 50) : null,
+        country: emptyToNull(input.country) ? String(input.country).trim().slice(0, 100) : null,
+        organization_name: emptyToNull(input.organization) ? String(input.organization).trim().slice(0, 200) : null,
+        organization_role: emptyToNull(input.org_role) ? String(input.org_role).trim().slice(0, 120) : null,
+        inquiry_type: inquiryTypeFromBody(input.inquiryType),
+        message: String(input.message || "No message provided.").trim().slice(0, 12000),
+        source_page: normalizeSourcePage(input.source_page),
+        university_program: emptyToNull(input.university_program) ? String(input.university_program).trim().slice(0, 200) : null,
+        giving_range: givingRangeLabel(input.giving_range),
+        estimated_amount: input.estimated_amount || null,
+        currency: input.currency || null,
+        consent_to_contact: input.consent_to_contact !== false,
+        consent_recorded_at: input.consent_recorded_at || submittedAt,
+        newsletter: Boolean(input.newsletter),
+        submitted_at: submittedAt,
+        is_reconstructed: Boolean(isReconstructed)
+    }, "inquiry_submission_id");
+
+    for (let value of uniqueValues(input.pillars || [])) {
+        let pillar = await db("pillar").where({ pillar_name: pillarLabel(value) }).first();
+        if (pillar) {
+            await db("inquiry_submission_pillar").insert({
+                inquiry_submission_id: submissionId,
+                pillar_id: pillar.pillar_id
+            }).onConflict(["inquiry_submission_id", "pillar_id"]).ignore();
+        }
+    }
+    for (let value of uniqueValues(input.supports || [])) {
+        let support = await db("support_type").where({ support_name: supportLabel(value) }).first();
+        if (support) {
+            await db("inquiry_submission_support").insert({
+                inquiry_submission_id: submissionId,
+                support_type_id: support.support_type_id
+            }).onConflict(["inquiry_submission_id", "support_type_id"]).ignore();
+        }
+    }
+    return submissionId;
+}
+
+// Existing merged inquiries can only be shown as one reconstructed snapshot;
+// their earlier individual checkbox and dropdown choices were not stored.
+async function backfillInquirySubmissionHistory(db) {
+    let existing = await db("inquiry as i")
+        .join("contact as c", "c.contact_id", "i.contact_id")
+        .leftJoin("organization as o", "o.organization_id", "i.organization_id")
+        .leftJoin("prospect as p", "p.inquiry_id", "i.inquiry_id")
+        .leftJoin("inquiry_submission as saved", "saved.inquiry_id", "i.inquiry_id")
+        .whereNull("saved.inquiry_submission_id")
+        .select(
+            "i.*", "c.email", "c.first_name", "c.last_name", "c.phone", "c.country",
+            "o.organization_name", "p.prospect_id"
+        );
+    for (let row of existing) {
+        let pillars = [];
+        let supports = [];
+        if (row.prospect_id) {
+            pillars = await db("prospect_pillar")
+                .join("pillar", "pillar.pillar_id", "prospect_pillar.pillar_id")
+                .where({ prospect_id: row.prospect_id }).select("pillar.pillar_name");
+            supports = await db("prospect_support")
+                .join("support_type", "support_type.support_type_id", "prospect_support.support_type_id")
+                .where({ prospect_id: row.prospect_id }).select("support_type.support_name");
+        }
+        await saveInquirySubmissionHistory(db, row.inquiry_id, {
+            email: row.email,
+            first_name: row.first_name,
+            last_name: row.last_name,
+            phone: row.phone,
+            country: row.country,
+            organization: row.organization_name,
+            inquiryType: row.inquiry_type,
+            message: row.message,
+            source_page: row.source_page,
+            university_program: row.university_program,
+            giving_range: row.giving_range,
+            estimated_amount: row.estimated_amount,
+            currency: row.currency,
+            consent_to_contact: row.consent_to_contact,
+            consent_recorded_at: row.consent_recorded_at,
+            newsletter: row.newsletter,
+            submitted_at: row.submitted_at,
+            pillars: pillars.map(function (item) { return item.pillar_name; }),
+            supports: supports.map(function (item) { return item.support_name; })
+        }, true);
+    }
 }
 
 // sqlite insert() returns [id]. Postgres needs returning("id").
@@ -1720,12 +2016,18 @@ app.get("/contact", async (req, res) => {
     let inquiryType = inquiryTypes.includes(req.query.type) ? req.query.type : "";
     let sent = req.session.contactSent === true;
     let contactEmailSent = req.session.contactEmailSent === true;
+    let contactMerged = req.session.contactMerged === true;
+    let contactError = req.session.contactError || "";
     delete req.session.contactSent;
     delete req.session.contactEmailSent;
+    delete req.session.contactMerged;
+    delete req.session.contactError;
     await renderManagedPage("contact", res, {
         inquiryType: inquiryType,
         sent: sent,
         contactEmailSent: contactEmailSent,
+        contactMerged: contactMerged,
+        contactError: contactError,
         sourcePage: contactSourcePage(req)
     });
 });
@@ -1739,23 +2041,13 @@ app.post("/contact", async (req, res) => {
     let ip = clientIp(req);
     try {
         let db = getDb();
-        let hourAgo = new Date(Date.now() - 60 * 60 * 1000);
-        let sameIp = await db("login_attempt")
-            .where("ip_address", ip)
-            .andWhere("login_time", ">=", hourAgo)
-            .count("login_id as total")
-            .first();
-        if (Number(sameIp && sameIp.total) > 30) {
-            return res.status(429).send("Please try again later.");
-        }
-
         let email = (req.body.email || "").trim().toLowerCase();
         let person = namesFromBody(req.body, "first_name", "last_name", "name");
-        if (!email || !person.first_name || req.body.consent !== "yes") {
+        if (!validInquiryEmail(email) || !person.first_name || req.body.consent !== "yes") {
             return res.status(400).send("Name, email, and consent are required.");
         }
 
-        let createdId = await createInquiryProspect({
+        let submission = {
             first_name: person.first_name,
             last_name: person.last_name,
             email: email,
@@ -1770,21 +2062,42 @@ app.post("/contact", async (req, res) => {
             newsletter: req.body.newsletter === "yes",
             pillars: asList(req.body.pillars),
             supports: asList(req.body.supportTypes)
-        }, null);
-        await applyInquiryTriage(createdId);
+        };
+        let dailySlot = await inquiryProtection.reserveDailySlot(db, ip, new Date(), 5);
+        if (!dailySlot.allowed) {
+            req.session.contactError = "For spam protection, this form accepts up to five submissions from the same network each day. Please try again tomorrow.";
+            return res.redirect(303, "/contact");
+        }
+
+        let existing = await findPublicInquiryByEmail(email);
+        let prospectId;
+        let wasMerged = Boolean(existing);
+        if (existing) {
+            prospectId = await updateExistingPublicInquiry(existing, submission);
+        } else {
+            prospectId = await createInquiryProspect(submission, null);
+        }
+        let inquiryId = existing ? existing.inquiry_id : (await db("prospect").where({ prospect_id: prospectId }).first()).inquiry_id;
+        await saveInquirySubmissionHistory(db, inquiryId, submission, false);
+        if (!wasMerged) {
+            await applyInquiryTriage(prospectId);
+        }
 
         let contactEmailSent = false;
-        try {
-            contactEmailSent = await sendMail(
-                email,
-                "We received your message",
-                "Thank you for contacting Solomon Rise & Care. We have received your message, and our team will review it and follow up using the contact details you provided.\n\nThis is an automatic confirmation. Please do not reply to this email.\n\nSolomon Rise & Care"
-            );
-        } catch (mailError) {
-            console.error("Contact confirmation email failed:", mailError.message);
+        if (!wasMerged) {
+            try {
+                contactEmailSent = await sendMail(
+                    email,
+                    "We received your message",
+                    "Thank you for contacting Solomon Rise & Care. We have received your message, and our team will review it and follow up using the contact details you provided.\n\nThis is an automatic confirmation. Please do not reply to this email.\n\nSolomon Rise & Care"
+                );
+            } catch (mailError) {
+                console.error("Contact confirmation email failed:", mailError.message);
+            }
         }
         req.session.contactSent = true;
         req.session.contactEmailSent = contactEmailSent;
+        req.session.contactMerged = wasMerged;
         res.redirect("/contact");
     } catch (err) {
         console.error(err);
@@ -2770,6 +3083,8 @@ app.get("/admin/prospects", requireStaff, async (req, res) => {
     try {
         let list = await listProspects(req.query, req.staff.staff_id);
         let owners = await staffChoices();
+        let overdue = await flaggedInquiries.listFlaggedInquiries(getDb(), { thresholdDays: 5 });
+        let readyNewsletters = await getDb()("newsletter").where({ status: "draft" }).count("newsletter_id as total").first();
         res.render("admin-prospects", {
             staff: req.staff,
             prospects: list.rows,
@@ -2782,7 +3097,9 @@ app.get("/admin/prospects", requireStaff, async (req, res) => {
             kinds: PROSPECT_KINDS,
             pillars: PILLARS,
             canExport: req.staff.role === "admin",
-            canEdit: canEditCrm(req.staff)
+            canEdit: canEditCrm(req.staff),
+            flaggedInquiries: overdue,
+            unsentNewsletterCount: Number(readyNewsletters && readyNewsletters.total) || 0
         });
     } catch (err) {
         console.error(err);
@@ -2867,10 +3184,7 @@ app.post("/admin/prospects/new", requireStaff, requireRole("admin", "editor"), a
             supports: asList(req.body.supports)
         }, req.body.owner_staff_id || null);
         if (req.body.owner_staff_id) {
-            let owner = await getDb()("staff").where({ staff_id: req.body.owner_staff_id }).first();
-            if (owner) {
-                await sendMail(owner.email, "An inquiry was assigned to you", displayName(person) + " is now assigned to you.");
-            }
+            await sendProspectAssignmentNotice(req, prospectId, req.body.owner_staff_id);
         }
         await applyInquiryTriage(prospectId);
         await audit.recordAudit(getDb(), {
@@ -2913,6 +3227,14 @@ app.get("/admin/prospects/:id", requireStaff, async (req, res) => {
             .where("prospect_support.prospect_id", prospect.prospect_id)
             .select("support_type.support_name as support_type");
         let owners = await staffChoices();
+        let readyNewsletters = await db("newsletter").where({ status: "draft" }).count("newsletter_id as total").first();
+        let submissionCount = 0;
+        if (prospect.email) {
+            let count = await db("inquiry_submission")
+                .where({ submitted_email: inquiryProtection.normalizeEmail(prospect.email) })
+                .count("inquiry_submission_id as total").first();
+            submissionCount = Number(count && count.total) || 0;
+        }
         let sameEmail = { total: 1 };
         if (prospect.email) {
             sameEmail = await db("inquiry")
@@ -2968,8 +3290,10 @@ app.get("/admin/prospects/:id", requireStaff, async (req, res) => {
             editSection: editSection,
             canEdit: canEditCrm(req.staff),
             sameEmailCount: Number(sameEmail.total || 1),
+            submissionCount: submissionCount,
             celebrate: req.query.celebrate === "1" && (prospect.current_status || "") === "Closed",
             hasGeminiKey: Boolean(process.env.GEMINI_API_KEY),
+            unsentNewsletterCount: Number(readyNewsletters && readyNewsletters.total) || 0,
             draftError: req.query.error || "",
             draftSent: req.query.sent === "1",
             triageSaved: req.query.triage === "1",
@@ -2978,6 +3302,43 @@ app.get("/admin/prospects/:id", requireStaff, async (req, res) => {
     } catch (err) {
         console.error(err);
         res.status(503).send("The prospect could not be loaded.");
+    }
+});
+
+app.get("/admin/prospects/:id/submissions", requireStaff, async (req, res) => {
+    try {
+        let db = getDb();
+        let prospect = await loadProspectRecord(req.params.id);
+        if (!prospect) return res.status(404).send("Inquiry not found.");
+        let email = inquiryProtection.normalizeEmail(prospect.email);
+        let rows = await db("inquiry_submission as submission")
+            .leftJoin("prospect as linked_prospect", "linked_prospect.inquiry_id", "submission.inquiry_id")
+            .where(function () {
+                if (email) this.where("submission.submitted_email", email);
+                this.orWhere("submission.inquiry_id", prospect.inquiry_id);
+            })
+            .select("submission.*", "linked_prospect.prospect_id")
+            .orderBy("submission.submitted_at", "desc")
+            .orderBy("submission.inquiry_submission_id", "desc");
+        for (let row of rows) {
+            row.pillars = await db("inquiry_submission_pillar as selected")
+                .join("pillar", "pillar.pillar_id", "selected.pillar_id")
+                .where({ "selected.inquiry_submission_id": row.inquiry_submission_id })
+                .select("pillar.pillar_name");
+            row.supports = await db("inquiry_submission_support as selected")
+                .join("support_type", "support_type.support_type_id", "selected.support_type_id")
+                .where({ "selected.inquiry_submission_id": row.inquiry_submission_id })
+                .select("support_type.support_name");
+        }
+        res.render("admin-prospect-submissions", {
+            staff: req.staff,
+            prospect: prospect,
+            email: email,
+            submissions: rows
+        });
+    } catch (err) {
+        console.error("Inquiry submission history could not be loaded:", err && err.message);
+        res.status(503).send("Submission history could not be loaded.");
     }
 });
 
@@ -3070,14 +3431,16 @@ app.post("/admin/prospects/:id/triage", requireStaff, requireRole("admin", "edit
             spam_guess: isSpam ? "likely" : null
         });
         if (PILLARS.indexOf(pillarName) !== -1) await savePrimaryPillar(previous.prospect_id, pillarName);
-        await db("prospect").where({ prospect_id: previous.prospect_id }).update({
-            owner_staff_id: ownerId
-        });
-        if (ownerId && String(ownerId) !== String(previous.owner_staff_id || "")) {
-            let owner = await db("staff").where({ staff_id: ownerId }).first();
-            if (owner) {
-                await sendMail(owner.email, "An inquiry was assigned to you", displayName(previous) + " is now assigned to you.");
-            }
+        let ownerChanged = String(ownerId || "") !== String(previous.owner_staff_id || "");
+        let ownerUpdate = { owner_staff_id: ownerId };
+        if (ownerChanged) {
+            ownerUpdate.owner_assigned_at = ownerId ? new Date() : null;
+            ownerUpdate.assignment_reminder_claimed_at = null;
+            ownerUpdate.assignment_reminder_sent_at = null;
+        }
+        await db("prospect").where({ prospect_id: previous.prospect_id }).update(ownerUpdate);
+        if (ownerId && ownerChanged) {
+            await sendProspectAssignmentNotice(req, previous.prospect_id, ownerId);
         }
         await logTriageOverrides(previous.prospect_id, req.staff.staff_id, {
             inquiry_type: inquiryType,
@@ -3128,14 +3491,17 @@ app.post("/admin/prospects/:id/status", requireStaff, requireRole("admin", "edit
 app.post("/admin/prospects/:id/owner", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     let db = getDb();
     let previous = await loadProspectRecord(req.params.id);
-    await db("prospect").where({ prospect_id: req.params.id }).update({
-        owner_staff_id: req.body.owner_staff_id || null
-    });
+    let ownerId = req.body.owner_staff_id || null;
+    let ownerChanged = previous && String(ownerId || "") !== String(previous.owner_staff_id || "");
+    let ownerUpdate = { owner_staff_id: ownerId };
+    if (ownerChanged) {
+        ownerUpdate.owner_assigned_at = ownerId ? new Date() : null;
+        ownerUpdate.assignment_reminder_claimed_at = null;
+        ownerUpdate.assignment_reminder_sent_at = null;
+    }
+    await db("prospect").where({ prospect_id: req.params.id }).update(ownerUpdate);
     if (req.body.owner_staff_id && previous && String(req.body.owner_staff_id) !== String(previous.owner_staff_id || "")) {
-        let owner = await db("staff").where({ staff_id: req.body.owner_staff_id }).first();
-        if (owner) {
-            await sendMail(owner.email, "A prospect was assigned to you", (displayName(previous) || "A prospect") + " is now assigned to you.");
-        }
+        await sendProspectAssignmentNotice(req, req.params.id, req.body.owner_staff_id);
     }
     let afterOwner = await loadProspectRecord(req.params.id);
     if (afterOwner) {
@@ -3148,6 +3514,139 @@ app.post("/admin/prospects/:id/owner", requireStaff, requireRole("admin", "edito
         recordId: req.params.id
     });
     res.redirect("/admin/prospects/" + req.params.id);
+});
+
+// Staff review, editing, and delivery controls for AI drafted newsletters.
+app.get("/admin/newsletters", requireStaff, async (req, res) => {
+    try {
+        let db = getDb();
+        let drafts = await newsletters.listDrafts(db);
+        let selectedNewsletter = req.query.id
+            ? await newsletters.getDraft(db, req.query.id)
+            : drafts.find(function (draft) { return draft.status === "draft" || draft.status === "error"; }) || drafts[0] || null;
+        let recipients = await newsletters.listNewsletterRecipients(db);
+        let readyCount = drafts.filter(function (draft) { return draft.status === "draft"; }).length;
+        res.render("admin-newsletters", {
+            staff: req.staff,
+            drafts: drafts,
+            selectedNewsletter: selectedNewsletter,
+            unsentNewsletterCount: readyCount,
+            recipientCount: recipients.length,
+            hasGeminiKey: Boolean(process.env.GEMINI_API_KEY),
+            canEdit: canEditCrm(req.staff),
+            newsletterError: req.query.error || "",
+            newsletterNotice: req.query.sent === "1" ? "Newsletter sent successfully." : (req.query.saved === "1" ? "Draft saved." : ""),
+            dateStart: req.query.date_start || "",
+            dateEnd: req.query.date_end || ""
+        });
+    } catch (err) {
+        console.error("Newsletters could not be loaded:", err && err.message);
+        res.status(503).send("Newsletters could not be loaded.");
+    }
+});
+
+app.post("/admin/newsletters/draft", requireStaff, requireRole("admin", "editor"), async (req, res) => {
+    if (!process.env.GEMINI_API_KEY) return res.redirect("/admin/newsletters?error=nokey");
+    try {
+        let startDate = String(req.body.date_start || "");
+        let endDate = String(req.body.date_end || "");
+        newsletters.validateRange(startDate, endDate);
+        let days = (Date.parse(endDate + "T00:00:00Z") - Date.parse(startDate + "T00:00:00Z")) / 86400000;
+        if (days > 366) return res.redirect("/admin/newsletters?error=range");
+        let draft = await newsletters.createManualDraft(getDb(), {
+            startDate: startDate,
+            endDate: endDate,
+            generatedBy: req.staff.staff_id,
+            apiKey: process.env.GEMINI_API_KEY
+        });
+        res.redirect("/admin/newsletters?id=" + draft.newsletter_id);
+    } catch (err) {
+        console.error("Manual newsletter draft failed:", err && (err.code || err.message));
+        res.redirect("/admin/newsletters?error=draft");
+    }
+});
+
+app.post("/admin/newsletters/:id/save", requireStaff, requireRole("admin", "editor"), async (req, res) => {
+    let subject = String(req.body.subject || "").trim().slice(0, 200);
+    let body = String(req.body.body || "").trim().slice(0, 12000);
+    if (!subject || !body) return res.redirect("/admin/newsletters?id=" + encodeURIComponent(req.params.id) + "&error=draft");
+    let updated = await getDb()("newsletter").where({ newsletter_id: req.params.id, status: "draft" })
+        .update({ subject: subject, body: body });
+    if (!updated) return res.status(404).send("Draft not found or already sent.");
+    res.redirect("/admin/newsletters?id=" + encodeURIComponent(req.params.id) + "&saved=1");
+});
+
+app.post("/admin/newsletters/:id/send", requireStaff, requireRole("admin", "editor"), async (req, res) => {
+    let db = getDb();
+    let draft = await newsletters.getDraft(db, req.params.id);
+    if (!draft || draft.status !== "draft") return res.status(404).send("Draft not found or already sent.");
+    if (!process.env.SMTP_HOST) return res.redirect("/admin/newsletters?id=" + encodeURIComponent(req.params.id) + "&error=send");
+    let recipients = await newsletters.listNewsletterRecipients(db);
+    let now = new Date();
+    try {
+        for (let recipient of recipients) {
+            let email = String(recipient.email || "").trim().toLowerCase();
+            if (!email) continue;
+            await db("newsletter_delivery").insert({
+                newsletter_id: draft.newsletter_id,
+                email: email,
+                recipient_name: recipient.name || null,
+                delivery_status: "pending"
+            }).onConflict(["newsletter_id", "email"]).ignore();
+        }
+        let currentEmails = recipients.map(function (recipient) { return String(recipient.email || "").trim().toLowerCase(); }).filter(Boolean);
+        if (currentEmails.length) {
+            await db("newsletter_delivery").where({ newsletter_id: draft.newsletter_id })
+                .whereIn("delivery_status", ["pending", "failed", "sending"])
+                .whereNotIn("email", currentEmails).update({ delivery_status: "skipped", last_error: "Subscription was withdrawn before send." });
+        } else {
+            await db("newsletter_delivery").where({ newsletter_id: draft.newsletter_id })
+                .whereIn("delivery_status", ["pending", "failed", "sending"])
+                .update({ delivery_status: "skipped", last_error: "No current opted-in recipient." });
+        }
+
+        let deliveries = await db("newsletter_delivery").where({ newsletter_id: draft.newsletter_id })
+            .whereIn("email", currentEmails).where(function () {
+                this.whereIn("delivery_status", ["pending", "failed"])
+                    .orWhere(function () { this.where("delivery_status", "sending").andWhere("claimed_at", "<", new Date(now.getTime() - 60 * 60 * 1000)); });
+            });
+        let hadFailure = false;
+        for (let delivery of deliveries) {
+            let claimedAt = new Date();
+            let claim = await db("newsletter_delivery")
+                .where({ newsletter_id: draft.newsletter_id, email: delivery.email })
+                .where(function () {
+                    this.whereIn("delivery_status", ["pending", "failed"])
+                        .orWhere(function () { this.where("delivery_status", "sending").andWhere("claimed_at", "<", new Date(now.getTime() - 60 * 60 * 1000)); });
+                })
+                .update({ delivery_status: "sending", claimed_at: claimedAt, last_error: null });
+            if (!claim) continue;
+            let name = delivery.recipient_name || "there";
+            let text = "Hello " + name + ",\n\n" + draft.body + "\n\nSolomon Rise & Care";
+            let htmlBody = htmlEscape(draft.body).replace(/\r?\n/g, "<br>");
+            let html = '<div style="font-family:Arial,sans-serif;color:#1c1917;line-height:1.6"><p>Hello ' + htmlEscape(name) + ',</p><p>' + htmlBody + '</p><p>Solomon Rise &amp; Care</p></div>';
+            try {
+                await sendMail(delivery.email, draft.subject, text, { html: html });
+                await db("newsletter_delivery").where({ newsletter_id: draft.newsletter_id, email: delivery.email })
+                    .update({ delivery_status: "sent", sent_at: new Date(), last_error: null });
+            } catch (err) {
+                hadFailure = true;
+                await db("newsletter_delivery").where({ newsletter_id: draft.newsletter_id, email: delivery.email })
+                    .update({ delivery_status: "failed", last_error: String(err.message || "send_failed").slice(0, 1000) });
+                console.error("Newsletter delivery failed:", delivery.email, err && err.message);
+            }
+        }
+        let pending = await db("newsletter_delivery").where({ newsletter_id: draft.newsletter_id }).whereIn("delivery_status", ["pending", "failed", "sending"]).count("email as total").first();
+        if (!hadFailure && Number(pending && pending.total) === 0) {
+            await db("newsletter").where({ newsletter_id: draft.newsletter_id, status: "draft" })
+                .update({ status: "sent", sent_at: new Date() });
+            return res.redirect("/admin/newsletters?id=" + encodeURIComponent(req.params.id) + "&sent=1");
+        }
+        return res.redirect("/admin/newsletters?id=" + encodeURIComponent(req.params.id) + "&error=send");
+    } catch (err) {
+        console.error("Newsletter send failed:", err && err.message);
+        return res.redirect("/admin/newsletters?id=" + encodeURIComponent(req.params.id) + "&error=send");
+    }
 });
 
 app.post("/admin/prospects/:id/notes", requireStaff, requireRole("admin", "editor"), async (req, res) => {
@@ -3626,6 +4125,21 @@ if (require.main === module) {
     const server = app.listen(process.env.PORT || 3000, "0.0.0.0", async () => {
         try {
             await ensureTables();
+            await generateWeeklyNewsletter();
+            sendOverdueAssignmentReminders().catch(function (err) {
+                console.error("Assignment reminder check failed:", err && err.message);
+            });
+            setInterval(generateWeeklyNewsletter, 12 * 60 * 60 * 1000).unref();
+            setInterval(function () {
+                sendOverdueAssignmentReminders().catch(function (err) {
+                    console.error("Assignment reminder check failed:", err && err.message);
+                });
+            }, 60 * 60 * 1000).unref();
+            setInterval(function () {
+                inquiryProtection.removeExpiredCounters(getDb()).catch(function (err) {
+                    console.error("Inquiry rate-limit cleanup failed:", err && err.message);
+                });
+            }, 24 * 60 * 60 * 1000).unref();
             console.log("INTEX listening");
         } catch (err) {
             console.error("Database tables could not be created", err.message);

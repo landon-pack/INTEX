@@ -38,6 +38,7 @@
     </header>
     <nav class="sf-appnav" aria-label="Staff">
         <a href="/admin/prospects" aria-current="page">Inquiries</a>
+        <a href="/admin/newsletters">Newsletters<% if (typeof unsentNewsletterCount !== "undefined" && unsentNewsletterCount) { %><span class="newsletter-bell" aria-label="<%= unsentNewsletterCount %> draft newsletter ready">&#128276;</span><% } %></a>
         <% if (staff.role === "admin") { %>
         <a href="/admin/pages">Pages</a>
         <% } %>
@@ -64,6 +65,7 @@
                 <% if (canEdit && editSection !== "name") { %>
                 <a class="sf-btn" href="/admin/prospects/<%= prospect.prospect_id %>?edit=name">Edit</a>
                 <% } %>
+                <a class="sf-btn" href="/admin/prospects/<%= prospect.prospect_id %>/submissions">View submission history (<%= submissionCount || 0 %>)</a>
                 <a class="sf-btn" href="/admin/prospects">Back to list</a>
             </div>
             <% if (canEdit && editSection === "name") { %>
