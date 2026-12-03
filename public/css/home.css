@@ -164,7 +164,15 @@
     border-bottom:1px solid #d5ded9
 }
 .home-page .stats-live{
-    grid-template-columns:repeat(4,minmax(0,1fr))
+    grid-template-columns:repeat(3,minmax(0,1fr))
+}
+.home-field-results{
+    margin-top:24px
+}
+.home-field-results h3{
+    font-size:.9rem;
+    font-weight:600;
+    margin:0 0 16px
 }
 .home-page .stats-reported{
     grid-template-columns:repeat(5,minmax(0,1fr))

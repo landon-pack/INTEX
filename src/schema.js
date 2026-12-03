@@ -178,6 +178,9 @@ async function createAppTables(db) {
         table.integer("entry_id").notNullable().references("entry_id").inTable("field_entry");
         table.integer("photo_order").notNullable().defaultTo(1);
         table.text("photo_file_key").notNullable();
+        table.smallint("crop_x").notNullable().defaultTo(50);
+        table.smallint("crop_y").notNullable().defaultTo(50);
+        table.smallint("crop_zoom").notNullable().defaultTo(100);
         table.text("caption");
         table.timestamp("uploaded_at").defaultTo(db.fn.now());
         table.unique(["entry_id", "photo_order"]);
@@ -474,6 +477,26 @@ async function migrateFieldColumns(db) {
     await addColumnIfMissing(db, "block", "photo_layout", function (table) {
         table.text("photo_layout");
     });
+    // Old and newly uploaded photos start with a centered preview at normal size.
+    for (const [column, initial] of [["crop_x", 50], ["crop_y", 50], ["crop_zoom", 100]]) {
+        await addColumnIfMissing(db, "entry_photo", column, function (table) {
+            table.smallint(column).notNullable().defaultTo(initial);
+        });
+    }
+    if (!(await db.schema.hasTable("staff_invoice_adjustment"))) {
+        await db.schema.createTable("staff_invoice_adjustment", function (table) {
+            table.increments("adjustment_id");
+            table.integer("staff_id").notNullable().references("staff_id").inTable("staff");
+            table.date("period_start").notNullable();
+            table.date("period_end").notNullable();
+            table.decimal("extra_amount", 12, 2).notNullable().defaultTo(0);
+            table.string("currency", 3).notNullable();
+            table.string("note", 250);
+            table.integer("updated_by").references("staff_id").inTable("staff");
+            table.timestamp("updated_at").notNullable().defaultTo(db.fn.now());
+            table.unique(["staff_id", "period_start", "period_end"]);
+        });
+    }
     await addColumnIfMissing(db, "prospect", "owner_assigned_at", function (table) {
         table.timestamp("owner_assigned_at");
     });

@@ -16,6 +16,9 @@ function mapEntries() {
             description: row.dataset.description,
             story: row.dataset.story,
             photoUrl: row.dataset.photoUrl,
+            cropX: row.dataset.cropX,
+            cropY: row.dataset.cropY,
+            cropZoom: row.dataset.cropZoom,
             photoCaption: row.dataset.photoCaption,
             cardId: row.dataset.cardId
         };
@@ -95,10 +98,16 @@ function makeProjectDetails(entry) {
     let content = document.createElement("div");
     content.className = "impact-info-window";
     if (entry.photoUrl) {
+        let frame = document.createElement("div");
+        frame.className = "field-photo-frame";
+        frame.style.setProperty("--crop-x", entry.cropX + "%");
+        frame.style.setProperty("--crop-y", entry.cropY + "%");
+        frame.style.setProperty("--crop-scale", entry.cropZoom / 100);
         let image = document.createElement("img");
         image.src = entry.photoUrl;
         image.alt = entry.photoCaption || ("Approved field photo for " + entry.title);
-        content.appendChild(image);
+        frame.appendChild(image);
+        content.appendChild(frame);
     }
 
     let kind = document.createElement("p");

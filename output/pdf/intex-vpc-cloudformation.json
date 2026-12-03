@@ -1,0 +1,615 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Portable INTEX VPC: six subnets, two available AZs, isolated data tier, no paid NAT. Deploy in a region with at least two AZs.",
+  "Resources": {
+    "Vpc": {
+      "Type": "AWS::EC2::VPC",
+      "Properties": {
+        "CidrBlock": "172.22.0.0/20",
+        "EnableDnsSupport": true,
+        "EnableDnsHostnames": true,
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "intex-vpc"
+          },
+          {
+            "Key": "Project",
+            "Value": "INTEX"
+          }
+        ]
+      }
+    },
+    "InternetGateway": {
+      "Type": "AWS::EC2::InternetGateway",
+      "Properties": {
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "intex-igw"
+          },
+          {
+            "Key": "Project",
+            "Value": "INTEX"
+          }
+        ]
+      }
+    },
+    "GatewayAttachment": {
+      "Type": "AWS::EC2::VPCGatewayAttachment",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "InternetGatewayId": {
+          "Ref": "InternetGateway"
+        }
+      }
+    },
+    "EdgeASubnet": {
+      "Type": "AWS::EC2::Subnet",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "CidrBlock": "172.22.0.0/26",
+        "AvailabilityZone": {
+          "Fn::Select": [
+            0,
+            {
+              "Fn::GetAZs": ""
+            }
+          ]
+        },
+        "MapPublicIpOnLaunch": false,
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "intex-edge-a"
+          },
+          {
+            "Key": "Project",
+            "Value": "INTEX"
+          }
+        ]
+      }
+    },
+    "EdgeARoutes": {
+      "Type": "AWS::EC2::RouteTable",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "intex-edge-a-rt"
+          },
+          {
+            "Key": "Project",
+            "Value": "INTEX"
+          }
+        ]
+      }
+    },
+    "EdgeAAssociation": {
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+      "Properties": {
+        "SubnetId": {
+          "Ref": "EdgeASubnet"
+        },
+        "RouteTableId": {
+          "Ref": "EdgeARoutes"
+        }
+      }
+    },
+    "EdgeAInternetRoute": {
+      "Type": "AWS::EC2::Route",
+      "Properties": {
+        "RouteTableId": {
+          "Ref": "EdgeARoutes"
+        },
+        "DestinationCidrBlock": "0.0.0.0/0",
+        "GatewayId": {
+          "Ref": "InternetGateway"
+        }
+      },
+      "DependsOn": "GatewayAttachment"
+    },
+    "EdgeBSubnet": {
+      "Type": "AWS::EC2::Subnet",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "CidrBlock": "172.22.0.64/26",
+        "AvailabilityZone": {
+          "Fn::Select": [
+            1,
+            {
+              "Fn::GetAZs": ""
+            }
+          ]
+        },
+        "MapPublicIpOnLaunch": false,
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "intex-edge-b"
+          },
+          {
+            "Key": "Project",
+            "Value": "INTEX"
+          }
+        ]
+      }
+    },
+    "EdgeBRoutes": {
+      "Type": "AWS::EC2::RouteTable",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "intex-edge-b-rt"
+          },
+          {
+            "Key": "Project",
+            "Value": "INTEX"
+          }
+        ]
+      }
+    },
+    "EdgeBAssociation": {
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+      "Properties": {
+        "SubnetId": {
+          "Ref": "EdgeBSubnet"
+        },
+        "RouteTableId": {
+          "Ref": "EdgeBRoutes"
+        }
+      }
+    },
+    "EdgeBInternetRoute": {
+      "Type": "AWS::EC2::Route",
+      "Properties": {
+        "RouteTableId": {
+          "Ref": "EdgeBRoutes"
+        },
+        "DestinationCidrBlock": "0.0.0.0/0",
+        "GatewayId": {
+          "Ref": "InternetGateway"
+        }
+      },
+      "DependsOn": "GatewayAttachment"
+    },
+    "AppASubnet": {
+      "Type": "AWS::EC2::Subnet",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "CidrBlock": "172.22.2.0/24",
+        "AvailabilityZone": {
+          "Fn::Select": [
+            0,
+            {
+              "Fn::GetAZs": ""
+            }
+          ]
+        },
+        "MapPublicIpOnLaunch": false,
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "intex-app-a"
+          },
+          {
+            "Key": "Project",
+            "Value": "INTEX"
+          }
+        ]
+      }
+    },
+    "AppARoutes": {
+      "Type": "AWS::EC2::RouteTable",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "intex-app-a-rt"
+          },
+          {
+            "Key": "Project",
+            "Value": "INTEX"
+          }
+        ]
+      }
+    },
+    "AppAAssociation": {
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+      "Properties": {
+        "SubnetId": {
+          "Ref": "AppASubnet"
+        },
+        "RouteTableId": {
+          "Ref": "AppARoutes"
+        }
+      }
+    },
+    "AppAInternetRoute": {
+      "Type": "AWS::EC2::Route",
+      "Properties": {
+        "RouteTableId": {
+          "Ref": "AppARoutes"
+        },
+        "DestinationCidrBlock": "0.0.0.0/0",
+        "GatewayId": {
+          "Ref": "InternetGateway"
+        }
+      },
+      "DependsOn": "GatewayAttachment"
+    },
+    "AppBSubnet": {
+      "Type": "AWS::EC2::Subnet",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "CidrBlock": "172.22.3.0/24",
+        "AvailabilityZone": {
+          "Fn::Select": [
+            1,
+            {
+              "Fn::GetAZs": ""
+            }
+          ]
+        },
+        "MapPublicIpOnLaunch": false,
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "intex-app-b"
+          },
+          {
+            "Key": "Project",
+            "Value": "INTEX"
+          }
+        ]
+      }
+    },
+    "AppBRoutes": {
+      "Type": "AWS::EC2::RouteTable",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "intex-app-b-rt"
+          },
+          {
+            "Key": "Project",
+            "Value": "INTEX"
+          }
+        ]
+      }
+    },
+    "AppBAssociation": {
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+      "Properties": {
+        "SubnetId": {
+          "Ref": "AppBSubnet"
+        },
+        "RouteTableId": {
+          "Ref": "AppBRoutes"
+        }
+      }
+    },
+    "AppBInternetRoute": {
+      "Type": "AWS::EC2::Route",
+      "Properties": {
+        "RouteTableId": {
+          "Ref": "AppBRoutes"
+        },
+        "DestinationCidrBlock": "0.0.0.0/0",
+        "GatewayId": {
+          "Ref": "InternetGateway"
+        }
+      },
+      "DependsOn": "GatewayAttachment"
+    },
+    "DataASubnet": {
+      "Type": "AWS::EC2::Subnet",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "CidrBlock": "172.22.8.0/25",
+        "AvailabilityZone": {
+          "Fn::Select": [
+            0,
+            {
+              "Fn::GetAZs": ""
+            }
+          ]
+        },
+        "MapPublicIpOnLaunch": false,
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "intex-data-a"
+          },
+          {
+            "Key": "Project",
+            "Value": "INTEX"
+          }
+        ]
+      }
+    },
+    "DataARoutes": {
+      "Type": "AWS::EC2::RouteTable",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "intex-data-a-rt"
+          },
+          {
+            "Key": "Project",
+            "Value": "INTEX"
+          }
+        ]
+      }
+    },
+    "DataAAssociation": {
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+      "Properties": {
+        "SubnetId": {
+          "Ref": "DataASubnet"
+        },
+        "RouteTableId": {
+          "Ref": "DataARoutes"
+        }
+      }
+    },
+    "DataBSubnet": {
+      "Type": "AWS::EC2::Subnet",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "CidrBlock": "172.22.8.128/25",
+        "AvailabilityZone": {
+          "Fn::Select": [
+            1,
+            {
+              "Fn::GetAZs": ""
+            }
+          ]
+        },
+        "MapPublicIpOnLaunch": false,
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "intex-data-b"
+          },
+          {
+            "Key": "Project",
+            "Value": "INTEX"
+          }
+        ]
+      }
+    },
+    "DataBRoutes": {
+      "Type": "AWS::EC2::RouteTable",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "intex-data-b-rt"
+          },
+          {
+            "Key": "Project",
+            "Value": "INTEX"
+          }
+        ]
+      }
+    },
+    "DataBAssociation": {
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+      "Properties": {
+        "SubnetId": {
+          "Ref": "DataBSubnet"
+        },
+        "RouteTableId": {
+          "Ref": "DataBRoutes"
+        }
+      }
+    },
+    "S3Endpoint": {
+      "Type": "AWS::EC2::VPCEndpoint",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "VpcEndpointType": "Gateway",
+        "ServiceName": {
+          "Fn::Sub": "com.amazonaws.${AWS::Region}.s3"
+        },
+        "RouteTableIds": [
+          {
+            "Ref": "AppARoutes"
+          },
+          {
+            "Ref": "AppBRoutes"
+          }
+        ]
+      }
+    },
+    "LoadBalancerSecurityGroup": {
+      "Type": "AWS::EC2::SecurityGroup",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "GroupDescription": "Public HTTP redirect and HTTPS entry",
+        "SecurityGroupIngress": [
+          {
+            "IpProtocol": "tcp",
+            "FromPort": 80,
+            "ToPort": 80,
+            "CidrIp": "0.0.0.0/0"
+          },
+          {
+            "IpProtocol": "tcp",
+            "FromPort": 443,
+            "ToPort": 443,
+            "CidrIp": "0.0.0.0/0"
+          }
+        ],
+        "SecurityGroupEgress": [
+          {
+            "IpProtocol": "tcp",
+            "FromPort": 80,
+            "ToPort": 80,
+            "CidrIp": "172.22.2.0/23"
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "intex-alb-sg"
+          },
+          {
+            "Key": "Project",
+            "Value": "INTEX"
+          }
+        ]
+      }
+    },
+    "ApplicationSecurityGroup": {
+      "Type": "AWS::EC2::SecurityGroup",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "GroupDescription": "INTEX app accepts HTTP only from the load balancer; no SSH",
+        "SecurityGroupIngress": [
+          {
+            "IpProtocol": "tcp",
+            "FromPort": 80,
+            "ToPort": 80,
+            "SourceSecurityGroupId": {
+              "Ref": "LoadBalancerSecurityGroup"
+            }
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "intex-app-sg"
+          },
+          {
+            "Key": "Project",
+            "Value": "INTEX"
+          }
+        ]
+      }
+    },
+    "DatabaseSecurityGroup": {
+      "Type": "AWS::EC2::SecurityGroup",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "GroupDescription": "PostgreSQL only from application instances",
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "intex-data-sg"
+          },
+          {
+            "Key": "Project",
+            "Value": "INTEX"
+          }
+        ],
+        "SecurityGroupIngress": [
+          {
+            "IpProtocol": "tcp",
+            "FromPort": 5432,
+            "ToPort": 5432,
+            "SourceSecurityGroupId": {
+              "Ref": "ApplicationSecurityGroup"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "EdgeASubnet": {
+      "Value": {
+        "Ref": "EdgeASubnet"
+      }
+    },
+    "EdgeBSubnet": {
+      "Value": {
+        "Ref": "EdgeBSubnet"
+      }
+    },
+    "AppASubnet": {
+      "Value": {
+        "Ref": "AppASubnet"
+      }
+    },
+    "AppBSubnet": {
+      "Value": {
+        "Ref": "AppBSubnet"
+      }
+    },
+    "DataASubnet": {
+      "Value": {
+        "Ref": "DataASubnet"
+      }
+    },
+    "DataBSubnet": {
+      "Value": {
+        "Ref": "DataBSubnet"
+      }
+    },
+    "VpcId": {
+      "Value": {
+        "Ref": "Vpc"
+      }
+    },
+    "LoadBalancerSecurityGroup": {
+      "Value": {
+        "Ref": "LoadBalancerSecurityGroup"
+      }
+    },
+    "ApplicationSecurityGroup": {
+      "Value": {
+        "Ref": "ApplicationSecurityGroup"
+      }
+    },
+    "DatabaseSecurityGroup": {
+      "Value": {
+        "Ref": "DatabaseSecurityGroup"
+      }
+    }
+  }
+}

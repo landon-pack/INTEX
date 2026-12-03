@@ -85,7 +85,7 @@ app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 app.locals.groupPageBlocks = pageTemplates.groupBlocks;
 app.locals.pagePhotoLayout = pageTemplates.photoLayout;
-app.locals.localEmployeeCount = 112;
+app.locals.localEmployeeCount = 110;
 
 // One local stylesheet. Cache it so a return visit does not download it again.
 app.use(function (req, res, next) {
@@ -3630,9 +3630,9 @@ app.get("/admin/newsletters", requireStaff, async (req, res) => {
     try {
         let db = getDb();
         let drafts = await newsletters.listDrafts(db);
-        let selectedNewsletter = req.query.id
+        let selectedNewsletter = req.query.preview === "1" && req.query.id
             ? await newsletters.getDraft(db, req.query.id)
-            : drafts.find(function (draft) { return draft.status === "draft" || draft.status === "error"; }) || drafts[0] || null;
+            : null;
         let recipients = await newsletters.listNewsletterRecipients(db);
         let readyCount = drafts.filter(function (draft) { return draft.status === "draft"; }).length;
         res.render("admin-newsletters", {
@@ -4025,6 +4025,51 @@ app.post("/admin/staff/new", requireStaff, requireRole("admin"), async (req, res
     }
 });
 
+app.post("/admin/staff/invoice/adjustment", requireStaff, requireRole("admin"), async (req, res) => {
+    let start = fieldWork.asDate(req.body.start);
+    let end = fieldWork.asDate(req.body.end);
+    let staffId = Number(req.body.staff_id);
+    let extra = Number(req.body.extra_amount);
+    let note = String(req.body.note || "").trim().slice(0, 250);
+    if (!start || !end || start > end || !Number.isSafeInteger(staffId) || staffId < 1 || !Number.isFinite(extra) || extra < 0 || extra > 100000000) {
+        return res.status(400).send("Enter a valid invoice period, staff member, and nonnegative extra amount.");
+    }
+    let person = await getDb()("staff").where({ staff_id: staffId }).first();
+    if (!person) return res.status(404).send("Staff member not found.");
+    let currency = (person.wage_currency || "SBD").trim().slice(0, 3).toUpperCase() || "SBD";
+    await getDb()("staff_invoice_adjustment").insert({ staff_id: staffId, period_start: start, period_end: end, extra_amount: Math.round(extra * 100) / 100, currency: currency, note: note || null, updated_by: req.staff.staff_id, updated_at: new Date() })
+        .onConflict(["staff_id", "period_start", "period_end"]).merge(["extra_amount", "currency", "note", "updated_by", "updated_at"]);
+    await audit.recordAudit(getDb(), { staffId: req.staff.staff_id, actionName: "Updated invoice bonus", recordType: "staff", recordId: staffId, details: start + " to " + end + ": " + extra + " " + currency + (note ? " — " + note : "") });
+    res.redirect("/admin/staff/invoice?start=" + encodeURIComponent(start) + "&end=" + encodeURIComponent(end));
+});
+
+app.get("/admin/staff/invoice.csv", requireStaff, requireRole("admin"), async (req, res) => {
+    let start = fieldWork.asDate(req.query.start), end = fieldWork.asDate(req.query.end);
+    if (!start || !end || start > end) return res.status(400).send("Choose a valid invoice period.");
+    let hours = await fieldWork.hoursByStaffInRange(getDb(), start, end);
+    let people = hours.length ? await getDb()("staff").whereIn("staff_id", hours.map(row => row.staff_id)) : [];
+    let adjustments = await getDb()("staff_invoice_adjustment").where({ period_start: start, period_end: end });
+    let personById = Object.fromEntries(people.map(person => [String(person.staff_id), person]));
+    let adjustmentById = Object.fromEntries(adjustments.map(row => [String(row.staff_id), row]));
+    let csv = [['Staff','Period start','Period end','Hours','Hourly wage','Base amount','Bonus','Bonus note','Currency','Total owed']];
+    let totals = {};
+    for (let item of hours) {
+        let person = personById[String(item.staff_id)];
+        let wage = person ? fieldWork.asNumber(person.hourly_wage) : null;
+        if (wage == null) return res.status(400).send("Set an hourly wage for every staff member before exporting this invoice.");
+        let bonus = adjustmentById[String(item.staff_id)];
+        let extra = bonus ? Number(bonus.extra_amount) || 0 : 0;
+        let currency = person.wage_currency || 'SBD';
+        let baseCents = Math.round(item.hours * wage * 100);
+        let totalCents = baseCents + Math.round(extra * 100);
+        csv.push([displayName(person), start, end, item.hours, wage, baseCents / 100, extra, bonus && bonus.note || '', currency, totalCents / 100]);
+        totals[currency] = (totals[currency] || 0) + totalCents;
+    }
+    for (let currency of Object.keys(totals).sort()) csv.push(['GRAND TOTAL', start, end, '', '', '', '', '', currency, totals[currency] / 100]);
+    let escapeCsv = value => '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"';
+    res.set('Content-Type','text/csv; charset=utf-8').set('Content-Disposition','attachment; filename="staff-invoice-' + start + '-to-' + end + '.csv"').send(csv.map(row => row.map(escapeCsv).join(',')).join('\r\n') + '\r\n');
+});
+
 app.get("/admin/staff/invoice", requireStaff, requireRole("admin"), async (req, res) => {
     let start = fieldWork.asDate(req.query.start);
     let end = fieldWork.asDate(req.query.end);
@@ -4044,7 +4089,7 @@ app.get("/admin/staff/invoice", requireStaff, requireRole("admin"), async (req, 
                 byId[String(person.staff_id)] = withDisplayName(person);
             });
             let byCurrency = {};
-            rows = hours.map(function (item) {
+            let rowsForPeriod = hours.map(function (item) {
                 let person = byId[String(item.staff_id)];
                 let wage = person ? fieldWork.asNumber(person.hourly_wage) : null;
                 let currency = (person && person.wage_currency ? String(person.wage_currency) : "SBD").trim() || "SBD";
@@ -4054,6 +4099,7 @@ app.get("/admin/staff/invoice", requireStaff, requireRole("admin"), async (req, 
                     byCurrency[currency] += amount;
                 }
                 return {
+                    staffId: item.staff_id,
                     name: person ? person.name : "Staff",
                     hours: item.hours,
                     wage: wage,
@@ -4062,13 +4108,27 @@ app.get("/admin/staff/invoice", requireStaff, requireRole("admin"), async (req, 
                     wageMissing: wage == null
                 };
             });
-            rows.sort(function (a, b) {
+            rowsForPeriod.sort(function (a, b) {
                 return a.name.localeCompare(b.name);
+            });
+            let adjustments = await getDb()("staff_invoice_adjustment").where({ period_start: start, period_end: end });
+            let adjustmentsByStaff = {};
+            adjustments.forEach(function (item) { adjustmentsByStaff[String(item.staff_id)] = item; });
+            rows = rowsForPeriod;
+            byCurrency = {};
+            rows.forEach(function (row) {
+                let item = adjustmentsByStaff[String(row.staffId)];
+                let baseCents = row.amount == null ? null : Math.round(row.amount * 100);
+                let extraCents = item ? Math.round(Number(item.extra_amount) * 100) : 0;
+                row.extraAmount = extraCents / 100;
+                row.extraNote = item ? item.note || "" : "";
+                row.total = baseCents == null ? null : (baseCents + extraCents) / 100;
+                if (row.total != null) byCurrency[row.currency] = (byCurrency[row.currency] || 0) + baseCents + extraCents;
             });
             totals = Object.keys(byCurrency).sort().map(function (currency) {
                 return {
                     currency: currency,
-                    amount: Math.round(byCurrency[currency] * 100) / 100
+                    amount: Number((byCurrency[currency] / 100).toFixed(2))
                 };
             });
         }

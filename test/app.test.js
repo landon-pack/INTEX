@@ -1,9 +1,23 @@
-const { test } = require('node:test');
+const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
+const testDatabasePath = path.join(os.tmpdir(), `intex-app-test-${process.pid}-${crypto.randomUUID()}.sqlite`);
+process.env.SQLITE_DB_FILE = testDatabasePath;
 const app = require('../server');
+
+after(async () => {
+  await app.closeDb();
+  for (const suffix of ['', '-wal', '-shm']) {
+    try {
+      fs.unlinkSync(testDatabasePath + suffix);
+    } catch (err) {
+      if (err.code !== 'ENOENT') throw err;
+    }
+  }
+});
 
 async function start() {
   const server = app.listen(0, '127.0.0.1');
@@ -1724,6 +1738,25 @@ test('staff pay period invoice sums approved hours inside the date range', async
   const beaName = `Bea Pay${stamp}`;
   assert.match(html, new RegExp(`${adaName}[\\s\\S]*?>6<[\\s\\S]*?25 SBD[\\s\\S]*?150 SBD`));
   assert.match(html, new RegExp(`${beaName}[\\s\\S]*?>3<[\\s\\S]*?10 SBD[\\s\\S]*?30 SBD`));
+  assert.match(html, /Export to CSV/);
+  assert.match(html, /name="extra_amount"/);
+  const adjustment = await fetch(`${base}/admin/staff/invoice/adjustment`, {
+    method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: admin.cookie },
+    body: new URLSearchParams({ start: '2031-03-01', end: '2031-03-07', staff_id: String(ada.staff_id), extra_amount: '50.25', note: 'Completion bonus' }), redirect: 'manual'
+  });
+  assert.equal(adjustment.status, 302);
+  const adjusted = await fetch(`${base}/admin/staff/invoice?start=2031-03-01&end=2031-03-07`, { headers: { cookie: admin.cookie } });
+  const adjustedHtml = await adjusted.text();
+  assert.ok(adjustedHtml.includes("Grand total: 230.25 SBD"), adjustedHtml.match(/Grand total: [^<]*/)?.[0]);
+  assert.match(adjustedHtml, /Completion bonus/);
+  const csv = await fetch(`${base}/admin/staff/invoice.csv?start=2031-03-01&end=2031-03-07`, { headers: { cookie: admin.cookie } });
+  assert.equal(csv.status, 200);
+  assert.match(csv.headers.get('content-type'), /text\/csv/);
+  assert.match(csv.headers.get('content-disposition'), /staff-invoice-2031-03-01-to-2031-03-07\.csv/);
+  const csvText = await csv.text();
+  assert.match(csvText, /Ada Pay/);
+  assert.match(csvText, /"50\.25","Completion bonus","SBD","200\.25"/);
+  assert.match(csvText, /"GRAND TOTAL","2031-03-01","2031-03-07","","","","","","SBD","230.25"/);
   assert.match(html, /Grand total: 180 SBD/);
   assert.doesNotMatch(html, /2031-02-18/);
   assert.doesNotMatch(html, /2031-03-08/);

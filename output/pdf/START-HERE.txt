@@ -1,0 +1,9 @@
+INTEX / IS404 handoff
+
+Submit INTEX-IS404-Handoff.pdf. It contains all required narrative and evidence.
+The tested extra-credit VPC template is intex-vpc-cloudformation.json, also embedded as a PDF attachment.
+The original Saved Configuration is in evidence/intex-handoff-20261201.cfg.yml, also embedded in the PDF.
+Evidence files contain infrastructure metadata and secret references, not passwords.
+The GitHub repository is private: ensure the evaluator/customer has authorized access to PR #8.
+The temporary VPC validation stack reached CREATE_COMPLETE and was removed (DELETE_COMPLETE).
+No live application/database resource was deleted.

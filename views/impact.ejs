@@ -38,6 +38,7 @@ entries.forEach(function (entry, index) {
     <title>Impact Map | Solomon Rise &amp; Care</title>
     <link rel="stylesheet" href="/css/brand.css?v=footer-spacing">
     <link rel="icon" type="image/png" href="/images/shave-ice-mark.png">
+    <link rel="stylesheet" href="/css/field-photo-crop.css?v=1">
 </head>
 <body>
     <a class="home-skip" href="#main">Skip to content</a>
@@ -112,6 +113,9 @@ entries.forEach(function (entry, index) {
                         data-description="<%= entry.project_description || "" %>"
                         data-story="<%= entry.public_highlight || entry.public_story_text || "" %>"
                         data-photo-url="<%= entry.photo_url || "" %>"
+                        data-crop-x="<%= entry.crop_x ?? 50 %>"
+                        data-crop-y="<%= entry.crop_y ?? 50 %>"
+                        data-crop-zoom="<%= entry.crop_zoom ?? 100 %>"
                         data-photo-caption="<%= entry.photo_caption || "" %>"
                         data-card-id="<%= entry.highlight_card_id %>"></span>
                 <% }); %>
@@ -125,7 +129,9 @@ entries.forEach(function (entry, index) {
                     <% projectHighlights.forEach(function (entry) { %>
                         <article class="impact-project-card" id="<%= entry.highlight_card_id %>">
                             <% if (entry.photo_url) { %>
-                                <img class="impact-project-photo" src="<%= entry.photo_url %>" alt="<%= entry.photo_caption || ("Approved field photo for " + entry.project_name) %>" loading="lazy" decoding="async">
+                                <div class="field-photo-frame" style="--crop-x:<%= entry.crop_x ?? 50 %>%; --crop-y:<%= entry.crop_y ?? 50 %>%; --crop-scale:<%= (entry.crop_zoom ?? 100) / 100 %>">
+                                    <img src="<%= entry.photo_url %>" alt="<%= entry.photo_caption || ("Approved field photo for " + entry.project_name) %>" loading="lazy" decoding="async">
+                                </div>
                             <% } %>
                             <div class="impact-project-copy">
                                 <p class="impact-kind"><%= entry.project_kind === "business" ? "Local business" : "Community project" %></p>
@@ -152,6 +158,6 @@ entries.forEach(function (entry, index) {
         <% if (!totals.hasApproved) { %><p class="note">Public results stay at zero until an admin approves field entries.</p><% } %>
     </main>
     <footer class="home-footer"><div class="wrap home-footer-grid"><div><a class="home-footer-brand" href="/">Solomon Rise &amp; Care</a><p>Rising together. Caring forever.</p><p class="home-footer-location">Honiara, Solomon Islands</p></div><nav aria-label="Footer"><a href="/about">About</a><a href="/work">Our Work</a><a href="/businesses">Our Businesses</a><a href="/impact">Impact Map</a><a href="/accountability">Accountability</a><a href="/contact">Contact</a><a href="/donate">Donate</a><a href="/admin">Staff sign in</a></nav></div><div class="wrap home-footer-bottom">Solomon Rise &amp; Care Association <span>Education. Basic needs. Opportunity.</span></div></footer>
-    <script src="/js/impact-map.js?v=13" defer></script>
+    <script src="/js/impact-map.js?v=14-photo-crop" defer></script>
 </body>
 </html>

@@ -1,0 +1,95 @@
+- navigation:
+  - 'img "Account color: Unset"'
+  - navigation "Global":
+    - link "Skip to Main Content":
+      - /url: "#c"
+    - link "AWS Console Home":
+      - /url: https://us-east-2.console.aws.amazon.com/console/home?region=us-east-2
+    - button "Services":
+    - img "Search":
+    - searchbox
+    - combobox "Search"
+    - button "Ask AWS assistant":
+    - generic: "[Option+S]"
+    - status
+    - link "CloudShell":
+      - /url: https://us-east-2.console.aws.amazon.com/cloudshell/home?region=us-east-2
+    - button "Notifications (none available)":
+      - img "Notifications":
+    - img "Notifications":
+    - list:
+      - button "Help & support":
+        - img "Support":
+      - button "Settings":
+      - combobox "Regions (United States (Ohio))":
+        - generic: United States (Ohio)
+      - button "student-admin @ 2465-0478-4148":
+        - 'generic "Account color: Unset"':
+          - generic: lohen (246504784148)
+        - generic: student-admin
+  - list
+- alert
+- main:
+  - list
+  - heading "CloudShell" [level=3]:
+    - generic: CloudShell
+  - button "CloudShell Actions":
+    - text: Actions
+  - generic "Preferences":
+    - button "Preferences":
+  - group "Pane 1":
+    - list:
+      - group "Terminal c70b4d2a-f0e8-40d9-a7d5-139b1d065046 tab":
+        - button "us-east-2" [pressed]
+        - button "Close terminal tab 1-1": ×
+      - group "Terminal 31c55623-7b76-43c6-be34-d6195c9385e9 tab":
+        - button "cougarcalc-db-admin-shell"
+        - button "Close terminal tab 1-2": ×
+    - text: 
+    - button "Add new tab":
+  - group "Terminal c70b4d2a-f0e8-40d9-a7d5-139b1d065046 tab":
+    - generic: CloudShell terminal input
+    - textbox "CloudShell terminal input" [active]: ~ $
+    - generic: ~ $ VPC_ID="vpc-0e54772f53d5d7724"
+    - generic: ~ $ export AWS_PAGER=""
+    - generic: "~ $ aws ec2 describe-subnets --filters \"Name=vpc-id,Values=$VPC_ID\" --query \"Subnets[*].{Name:Tags[?Key=='Name']|[0].Value,SubnetId:SubnetId,AZ:AvailabilityZone,CIDR:Cid"
+    - generic: "rBlock,State:State}\" --output table | tee /tmp/intex-subnets.txt"
+    - generic: "--------------------------------------------------------------------------------------------"
+    - generic: "| DescribeSubnets |"
+    - generic: +------------+------------------+---------------+------------+-----------------------------+
+    - generic: "| AZ | CIDR | Name | State | SubnetId |"
+    - generic: +------------+------------------+---------------+------------+-----------------------------+
+    - generic: "| us-east-2a| 172.22.0.0/26 | intex-edge-a | available | subnet-04330016046b824a8 |"
+    - generic: "| us-east-2a| 172.22.2.0/24 | intex-app-a | available | subnet-02a7e5f8dd16ae107 |"
+    - generic: "| us-east-2b| 172.22.8.128/25 | intex-data-b | available | subnet-044c0ccc187181575 |"
+    - generic: "| us-east-2b| 172.22.3.0/24 | intex-app-b | available | subnet-010920db44e168d88 |"
+    - generic: "| us-east-2a| 172.22.8.0/25 | intex-data-a | available | subnet-0bdc8c389d4b764d1 |"
+    - generic: "| us-east-2b| 172.22.0.64/26 | intex-edge-b | available | subnet-091f0ea011bf9219e |"
+    - generic: +------------+------------------+---------------+------------+-----------------------------+
+    - generic: "~ $ aws ec2 describe-vpcs --vpc-ids \"$VPC_ID\" --query 'Vpcs[0].{VpcId:VpcId,IsDefault:IsDefault,PrimaryIPv4:CidrBlock,AssociatedIPv4CIDRs:CidrBlockAssociationSet[?CidrBl"
+    - generic: "ockState.State==`associated`].CidrBlock}' --output json | tee /tmp/intex-vpc.json"
+    - generic: "{"
+    - generic: "\"VpcId\": \"vpc-0e54772f53d5d7724\","
+    - generic: "\"IsDefault\": false,"
+    - generic: "\"PrimaryIPv4\": \"172.22.0.0/20\","
+    - generic: "\"AssociatedIPv4CIDRs\": ["
+    - generic: "\"172.22.0.0/20\""
+    - generic: "]"
+    - generic: "}"
+    - generic: ~ $ sha256sum /tmp/intex-subnets.txt /tmp/intex-vpc.json
+    - generic: cc5ab9fd8d14add0ef02e645e729e57383dbcd0429c5c0878bfa8a81b9a62d90 /tmp/intex-subnets.txt
+    - generic: 46983256766d002a77c65d96bafeea74057d546209c83c2656751d3ac37dcc48 /tmp/intex-vpc.json
+    - generic: ~ $
+- contentinfo:
+  - button "Agent Toolkit for AWS":
+    - text: Agent Toolkit for AWS
+  - button "Feedback"
+  - button "Console Mobile App":
+    - generic: Console Mobile App
+  - generic: © 2026, Amazon Web Services, Inc. or its affiliates.
+  - list:
+    - link "Privacy":
+      - /url: https://aws.amazon.com/privacy/
+    - link "Terms":
+      - /url: https://aws.amazon.com/terms/
+    - button "Cookie preferences"

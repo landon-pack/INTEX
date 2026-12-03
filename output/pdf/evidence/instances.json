@@ -1,0 +1,215 @@
+{
+    "Reservations": [
+        {
+            "ReservationId": "r-0f321f475599ac5c6",
+            "OwnerId": "246504784148",
+            "RequesterId": "764594785452",
+            "Groups": [],
+            "Instances": [
+                {
+                    "Architecture": "x86_64",
+                    "BlockDeviceMappings": [
+                        {
+                            "DeviceName": "/dev/xvda",
+                            "Ebs": {
+                                "AttachTime": "2026-11-24T16:52:56+00:00",
+                                "DeleteOnTermination": true,
+                                "Status": "attached",
+                                "VolumeId": "vol-0a30a9e846ea8dd4e",
+                                "EbsCardIndex": 0,
+                                "TrimState": "disabled"
+                            }
+                        }
+                    ],
+                    "ClientToken": "d8768839-e614-4881-95f6-86043f1e950b",
+                    "EbsOptimized": false,
+                    "EnaSupport": true,
+                    "Hypervisor": "xen",
+                    "IamInstanceProfile": {
+                        "Arn": "arn:aws:iam::246504784148:instance-profile/intex-beanstalk-instance",
+                        "Id": "AIPATSZGUQEKAZBQSYDML"
+                    },
+                    "NetworkInterfaces": [
+                        {
+                            "Association": {
+                                "IpOwnerId": "amazon",
+                                "PublicDnsName": "ec2-3-142-211-25.us-east-2.compute.amazonaws.com",
+                                "PublicIp": "3.142.211.25"
+                            },
+                            "Attachment": {
+                                "AttachTime": "2026-11-24T16:52:55+00:00",
+                                "AttachmentId": "eni-attach-0109292859633056e",
+                                "DeleteOnTermination": true,
+                                "DeviceIndex": 0,
+                                "Status": "attached",
+                                "NetworkCardIndex": 0
+                            },
+                            "Description": "",
+                            "Groups": [
+                                {
+                                    "GroupId": "sg-02f13fb671c19232f",
+                                    "GroupName": "intex-foundation-ApplicationSecurityGroup-aVhs2J871uJF"
+                                },
+                                {
+                                    "GroupId": "sg-04bb9fa18b65188b6",
+                                    "GroupName": "awseb-e-px9qjcrhrq-stack-AWSEBSecurityGroup-xNKUbHw8pVXW"
+                                }
+                            ],
+                            "Ipv6Addresses": [],
+                            "MacAddress": "06:ff:c7:e0:1e:63",
+                            "NetworkInterfaceId": "eni-054b7a5356876a781",
+                            "OwnerId": "246504784148",
+                            "PrivateDnsName": "ip-172-22-3-56.us-east-2.compute.internal",
+                            "PrivateIpAddress": "172.22.3.56",
+                            "PrivateIpAddresses": [
+                                {
+                                    "Association": {
+                                        "IpOwnerId": "amazon",
+                                        "PublicDnsName": "ec2-3-142-211-25.us-east-2.compute.amazonaws.com",
+                                        "PublicIp": "3.142.211.25"
+                                    },
+                                    "Primary": true,
+                                    "PrivateDnsName": "ip-172-22-3-56.us-east-2.compute.internal",
+                                    "PrivateIpAddress": "172.22.3.56"
+                                }
+                            ],
+                            "SourceDestCheck": true,
+                            "Status": "in-use",
+                            "SubnetId": "subnet-010920db44e168d88",
+                            "VpcId": "vpc-0e54772f53d5d7724",
+                            "InterfaceType": "interface",
+                            "Operator": {
+                                "Managed": false
+                            }
+                        }
+                    ],
+                    "RootDeviceName": "/dev/xvda",
+                    "RootDeviceType": "ebs",
+                    "SecurityGroups": [
+                        {
+                            "GroupId": "sg-02f13fb671c19232f",
+                            "GroupName": "intex-foundation-ApplicationSecurityGroup-aVhs2J871uJF"
+                        },
+                        {
+                            "GroupId": "sg-04bb9fa18b65188b6",
+                            "GroupName": "awseb-e-px9qjcrhrq-stack-AWSEBSecurityGroup-xNKUbHw8pVXW"
+                        }
+                    ],
+                    "SourceDestCheck": true,
+                    "Tags": [
+                        {
+                            "Key": "elasticbeanstalk:environment-name",
+                            "Value": "intex-web"
+                        },
+                        {
+                            "Key": "aws:autoscaling:groupName",
+                            "Value": "awseb-e-px9qjcrhrq-stack-AWSEBAutoScalingGroup-cDp1F28xaSYh"
+                        },
+                        {
+                            "Key": "aws:cloudformation:logical-id",
+                            "Value": "AWSEBAutoScalingGroup"
+                        },
+                        {
+                            "Key": "Name",
+                            "Value": "intex-web"
+                        },
+                        {
+                            "Key": "aws:ec2launchtemplate:version",
+                            "Value": "1"
+                        },
+                        {
+                            "Key": "elasticbeanstalk:environment-id",
+                            "Value": "e-px9qjcrhrq"
+                        },
+                        {
+                            "Key": "aws:cloudformation:stack-id",
+                            "Value": "arn:aws:cloudformation:us-east-2:246504784148:stack/awseb-e-px9qjcrhrq-stack/6838af70-e827-11f1-ba89-0a6384173865"
+                        },
+                        {
+                            "Key": "aws:ec2launchtemplate:id",
+                            "Value": "lt-0310224435d222e77"
+                        },
+                        {
+                            "Key": "Project",
+                            "Value": "INTEX"
+                        },
+                        {
+                            "Key": "aws:cloudformation:stack-name",
+                            "Value": "awseb-e-px9qjcrhrq-stack"
+                        }
+                    ],
+                    "VirtualizationType": "hvm",
+                    "CpuOptions": {
+                        "CoreCount": 1,
+                        "ThreadsPerCore": 2
+                    },
+                    "CapacityReservationSpecification": {
+                        "CapacityReservationPreference": "open"
+                    },
+                    "HibernationOptions": {
+                        "Configured": false
+                    },
+                    "MetadataOptions": {
+                        "State": "applied",
+                        "HttpTokens": "required",
+                        "HttpPutResponseHopLimit": 2,
+                        "HttpEndpoint": "enabled",
+                        "HttpProtocolIpv6": "disabled",
+                        "InstanceMetadataTags": "disabled"
+                    },
+                    "EnclaveOptions": {
+                        "Enabled": false
+                    },
+                    "BootMode": "uefi-preferred",
+                    "PlatformDetails": "Linux/UNIX",
+                    "UsageOperation": "RunInstances",
+                    "UsageOperationUpdateTime": "2026-11-24T16:52:55+00:00",
+                    "PrivateDnsNameOptions": {
+                        "HostnameType": "ip-name",
+                        "EnableResourceNameDnsARecord": false,
+                        "EnableResourceNameDnsAAAARecord": false
+                    },
+                    "MaintenanceOptions": {
+                        "AutoRecovery": "default",
+                        "RebootMigration": "default"
+                    },
+                    "CurrentInstanceBootMode": "uefi",
+                    "NetworkPerformanceOptions": {
+                        "BandwidthWeighting": "default"
+                    },
+                    "Operator": {
+                        "Managed": false,
+                        "HiddenByDefault": false
+                    },
+                    "SecondaryInterfaces": [],
+                    "InstanceId": "i-0bf102c01cb261a2c",
+                    "ImageId": "ami-0e1874ebecb96a6d3",
+                    "State": {
+                        "Code": 16,
+                        "Name": "running"
+                    },
+                    "PrivateDnsName": "ip-172-22-3-56.us-east-2.compute.internal",
+                    "PublicDnsName": "ec2-3-142-211-25.us-east-2.compute.amazonaws.com",
+                    "StateTransitionReason": "",
+                    "AmiLaunchIndex": 0,
+                    "ProductCodes": [],
+                    "InstanceType": "t3.micro",
+                    "LaunchTime": "2026-11-24T16:52:55+00:00",
+                    "Placement": {
+                        "AvailabilityZoneId": "use2-az2",
+                        "GroupName": "",
+                        "Tenancy": "default",
+                        "AvailabilityZone": "us-east-2b"
+                    },
+                    "Monitoring": {
+                        "State": "disabled"
+                    },
+                    "SubnetId": "subnet-010920db44e168d88",
+                    "VpcId": "vpc-0e54772f53d5d7724",
+                    "PrivateIpAddress": "172.22.3.56",
+                    "PublicIpAddress": "3.142.211.25"
+                }
+            ]
+        }
+    ]
+}
