@@ -936,6 +936,36 @@ body:has(.sf-notice[open])::before {
     width: 3.2rem;
 }
 
+.sf-wire-columns {
+    grid-template-columns: 1fr 1fr;
+}
+
+.sf-wire-columns .w-title,
+.sf-wire-columns .w-line,
+.sf-wire-columns .w-btn {
+    grid-column: 1 / -1;
+}
+
+.sf-wire-columns i:nth-of-type(5) {
+    display: none;
+}
+
+.sf-canvas-row {
+    display: grid;
+    gap: 0.4rem;
+    margin-bottom: 0.4rem;
+}
+
+.sf-canvas-row .sf-block {
+    margin-bottom: 0;
+}
+
+@media (min-width: 700px) {
+    .sf-canvas-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
 .sf-builder-page {
     max-width: none;
 }

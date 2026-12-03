@@ -1,6 +1,7 @@
 <%
 let pageMeta = typeof meta !== "undefined" && meta ? meta : { name: "Page", slug: "", path: "" };
 let rows = typeof blocks !== "undefined" && blocks ? blocks : [];
+let groups = typeof groupPageBlocks === "function" ? groupPageBlocks(rows) : [];
 %>
 <!DOCTYPE html>
 <html lang="en">
@@ -8,7 +9,7 @@ let rows = typeof blocks !== "undefined" && blocks ? blocks : [];
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><%= pageMeta.name %> | Solomon Rise &amp; Care</title>
-    <link rel="stylesheet" href="/css/brand.css?v=mobile-contrast">
+    <link rel="stylesheet" href="/css/brand.css?v=page-cards">
 </head>
 <body>
     <a class="home-skip" href="#main">Skip to content</a>
@@ -23,57 +24,64 @@ let rows = typeof blocks !== "undefined" && blocks ? blocks : [];
     </header>
 
     <main id="main">
-        <% rows.forEach(function (block) { %>
-            <% if (block.block_type === "kicker") { %>
-                <p class="kicker"><%= block.heading || "" %></p>
-            <% } else if (block.block_type === "hero") { %>
-                <section class="hero">
-                    <div class="wrap">
-                        <% if (block.heading) { %><h1><%= block.heading %></h1><% } %>
-                        <% if (block.text) { %><p class="lead"><%= block.text %></p><% } %>
-                        <% if (block.photo_file) { %>
-                        <figure class="photo">
-                            <img src="<%= block.photo_file %>" alt="<%= block.caption || block.heading || "" %>" width="800" height="450">
-                            <% if (block.caption) { %><figcaption class="caption"><%= block.caption %></figcaption><% } %>
-                        </figure>
-                        <% } %>
+        <% groups.forEach(function (group) { %>
+            <% if (group.kind === "pillars") { %>
+                <section class="wrap">
+                    <div class="page-cards" data-count="<%= group.blocks.length %>">
+                        <% group.blocks.forEach(function (block) { %>
+                        <article class="card">
+                            <% if (block.photo_file) { %>
+                            <figure class="photo">
+                                <img src="<%= block.photo_file %>" alt="<%= block.caption || block.heading || "" %>">
+                                <% if (block.caption) { %><figcaption class="caption"><%= block.caption %></figcaption><% } %>
+                            </figure>
+                            <% } %>
+                            <% if (block.heading) { %><h3><%= block.heading %></h3><% } %>
+                            <% if (block.text) { %><p><%= block.text %></p><% } %>
+                            <% if (block.button_label && block.button_link) { %>
+                            <p><a class="btn" href="<%= block.button_link %>"><%= block.button_label %></a></p>
+                            <% } %>
+                        </article>
+                        <% }); %>
                     </div>
                 </section>
-            <% } else if (block.block_type === "heading") { %>
-                <section class="wrap">
-                    <h2><%= block.heading || "" %></h2>
-                </section>
-            <% } else if (block.block_type === "body") { %>
-                <section class="wrap">
-                    <% if (block.text) { %><p><%= block.text %></p><% } %>
-                </section>
-            <% } else if (block.block_type === "pillar") { %>
-                <section class="wrap">
-                    <article class="card">
-                        <% if (block.photo_file) { %>
-                        <figure class="photo">
-                            <img src="<%= block.photo_file %>" alt="<%= block.caption || block.heading || "" %>">
-                            <% if (block.caption) { %><figcaption class="caption"><%= block.caption %></figcaption><% } %>
-                        </figure>
-                        <% } %>
-                        <% if (block.heading) { %><h3><%= block.heading %></h3><% } %>
+            <% } else if (group.block) { %>
+                <% let block = group.block; %>
+                <% if (block.block_type === "kicker") { %>
+                    <p class="kicker"><%= block.heading || "" %></p>
+                <% } else if (block.block_type === "hero") { %>
+                    <section class="hero">
+                        <div class="wrap">
+                            <% if (block.heading) { %><h1><%= block.heading %></h1><% } %>
+                            <% if (block.text) { %><p class="lead"><%= block.text %></p><% } %>
+                            <% if (block.photo_file) { %>
+                            <figure class="photo">
+                                <img src="<%= block.photo_file %>" alt="<%= block.caption || block.heading || "" %>" width="800" height="450">
+                                <% if (block.caption) { %><figcaption class="caption"><%= block.caption %></figcaption><% } %>
+                            </figure>
+                            <% } %>
+                        </div>
+                    </section>
+                <% } else if (block.block_type === "heading") { %>
+                    <section class="wrap">
+                        <h2><%= block.heading || "" %></h2>
+                    </section>
+                <% } else if (block.block_type === "body") { %>
+                    <section class="wrap">
                         <% if (block.text) { %><p><%= block.text %></p><% } %>
-                        <% if (block.button_label && block.button_link) { %>
-                        <p><a class="btn" href="<%= block.button_link %>"><%= block.button_label %></a></p>
-                        <% } %>
-                    </article>
-                </section>
-            <% } else if (block.block_type === "cta") { %>
-                <section class="wrap">
-                    <p class="actions"><a class="btn" href="<%= block.button_link || "#" %>"><%= block.button_label || "Continue" %></a></p>
-                </section>
-            <% } else if (block.block_type === "stat") { %>
-                <section class="wrap">
-                    <article class="stat">
-                        <p class="stat-number"><%= block.heading || "" %></p>
-                        <p><%= block.text || "" %></p>
-                    </article>
-                </section>
+                    </section>
+                <% } else if (block.block_type === "cta") { %>
+                    <section class="wrap">
+                        <p class="actions"><a class="btn" href="<%= block.button_link || "#" %>"><%= block.button_label || "Continue" %></a></p>
+                    </section>
+                <% } else if (block.block_type === "stat") { %>
+                    <section class="wrap">
+                        <article class="stat">
+                            <p class="stat-number"><%= block.heading || "" %></p>
+                            <p><%= block.text || "" %></p>
+                        </article>
+                    </section>
+                <% } %>
             <% } %>
         <% }); %>
     </main>

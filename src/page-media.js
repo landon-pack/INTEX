@@ -8,7 +8,7 @@ const MIME_EXT = {
 };
 
 const MAX_BLOCKS = 40;
-const MAX_FILE_BYTES = 1 * 1024 * 1024;
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
 function isAllowedMime(mime) {
     return Object.prototype.hasOwnProperty.call(MIME_EXT, mime);

@@ -3,6 +3,7 @@ const PALETTE_TYPES = ["hero", "heading", "body", "pillar", "cta", "stat"];
 
 const TEMPLATES = [
     { id: "blank", label: "Blank", blurb: "A page title and a text block. Add the rest from the palette.", wire: "blank" },
+    { id: "columns", label: "Two columns", blurb: "A title, intro text, and two photo cards side by side.", wire: "columns" },
     { id: "story", label: "Story", blurb: "A title, story text, photo cards, and two buttons.", wire: "story" },
     { id: "programs", label: "Programs", blurb: "A title and three photo cards.", wire: "programs" },
     { id: "impact", label: "Impact", blurb: "A title, three numbers, and a short explanation.", wire: "impact" },
@@ -24,6 +25,15 @@ function block(type, fields) {
 
 function blocksForTemplate(id, page) {
     let name = (page && page.name) || "New page";
+    if (id === "columns") {
+        return [
+            block("hero", { heading: name, text: "One or two sentences that introduce this page." }),
+            block("body", { text: "Add a short introduction. The two photo cards below sit side by side on a wide screen." }),
+            block("pillar", { heading: "Left", text: "Add a photo and a short caption." }),
+            block("pillar", { heading: "Right", text: "Add a photo and a short caption." }),
+            block("cta", { button_label: "Get involved", button_link: "/get-involved" })
+        ];
+    }
     if (id === "story") {
         return [
             block("hero", { heading: name, text: "Introduce the people and the work in one or two sentences." }),
@@ -81,6 +91,25 @@ function blocksForTemplate(id, page) {
     ];
 }
 
+function groupBlocks(blocks) {
+    let groups = [];
+    let list = Array.isArray(blocks) ? blocks : [];
+    for (let i = 0; i < list.length; i += 1) {
+        let item = list[i];
+        if (item && item.block_type === "pillar") {
+            let cards = [item];
+            while (i + 1 < list.length && list[i + 1] && list[i + 1].block_type === "pillar") {
+                i += 1;
+                cards.push(list[i]);
+            }
+            groups.push({ kind: "pillars", blocks: cards });
+        } else {
+            groups.push({ kind: "block", block: item });
+        }
+    }
+    return groups;
+}
+
 function isBlockType(type) {
     return BLOCK_TYPES.indexOf(type) !== -1;
 }
@@ -133,6 +162,7 @@ module.exports = {
     PALETTE_TYPES,
     TEMPLATES,
     blocksForTemplate,
+    groupBlocks,
     isBlockType,
     slugFromName,
     escapeHtml,

@@ -36,7 +36,7 @@ fs.mkdirSync(FIELD_UPLOAD_DIR, { recursive: true });
 fs.mkdirSync(FIELD_TEMP_DIR, { recursive: true });
 let fieldPhotos = multer({
     dest: FIELD_TEMP_DIR,
-    limits: { fileSize: 1 * 1024 * 1024 },
+    limits: { fileSize: 3 * 1024 * 1024 },
     fileFilter: function (req, file, callback) {
         callback(file.mimetype === "image/jpeg" ? null : new Error("Only JPEG photos are accepted."), file.mimetype === "image/jpeg");
     }
@@ -72,6 +72,7 @@ app.use(bodyParser.json());
 // EJS renders the page templates, and the views folder tells Express where to find them.
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
+app.locals.groupPageBlocks = pageTemplates.groupBlocks;
 
 // One local stylesheet. Cache it so a return visit does not download it again.
 app.use(express.static(path.join(__dirname, "public"), { maxAge: "7d" }));
@@ -1705,6 +1706,9 @@ app.post("/field/api/sync", requireFieldStaff, async (req, res) => {
 
 app.post("/field/api/photos", requireFieldStaff, function (req, res, next) {
     fieldPhotos.single("file")(req, res, function (err) {
+        if (err && err.code === "LIMIT_FILE_SIZE") {
+            return res.status(413).json({ error: "too large" });
+        }
         if (err) {
             return res.status(400).json({ error: "invalid photo" });
         }

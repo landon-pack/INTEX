@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Edit <%= meta.name %></title>
-    <link rel="stylesheet" href="/css/staff.css?v=18">
+    <link rel="stylesheet" href="/css/staff.css?v=19">
 </head>
 <body>
     <header class="sf-global">
@@ -88,7 +88,7 @@
             </aside>
             <section class="sf-builder-pane sf-builder-canvas-wrap" aria-label="Canvas">
                 <h2>Canvas</h2>
-                <p class="sf-meta">Drop a component where you want it. Drop a photo onto a photo card or page title.</p>
+                <p class="sf-meta">Drop a component where you want it. Drop a photo onto a photo card or page title. Photo cards next to each other appear side by side on the public page.</p>
                 <div class="sf-canvas" id="builder-canvas"></div>
             </section>
             <aside class="sf-builder-pane" aria-label="Properties">
@@ -98,7 +98,7 @@
                 </div>
                 <details class="sf-media-drawer" open>
                     <summary>Photos</summary>
-                    <p class="sf-meta">Upload, then drag a photo onto a photo card or page title. Visitors see the picture, not a file path.</p>
+                    <p class="sf-meta">Upload, then drag a photo onto a photo card or page title. Photos can be up to 5 MB. Visitors see the picture, not a file path.</p>
                     <form id="media-upload" action="/admin/media" method="post" enctype="multipart/form-data">
                         <p>
                             <label for="media-file">Upload photo</label>
@@ -130,6 +130,6 @@
     </main>
     <script type="application/json" id="builder-data"><%- builderData %></script>
     <script type="application/json" id="media-data"><%- mediaData %></script>
-    <script src="/js/page-builder.js?v=2"></script>
+    <script src="/js/page-builder.js?v=3"></script>
 </body>
 </html>

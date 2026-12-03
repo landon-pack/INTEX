@@ -11,6 +11,7 @@
     if (!canvas || !jsonInput || !dataEl) return;
 
     let PHOTO_TYPES = { hero: true, pillar: true };
+    let MAX_FILE_BYTES = 5 * 1024 * 1024;
     let TYPE_LABEL = {
         kicker: "Small label",
         hero: "Page title",
@@ -200,6 +201,57 @@
         }
     }
 
+    function makeCard(block, index) {
+        let card = document.createElement("article");
+        card.className = "sf-block";
+        card.draggable = true;
+        card.setAttribute("data-index", String(index));
+        card.setAttribute("data-block-type", block.block_type);
+        card.setAttribute("aria-selected", index === selected ? "true" : "false");
+        let type = document.createElement("span");
+        type.className = "sf-block-type";
+        type.textContent = TYPE_LABEL[block.block_type] || block.block_type;
+        let preview = document.createElement("p");
+        preview.className = "sf-block-preview";
+        preview.textContent = previewText(block);
+        if (block.photo_file) {
+            let img = document.createElement("img");
+            img.src = block.photo_file;
+            img.alt = "";
+            preview.appendChild(img);
+        }
+        let actions = document.createElement("div");
+        actions.className = "sf-block-actions";
+        function action(label, fn) {
+            let btn = document.createElement("button");
+            btn.type = "button";
+            btn.textContent = label;
+            btn.addEventListener("click", function (event) {
+                event.stopPropagation();
+                fn();
+            });
+            actions.appendChild(btn);
+        }
+        action("Up", function () { moveBlock(index, -1); });
+        action("Down", function () { moveBlock(index, 1); });
+        action("Remove", function () { removeBlock(index); });
+        card.appendChild(type);
+        card.appendChild(preview);
+        card.appendChild(actions);
+        card.addEventListener("click", function () {
+            selected = index;
+            render();
+        });
+        card.addEventListener("dragstart", function (event) {
+            dragKind = "move";
+            dragIndex = index;
+            event.dataTransfer.effectAllowed = "move";
+            event.dataTransfer.setData("text/plain", String(index));
+            event.dataTransfer.setData("application/x-src-block-index", String(index));
+        });
+        return card;
+    }
+
     function renderCanvas() {
         canvas.innerHTML = "";
         if (!blocks.length) {
@@ -211,56 +263,21 @@
             serialize();
             return;
         }
-        blocks.forEach(function (block, index) {
-            let card = document.createElement("article");
-            card.className = "sf-block";
-            card.draggable = true;
-            card.setAttribute("data-index", String(index));
-            card.setAttribute("data-block-type", block.block_type);
-            card.setAttribute("aria-selected", index === selected ? "true" : "false");
-            let type = document.createElement("span");
-            type.className = "sf-block-type";
-            type.textContent = TYPE_LABEL[block.block_type] || block.block_type;
-            let preview = document.createElement("p");
-            preview.className = "sf-block-preview";
-            preview.textContent = previewText(block);
-            if (block.photo_file) {
-                let img = document.createElement("img");
-                img.src = block.photo_file;
-                img.alt = "";
-                preview.appendChild(img);
+        let i = 0;
+        while (i < blocks.length) {
+            if (blocks[i].block_type === "pillar") {
+                let row = document.createElement("div");
+                row.className = "sf-canvas-row";
+                while (i < blocks.length && blocks[i].block_type === "pillar") {
+                    row.appendChild(makeCard(blocks[i], i));
+                    i += 1;
+                }
+                canvas.appendChild(row);
+            } else {
+                canvas.appendChild(makeCard(blocks[i], i));
+                i += 1;
             }
-            let actions = document.createElement("div");
-            actions.className = "sf-block-actions";
-            function action(label, fn) {
-                let btn = document.createElement("button");
-                btn.type = "button";
-                btn.textContent = label;
-                btn.addEventListener("click", function (event) {
-                    event.stopPropagation();
-                    fn();
-                });
-                actions.appendChild(btn);
-            }
-            action("Up", function () { moveBlock(index, -1); });
-            action("Down", function () { moveBlock(index, 1); });
-            action("Remove", function () { removeBlock(index); });
-            card.appendChild(type);
-            card.appendChild(preview);
-            card.appendChild(actions);
-            card.addEventListener("click", function () {
-                selected = index;
-                render();
-            });
-            card.addEventListener("dragstart", function (event) {
-                dragKind = "move";
-                dragIndex = index;
-                event.dataTransfer.effectAllowed = "move";
-                event.dataTransfer.setData("text/plain", String(index));
-                event.dataTransfer.setData("application/x-src-block-index", String(index));
-            });
-            canvas.appendChild(card);
-        });
+        }
         renderInspector();
         serialize();
     }
@@ -325,7 +342,11 @@
 
     function uploadFile(file, done) {
         if (!file || file.type.indexOf("image/") !== 0) {
-            showMediaStatus("Choose a JPEG, PNG, WebP, or GIF under 1 MB.");
+            showMediaStatus("Choose a JPEG, PNG, WebP, or GIF under 5 MB.");
+            return;
+        }
+        if (file.size > MAX_FILE_BYTES) {
+            showMediaStatus("That photo is larger than 5 MB.");
             return;
         }
         let body = new FormData();
@@ -333,7 +354,7 @@
         showMediaStatus("Uploading…");
         fetch("/admin/media", { method: "POST", body: body, credentials: "same-origin" })
             .then(function (res) {
-                if (res.status === 413) throw new Error("That photo is larger than 1 MB.");
+                if (res.status === 413) throw new Error("That photo is larger than 5 MB.");
                 if (!res.ok) throw new Error("The photo could not be uploaded.");
                 return res.json();
             })

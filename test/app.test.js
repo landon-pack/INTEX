@@ -1111,7 +1111,7 @@ test('admins can build pages from templates, drafts, photos, and publish', async
   assert.equal(badType.status, 400);
 
   const huge = new FormData();
-  huge.append('file', new Blob([Buffer.alloc(1024 * 1024 + 24)], { type: 'image/jpeg' }), 'huge.jpg');
+  huge.append('file', new Blob([Buffer.alloc(5 * 1024 * 1024 + 24)], { type: 'image/jpeg' }), 'huge.jpg');
   const tooBig = await fetch(`${base}/admin/media`, {
     method: 'POST',
     headers: { cookie: admin.cookie },
@@ -1135,7 +1135,8 @@ test('admins can build pages from templates, drafts, photos, and publish', async
       change_note: 'Photo on card',
       blocks_json: JSON.stringify([
         { block_type: 'hero', heading: draftHeading, text: 'Lead copy' },
-        { block_type: 'pillar', heading: 'Photo card', photo_file: uploadedJson.file_key, caption: 'A visit' }
+        { block_type: 'pillar', heading: 'Photo card', photo_file: uploadedJson.file_key, caption: 'A visit' },
+        { block_type: 'pillar', heading: 'Second card', text: 'Beside the first' }
       ])
     }),
     redirect: 'manual'
@@ -1152,6 +1153,9 @@ test('admins can build pages from templates, drafts, photos, and publish', async
   const liveHtml = await live.text();
   assert.match(liveHtml, new RegExp(draftHeading));
   assert.match(liveHtml, new RegExp(uploadedJson.file_key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  assert.match(liveHtml, /class="page-cards"/);
+  assert.match(liveHtml, /data-count="2"/);
+  assert.match(liveHtml, /Second card/);
 });
 
 test('staff pay period invoice sums approved hours inside the date range', async (t) => {
