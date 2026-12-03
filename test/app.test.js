@@ -1414,7 +1414,7 @@ test('admins can build pages from templates, drafts, photos, and publish', async
       change_note: 'Photo on card',
       blocks_json: JSON.stringify([
         { block_type: 'hero', heading: draftHeading, text: 'Lead copy' },
-        { block_type: 'pillar', heading: 'Photo card', photo_file: uploadedJson.file_key, caption: 'A visit' },
+        { block_type: 'pillar', heading: 'Photo card', photo_file: uploadedJson.file_key, caption: 'A visit', photo_layout: { width: 60, align: 'right', position: 'below' } },
         { block_type: 'pillar', heading: 'Second card', text: 'Beside the first' }
       ])
     }),
@@ -1435,6 +1435,7 @@ test('admins can build pages from templates, drafts, photos, and publish', async
   assert.match(liveHtml, /class="page-cards"/);
   assert.match(liveHtml, /data-count="2"/);
   assert.match(liveHtml, /Second card/);
+  assert.match(liveHtml, /<h3>Photo card<\/h3>\s*<figure class="photo page-photo" data-align="right" data-position="below" style="--page-photo-width: 60%"/);
 });
 
 test('admins can preview and restore a past page draft without changing the live page', async (t) => {

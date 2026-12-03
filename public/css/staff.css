@@ -1229,6 +1229,55 @@ body:has(.sf-notice[open])::before {
     margin-bottom: 0.35rem;
 }
 
+.sf-photo-layout {
+    display: grid;
+    gap: 0.6rem;
+    min-width: 0;
+    margin: 0.75rem 0 0;
+    border: 1px solid var(--sf-line);
+}
+
+.sf-photo-layout input,
+.sf-photo-layout select {
+    display: block;
+    width: 100%;
+}
+
+.sf-photo-layout-preview {
+    object-fit: contain;
+}
+
+.sf-photo-layout-preview[data-align="center"] {
+    margin-inline: auto;
+}
+
+.sf-photo-layout-preview[data-align="right"] {
+    margin-inline-start: auto;
+}
+
+.sf-builder-sidebar > .sf-media-drawer {
+    margin: 0 0 1rem;
+}
+
+.sf-builder-sidebar .sf-media-grid {
+    max-height: 12rem;
+    overflow-y: auto;
+}
+
+.sf-builder-sidebar .sf-media-grid:empty {
+    display: none;
+}
+
+@media (min-width: 960px) {
+    .sf-builder-sidebar {
+        position: sticky;
+        top: 1rem;
+        max-height: calc(100vh - 2rem);
+        overflow-y: auto;
+        scrollbar-gutter: stable;
+    }
+}
+
 .sf-media-grid {
     list-style: none;
     margin: 0.5rem 0 0;

@@ -157,7 +157,25 @@ function applyPublicChrome(html, menuPages, currentPath, previewSlug) {
     return html;
 }
 
+function photoLayout(value, blockType) {
+    if (!["hero", "pillar"].includes(blockType)) return null;
+    if (typeof value === "string") {
+        try {
+            value = JSON.parse(value);
+        } catch {
+            return null;
+        }
+    }
+    if (!value || typeof value !== "object") return null;
+    return {
+        width: Number.isInteger(value.width) && value.width >= 25 && value.width <= 100 ? value.width : 100,
+        align: ["left", "center", "right"].includes(value.align) ? value.align : "center",
+        position: ["above", "below"].includes(value.position) ? value.position : (blockType === "hero" ? "below" : "above")
+    };
+}
+
 module.exports = {
+    photoLayout,
     BLOCK_TYPES,
     PALETTE_TYPES,
     TEMPLATES,

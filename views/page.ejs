@@ -9,7 +9,7 @@ let groups = typeof groupPageBlocks === "function" ? groupPageBlocks(rows) : [];
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><%= pageMeta.name %> | Solomon Rise &amp; Care</title>
-    <link rel="stylesheet" href="/css/brand.css?v=footer-spacing">
+    <link rel="stylesheet" href="/css/brand.css?v=page-photo-layout">
     <link rel="icon" type="image/png" href="/images/shave-ice-mark.png">
 </head>
 <body>
@@ -25,20 +25,25 @@ let groups = typeof groupPageBlocks === "function" ? groupPageBlocks(rows) : [];
     </header>
 
     <main id="main">
+        <% function renderPhoto(block, layout) { %>
+            <% if (block.photo_file) { %>
+            <figure class="photo<%= layout ? " page-photo" : "" %>"<% if (layout) { %> data-align="<%= layout.align %>" data-position="<%= layout.position %>" style="--page-photo-width: <%= layout.width %>%"<% } %>>
+                <img src="<%= block.photo_file %>" alt="<%= block.caption || block.heading || "" %>"<% if (block.block_type === "hero") { %> width="800" height="450"<% } %>>
+                <% if (block.caption) { %><figcaption class="caption"><%= block.caption %></figcaption><% } %>
+            </figure>
+            <% } %>
+        <% } %>
         <% groups.forEach(function (group) { %>
             <% if (group.kind === "pillars") { %>
                 <section class="wrap">
                     <div class="page-cards" data-count="<%= group.blocks.length %>">
                         <% group.blocks.forEach(function (block) { %>
                         <article class="card">
-                            <% if (block.photo_file) { %>
-                            <figure class="photo">
-                                <img src="<%= block.photo_file %>" alt="<%= block.caption || block.heading || "" %>">
-                                <% if (block.caption) { %><figcaption class="caption"><%= block.caption %></figcaption><% } %>
-                            </figure>
-                            <% } %>
+                            <% let layout = pagePhotoLayout(block.photo_layout, block.block_type); %>
+                            <% if (!layout || layout.position === "above") renderPhoto(block, layout); %>
                             <% if (block.heading) { %><h3><%= block.heading %></h3><% } %>
                             <% if (block.text) { %><p><%= block.text %></p><% } %>
+                            <% if (layout && layout.position === "below") renderPhoto(block, layout); %>
                             <% if (block.button_label && block.button_link) { %>
                             <p><a class="btn" href="<%= block.button_link %>"><%= block.button_label %></a></p>
                             <% } %>
@@ -53,14 +58,11 @@ let groups = typeof groupPageBlocks === "function" ? groupPageBlocks(rows) : [];
                 <% } else if (block.block_type === "hero") { %>
                     <section class="hero">
                         <div class="wrap">
+                            <% let layout = pagePhotoLayout(block.photo_layout, block.block_type); %>
+                            <% if (layout && layout.position === "above") renderPhoto(block, layout); %>
                             <% if (block.heading) { %><h1><%= block.heading %></h1><% } %>
                             <% if (block.text) { %><p class="lead"><%= block.text %></p><% } %>
-                            <% if (block.photo_file) { %>
-                            <figure class="photo">
-                                <img src="<%= block.photo_file %>" alt="<%= block.caption || block.heading || "" %>" width="800" height="450">
-                                <% if (block.caption) { %><figcaption class="caption"><%= block.caption %></figcaption><% } %>
-                            </figure>
-                            <% } %>
+                            <% if (!layout || layout.position === "below") renderPhoto(block, layout); %>
                         </div>
                     </section>
                 <% } else if (block.block_type === "heading") { %>
