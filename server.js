@@ -6,6 +6,7 @@ let bodyParser = require("body-parser");
 let session = require("express-session");
 let multer = require("multer");
 let fs = require("fs");
+let { createHash, randomBytes } = require("node:crypto");
 let os = require("os");
 let bcrypt = require("bcryptjs");
 let nodemailer = require("nodemailer");
@@ -1140,7 +1141,7 @@ let MANAGED_PAGES = [
 ];
 
 // Public catch-all and the new-page form both refuse these. "new" is the create form.
-let RESERVED_SLUGS = ["admin", "field", "health", "css", "js", "images", "uploads", "login", "mfa", "api", "contact", "new"];
+let RESERVED_SLUGS = ["admin", "field", "health", "css", "js", "images", "uploads", "login", "mfa", "api", "contact", "new", "university-projects"];
 
 function managedPage(slug) {
     return MANAGED_PAGES.find(function (page) {
@@ -1707,6 +1708,175 @@ app.get("/accountability", async (req, res) => {
 
 app.get("/donate", async (req, res) => {
     await renderManagedPage("donate", res);
+});
+
+let universityBoardPath = "/university-projects";
+let universityReviewPath = "/admin/university-projects";
+let universityReviewer = requireRole("admin", "editor");
+let universityRubric = [
+    { key: "impact", label: "Community impact", guidance: "How clearly would the proposal address the stated need?" },
+    { key: "feasibility", label: "Feasibility", guidance: "Can the team deliver the work with the time and resources available?" },
+    { key: "local_fit", label: "Fit with local conditions", guidance: "Does the proposal account for local access, costs, and maintenance?" }
+];
+
+function universityText(value, max) {
+    if (typeof value !== "string") return "";
+    let text = value.trim();
+    return text.length <= max ? text : "";
+}
+
+function universityInteger(value, max) {
+    if (typeof value !== "string" || !/^[1-9]\d*$/.test(value)) return null;
+    let number = Number(value);
+    return number <= max ? number : null;
+}
+
+function universityCodeHash(code) {
+    return createHash("sha256").update(code).digest("hex");
+}
+
+function renderUniversity(res, mode, details) {
+    let title = mode === "review" ? "University project review" : "University project board";
+    res.render("page", {
+        meta: { name: title, path: universityBoardPath },
+        university: Object.assign({ mode: mode }, details)
+    });
+}
+
+function universityReviewForm(req, res, next) {
+    res.set("Cache-Control", "no-store");
+    if (req.method === "GET" && !req.session.universityCsrf) {
+        req.session.universityCsrf = randomBytes(24).toString("hex");
+    }
+    if (req.method === "POST" && (!req.session.universityCsrf || req.body.csrf !== req.session.universityCsrf)) {
+        return res.sendStatus(403);
+    }
+    next();
+}
+
+app.get(universityBoardPath, async (req, res) => {
+    try {
+        let projects = await getDb()("university_project").where({ is_open: true }).orderBy("title");
+        renderUniversity(res, "board", { projects: projects });
+    } catch (err) {
+        console.error(err);
+        renderUniversity(res, "board", { projects: [], unavailable: true });
+    }
+});
+
+app.post(universityBoardPath + "/apply", async (req, res) => {
+    let projectId = universityInteger(req.body.project_id, 2147483647);
+    let team = universityText(req.body.team, 120);
+    let school = universityText(req.body.university, 160);
+    let email = universityText(req.body.email, 254).toLowerCase();
+    let proposal = universityText(req.body.proposal, 5000);
+    if (!projectId || !team || !school || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !proposal || req.body.consent !== "yes") {
+        return res.status(400).send("Provide your team, university, contact email, proposal, and consent.");
+    }
+    let code = randomBytes(24).toString("hex");
+    let saved = await getDb().transaction(async function (trx) {
+        let project = await trx("university_project").where({ project_id: projectId, is_open: true }).forUpdate().first();
+        if (!project) return false;
+        let rows = await trx("university_application").insert({
+            project_id: projectId, team: team, university: school, email: email,
+            proposal: proposal, code_hash: universityCodeHash(code)
+        }).onConflict(["project_id", "email"]).ignore().returning("application_id");
+        return rows.length > 0;
+    });
+    if (!saved) return res.status(409).send("Applications are closed for this project or that email has already applied.");
+    res.set("Cache-Control", "no-store");
+    renderUniversity(res.status(201), "receipt", { code: code });
+});
+
+app.post(universityBoardPath + "/team", async (req, res) => {
+    let code = universityText(req.body.code, 48).toLowerCase();
+    if (!/^[0-9a-f]{48}$/.test(code)) return res.status(400).send("Enter your application code.");
+    res.set("Cache-Control", "no-store");
+    let db = getDb();
+    let application = await db("university_application as a")
+        .join("university_project as p", "a.project_id", "p.project_id")
+        .select("a.application_id", "a.team", "a.status", "p.title")
+        .where("a.code_hash", universityCodeHash(code)).first();
+    if (!application) return res.status(404).send("Application code not found.");
+
+    if (req.body.milestone_id !== undefined) {
+        let milestoneId = universityInteger(req.body.milestone_id, 2147483647);
+        let report = universityText(req.body.report, 5000);
+        if (!milestoneId || !report || application.status !== "approved") return res.sendStatus(400);
+        let updated = await db("university_milestone").where({ milestone_id: milestoneId, application_id: application.application_id })
+            .whereNull("report").whereNull("released_at").update({ report: report });
+        if (!updated) return res.status(409).send("This milestone is unavailable or a report was already submitted.");
+    }
+    let milestones = await db("university_milestone").where({ application_id: application.application_id }).orderBy("position");
+    renderUniversity(res, "team", { application: application, milestones: milestones, code: code });
+});
+
+app.get(universityReviewPath, requireStaff, universityReviewer, universityReviewForm, async (req, res) => {
+    let db = getDb();
+    let projects = await db("university_project").orderBy("title");
+    let applications = await db("university_application").select(
+        "application_id", "project_id", "team", "university", "email", "proposal", "status", "impact", "feasibility", "local_fit"
+    ).orderBy("applied_at", "desc");
+    let milestones = await db("university_milestone").orderBy("position");
+    renderUniversity(res, "review", {
+        projects: projects, applications: applications, milestones: milestones,
+        csrf: req.session.universityCsrf, rubric: universityRubric, canRelease: req.staff.role === "admin"
+    });
+});
+
+app.post(universityReviewPath + "/listing", requireStaff, universityReviewer, universityReviewForm, async (req, res) => {
+    let db = getDb();
+    if (req.body.project_id !== undefined) {
+        let projectId = universityInteger(req.body.project_id, 2147483647);
+        if (!projectId || !["open", "closed"].includes(req.body.state)) return res.sendStatus(400);
+        if (!await db("university_project").where({ project_id: projectId }).update({ is_open: req.body.state === "open" })) return res.sendStatus(404);
+    } else {
+        let title = universityText(req.body.title, 120);
+        let description = universityText(req.body.description, 4000);
+        if (!title || !description) return res.sendStatus(400);
+        await db("university_project").insert({ title: title, description: description });
+    }
+    res.redirect(303, universityReviewPath);
+});
+
+app.post(universityReviewPath + "/score", requireStaff, universityReviewer, universityReviewForm, async (req, res) => {
+    let id = universityInteger(req.body.application_id, 2147483647);
+    let status = req.body.status;
+    let scores = {};
+    for (let criterion of universityRubric) {
+        scores[criterion.key] = universityInteger(req.body[criterion.key], 5);
+    }
+    if (!id || !["pending", "approved", "declined"].includes(status) || Object.values(scores).includes(null)) return res.sendStatus(400);
+    let updated = await getDb()("university_application").where({ application_id: id, status: "pending" })
+        .update(Object.assign(scores, { status: status, reviewed_by: req.staff.staff_id }));
+    if (!updated) return res.sendStatus(409);
+    res.redirect(303, universityReviewPath);
+});
+
+app.post(universityReviewPath + "/milestone", requireStaff, universityReviewer, universityReviewForm, async (req, res) => {
+    let id = universityInteger(req.body.application_id, 2147483647);
+    let position = universityInteger(req.body.position, 32767);
+    let award = universityInteger(req.body.award_sbd, 1000000);
+    let title = universityText(req.body.title, 160);
+    if (!id || !position || !award || !title) return res.sendStatus(400);
+    let db = getDb();
+    let approved = await db("university_application").where({ application_id: id, status: "approved" }).first();
+    if (!approved) return res.sendStatus(409);
+    let inserted = await db("university_milestone").insert({ application_id: id, position: position, title: title, award_sbd: award })
+        .onConflict(["application_id", "position"]).ignore().returning("milestone_id");
+    if (!inserted.length) return res.status(409).send("That milestone number is already in use.");
+    res.redirect(303, universityReviewPath);
+});
+
+app.post(universityReviewPath + "/release", requireStaff, requireRole("admin"), universityReviewForm, async (req, res) => {
+    let id = universityInteger(req.body.milestone_id, 2147483647);
+    if (!id) return res.sendStatus(400);
+    let db = getDb();
+    // Record the release once and only after a progress report is on file.
+    let updated = await db("university_milestone").where({ milestone_id: id }).whereNotNull("report").whereNull("released_at")
+        .update({ released_at: db.fn.now(), released_by: req.staff.staff_id });
+    if (!updated) return res.sendStatus(409);
+    res.redirect(303, universityReviewPath);
 });
 
 app.get("/get-involved", async (req, res) => {

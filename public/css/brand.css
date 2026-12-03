@@ -588,6 +588,16 @@ h2 {
     font-weight: 600;
 }
 
+.university-board {
+    max-width: 52rem;
+    overflow-wrap: anywhere;
+}
+
+.university-board .card,
+.university-board .contact-form {
+    margin-block: 1rem;
+}
+
 .contact-success-dialog {
     width: min(90vw, 28rem);
     padding: 1.5rem;

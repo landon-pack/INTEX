@@ -48,6 +48,9 @@ function pick(type, i) {
                     <% if (card.caption && card.record_type) { %>
                     <p><a href="<%= card.record_type %>"><%= card.caption %></a></p>
                     <% } %>
+                    <% if (i === 1) { %>
+                    <p><a href="/university-projects">Browse open university projects</a></p>
+                    <% } %>
                 </article>
                 <% }); %>
             </div>
