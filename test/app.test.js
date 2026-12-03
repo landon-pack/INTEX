@@ -315,7 +315,7 @@ test('field login, idempotent sync, conflicts, and approved totals', async (t) =
   assert.doesNotMatch(recordHtml, /<datalist/);
   assert.match(recordHtml, /id="project-suggest"/);
   assert.match(recordHtml, /id="place-catalog"/);
-  assert.match(recordHtml, /Use my current location/);
+  assert.match(recordHtml, /Use my location/);
   assert.match(recordHtml, /name="project_name"/);
   assert.doesNotMatch(fieldHtml, /href="\/admin"/);
   assert.doesNotMatch(fieldHtml, /href="\/"/);
