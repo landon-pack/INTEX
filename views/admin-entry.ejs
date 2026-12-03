@@ -4,12 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Entry <%= entry.entry_id %></title>
-    <link rel="stylesheet" href="/css/staff.css?v=20">
-    <link rel="stylesheet" href="/css/photo-crop.css?v=2">
+    <link rel="stylesheet" href="/css/staff.css?v=shave-ice">
 </head>
 <body>
     <header class="sf-global">
-        <a class="sf-mark" href="/admin/prospects"><span class="sf-badge" aria-hidden="true">SR<span>&amp;C</span></span><span>Solomon Rise &amp; Care<small>STAFF</small></span></a>
+        <a class="sf-mark" href="/admin/prospects"><img class="sf-badge" src="/images/shave-ice-mark.png" width="48" height="48" alt=""><span>Solomon Rise &amp; Care<small>STAFF</small></span></a>
         <div class="sf-account">
             <div class="sf-account-top">
                 <p class="sf-who"><%= staff.name %></p>
@@ -31,6 +30,7 @@
         <% if (staff.role === "admin") { %>
         <a href="/admin/staff">Staff</a>
         <a href="/admin/partners">Potential partners</a>
+        <a href="/admin/audit">Audit log</a>
         <% } %>
     </nav>
     <main class="sf-workspace">
@@ -121,6 +121,24 @@
             <% } %>
         </section>
 
+        <section class="sf-panel">
+            <h2>Public highlight</h2>
+            <p class="sf-meta">Two sentences for the impact map. Draft from the note and visit numbers, then edit before you approve.</p>
+            <% if (typeof highlightError !== "undefined" && highlightError === "nokey") { %><p class="sf-flash">Set GEMINI_API_KEY on the server, then try again.</p><% } %>
+            <% if (typeof highlightError !== "undefined" && highlightError === "draft") { %><p class="sf-flash">Gemini could not draft this highlight. Try again.</p><% } %>
+            <% if (typeof hasGeminiKey !== "undefined" && !hasGeminiKey) { %>
+            <p class="sf-meta">This computer does not have a Gemini API key yet. Add GEMINI_API_KEY, restart the app, then draft a highlight.</p>
+            <% } %>
+            <form class="sf-form" action="/admin/entries/<%= entry.entry_id %>/draft-highlight" method="post">
+                <button class="sf-btn sf-btn-brand" type="submit"><%= entry.public_highlight ? "Draft again" : "Draft highlight" %></button>
+            </form>
+            <form class="sf-form" action="/admin/entries/<%= entry.entry_id %>/save-highlight" method="post">
+                <label for="public_highlight">Highlight</label>
+                <textarea id="public_highlight" name="public_highlight" rows="4"><%= entry.public_highlight || "" %></textarea>
+                <button class="sf-btn sf-btn-brand" type="submit">Save highlight</button>
+            </form>
+        </section>
+
         <% if (photos && photos.length) { %>
         <section class="sf-panel">
             <h2>Photos</h2>
@@ -129,26 +147,7 @@
                 <li>
                     <figure>
                         <% if (photo.url) { %>
-                        <form class="sf-photo-crop-form" action="/admin/entries/<%= entry.entry_id %>/photos/<%= photo.photo_id %>/crop" method="post">
-                            <div class="photo-crop-editor" data-photo-crop="true" data-crop-x="<%= photo.crop_x == null ? 50 : photo.crop_x %>" data-crop-y="<%= photo.crop_y == null ? 50 : photo.crop_y %>">
-                                <div class="photo-crop-frame">
-                                    <img class="photo-crop-image" src="<%= photo.url %>" alt="Photo crop preview for <%= photo.caption || "Field photo" %>">
-                                </div>
-                                <p class="photo-crop-hint">Drag the photo, or use the sliders, to choose what appears in the 16:9 map preview.</p>
-                                <div class="photo-crop-controls">
-                                    <label class="photo-crop-axis-label">Move left or right
-                                        <input class="photo-crop-axis" type="range" min="0" max="100" value="<%= photo.crop_x == null ? 50 : photo.crop_x %>" data-crop-axis="x">
-                                    </label>
-                                    <label class="photo-crop-axis-label">Move up or down
-                                        <input class="photo-crop-axis" type="range" min="0" max="100" value="<%= photo.crop_y == null ? 50 : photo.crop_y %>" data-crop-axis="y">
-                                    </label>
-                                </div>
-                                <input type="hidden" name="crop_x" value="<%= photo.crop_x == null ? 50 : photo.crop_x %>">
-                                <input type="hidden" name="crop_y" value="<%= photo.crop_y == null ? 50 : photo.crop_y %>">
-                            </div>
-                            <button class="sf-btn sf-btn-brand" type="submit">Save map framing</button>
-                        </form>
-                        <p class="sf-photo-original-note"><a href="<%= photo.url %>" target="_blank" rel="noopener">Open the full-size original photo</a></p>
+                        <img src="<%= photo.url %>" alt="<%= photo.caption || "Field photo" %>">
                         <% } %>
                         <% if (photo.caption) { %><figcaption><%= photo.caption %></figcaption><% } %>
                     </figure>
@@ -172,9 +171,23 @@
                 </form>
             </div>
         </section>
+        <details class="sf-history">
+            <summary>History</summary>
+            <% if (!auditHistory || !auditHistory.length) { %>
+            <p class="sf-meta">No recorded changes yet.</p>
+            <% } else { %>
+            <ul class="sf-history-list">
+                <% auditHistory.forEach(function (row) { %>
+                <li>
+                    <p><%= row.action_name %><% if (row.staff_name) { %> · <%= row.staff_name %><% } %></p>
+                    <p class="sf-meta"><%= row.occurred_at_label || "—" %><% if (row.details) { %> · <%= row.details %><% } %></p>
+                </li>
+                <% }); %>
+            </ul>
+            <% } %>
+        </details>
             </div>
         </div>
     </main>
-    <script src="/js/photo-crop.js?v=2"></script>
 </body>
 </html>

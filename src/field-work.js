@@ -265,6 +265,7 @@ async function syncOneEntry(db, insertAndId, staff, body) {
             client_id: payload.client_id,
             entry_id: existing.entry_id,
             status: "saved",
+            created: false,
             review_status: "pending"
         };
     }
@@ -281,7 +282,7 @@ async function syncOneEntry(db, insertAndId, staff, body) {
             let entryId = await insertAndId("field_entry", payload, "entry_id");
             let created = await db("field_entry").where({ entry_id: entryId }).first();
             await openConflict(db, insertAndId, base, created);
-            return { client_id: payload.client_id, entry_id: entryId, status: "saved" };
+            return { client_id: payload.client_id, entry_id: entryId, status: "saved", created: true };
         }
         if (base && base.review_status === "pending" && String(base.recorded_by) === String(staff.staff_id)) {
             await db("field_entry").where({ entry_id: base.entry_id }).update({
@@ -295,7 +296,7 @@ async function syncOneEntry(db, insertAndId, staff, body) {
                 longitude: payload.longitude,
                 photo_json: payload.photo_json
             });
-            return { client_id: payload.client_id, entry_id: base.entry_id, status: "saved" };
+            return { client_id: payload.client_id, entry_id: base.entry_id, status: "saved", created: false };
         }
     }
 
@@ -314,7 +315,7 @@ async function syncOneEntry(db, insertAndId, staff, body) {
         let created = await db("field_entry").where({ entry_id: entryId }).first();
         await openConflict(db, insertAndId, twin, created);
     }
-    return { client_id: payload.client_id, entry_id: entryId, status: "saved" };
+    return { client_id: payload.client_id, entry_id: entryId, status: "saved", created: true };
 }
 
 async function publicImpactTotals(db) {
@@ -349,7 +350,7 @@ async function publicImpactEntries(db) {
         .select(
             "e.entry_id", "e.project_id", "e.entry_date", "e.entry_type", "e.latitude", "e.longitude",
             "e.people_served", "e.employees", "e.hours_worked", "e.monthly_revenue",
-            "e.currency", "e.story_text", "e.reported_place",
+            "e.currency", "e.story_text", "e.public_highlight", "e.reported_place",
             "p.project_name", "p.project_kind", "p.description as project_description",
             "c.community_name", "c.province",
             "c.latitude as community_latitude", "c.longitude as community_longitude"
@@ -398,12 +399,6 @@ async function publicImpactEntries(db) {
                 : null;
         }
         entry.photo_caption = safePhoto ? safePhoto.caption : null;
-        entry.photo_crop_x = safePhoto && Number.isFinite(Number(safePhoto.crop_x))
-            ? Math.max(0, Math.min(100, Number(safePhoto.crop_x)))
-            : 50;
-        entry.photo_crop_y = safePhoto && Number.isFinite(Number(safePhoto.crop_y))
-            ? Math.max(0, Math.min(100, Number(safePhoto.crop_y)))
-            : 50;
         let pin = mapCoordsForEntry(entry);
         if (pin) {
             entry.latitude = pin.latitude;

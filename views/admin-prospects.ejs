@@ -4,11 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Inquiries</title>
-    <link rel="stylesheet" href="/css/staff.css?v=18">
+    <link rel="stylesheet" href="/css/staff.css?v=shave-ice">
 </head>
 <body>
     <header class="sf-global">
-        <a class="sf-mark" href="/admin/prospects"><span class="sf-badge" aria-hidden="true">SR<span>&amp;C</span></span><span>Solomon Rise &amp; Care<small>STAFF</small></span></a>
+        <a class="sf-mark" href="/admin/prospects"><img class="sf-badge" src="/images/shave-ice-mark.png" width="48" height="48" alt=""><span>Solomon Rise &amp; Care<small>STAFF</small></span></a>
         <form class="sf-search" action="/admin/prospects" method="get">
             <% if (query.owner === "me") { %><input type="hidden" name="owner" value="me"><% } %>
             <label class="honeypot" for="q">Search inquiries</label>
@@ -35,6 +35,7 @@
         <% if (staff.role === "admin") { %>
         <a href="/admin/staff">Staff</a>
         <a href="/admin/partners">Potential partners</a>
+        <a href="/admin/audit">Audit log</a>
         <% } %>
     </nav>
     <main class="sf-workspace">
@@ -56,6 +57,15 @@
                         <% } %>
                     </div>
                     <p class="sf-meta"><%= total %> records</p>
+                    <% if (typeof accuracy !== "undefined" && accuracy) { %>
+                    <p class="sf-meta">Triage accuracy:
+                        type <%= accuracy.inquiry_type.matches %>/<%= accuracy.inquiry_type.total %>,
+                        pillar <%= accuracy.pillar.matches %>/<%= accuracy.pillar.total %>,
+                        value <%= accuracy.likely_value.matches %>/<%= accuracy.likely_value.total %>,
+                        spam <%= accuracy.is_spam.matches %>/<%= accuracy.is_spam.total %>,
+                        owner <%= accuracy.owner.matches %>/<%= accuracy.owner.total %>
+                    </p>
+                    <% } %>
                 </div>
                 <form class="filter-bar" action="/admin/prospects" method="get">
                     <% if (query.owner === "me") { %><input type="hidden" name="owner" value="me"><% } %>
@@ -94,6 +104,13 @@
                             <% owners.forEach(function (owner) { %>
                             <option value="<%= owner.staff_id %>" <%= String(query.owner_id) === String(owner.staff_id) ? "selected" : "" %>><%= owner.name %></option>
                             <% }); %>
+                        </select>
+                    </p>
+                    <p>
+                        <label for="spam">Spam</label>
+                        <select id="spam" name="spam">
+                            <option value="" <%= query.spam === "1" ? "" : "selected" %>>Hidden</option>
+                            <option value="1" <%= query.spam === "1" ? "selected" : "" %>>Include spam</option>
                         </select>
                     </p>
                     <p>
@@ -138,6 +155,7 @@
                         <td class="sf-num"><%= (page - 1) * 20 + index + 1 %></td>
                         <td>
                             <a href="/admin/prospects/<%= row.prospect_id %>"><%= row.prospect_name %></a>
+                            <% if (row.is_spam) { %><div class="sf-flag">Spam</div><% } %>
                             <% if (row.needs_reply) { %><div class="sf-flag">Needs reply</div><% } %>
                         </td>
                         <td><%= row.organization || row.prospect_kind || "—" %></td>

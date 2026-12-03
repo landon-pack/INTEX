@@ -81,24 +81,10 @@ textarea:focus-visible {
 }
 
 .sf-badge {
-    font-family: Georgia, "Times New Roman", serif;
-    font-weight: 400;
-    font-size: 1.15rem;
     width: 48px;
     height: 48px;
     border-radius: 50%;
-    border: 1px solid #dcded3;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    letter-spacing: -2px;
     flex-shrink: 0;
-    color: #fff;
-}
-
-.sf-badge span {
-    font-size: 0.7rem;
-    letter-spacing: -1px;
 }
 
 .sf-home-link {
@@ -129,9 +115,9 @@ textarea:focus-visible {
     padding: 0 1rem;
 }
 
-.sf-login-layout .sf-home-link {
-    grid-column: 1;
-    justify-self: end;
+.sf-sign-in-home {
+    display: flex;
+    justify-content: center;
 }
 
 .sf-login-layout .sf-login {
@@ -335,6 +321,12 @@ textarea:focus-visible {
     color: #fff;
 }
 
+.sf-sign-in-home .sf-btn {
+    background: var(--sf-brand-dark);
+    border-color: var(--sf-brand-dark);
+    color: #fff;
+}
+
 .sf-btn:disabled {
     opacity: 0.55;
     cursor: not-allowed;
@@ -517,13 +509,11 @@ table.sf-grid a {
 
     .sf-page-side,
     .sf-page-content,
-    .sf-login-layout .sf-home-link,
     .sf-login-layout .sf-login {
         grid-column: auto;
     }
 
-    .sf-page-side,
-    .sf-login-layout .sf-home-link {
+    .sf-page-side {
         justify-self: start;
     }
 
@@ -698,16 +688,6 @@ body:has(.sf-notice[open])::before {
     display: block;
     border: 1px solid var(--sf-line);
     border-radius: 5px;
-}
-
-.sf-photo-original-note {
-    margin-top: 0.35rem;
-    color: var(--sf-muted);
-    font-size: 0.8125rem;
-}
-
-.sf-photo-crop-form .sf-btn {
-    margin-top: 0.4rem;
 }
 
 .sf-photo-list figcaption {
@@ -1199,4 +1179,56 @@ body:has(.sf-notice[open])::before {
     align-items: center;
     cursor: pointer;
     font-weight: 700;
+}
+
+details.sf-history {
+    margin: 1rem 0;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid var(--sf-line);
+    background: var(--sf-white);
+}
+
+details.sf-history summary {
+    cursor: pointer;
+    font-weight: 700;
+}
+
+.sf-history-list {
+    list-style: none;
+    margin: 0.65rem 0 0;
+    padding: 0;
+}
+
+.sf-history-list li {
+    margin: 0 0 0.65rem;
+    padding: 0 0 0.65rem;
+    border-bottom: 1px solid var(--sf-line);
+}
+
+.sf-history-list li:last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.sf-version-list {
+    list-style: none;
+    margin: 0.5rem 0 0;
+    padding: 0;
+}
+
+.sf-version-list li {
+    margin: 0 0 0.85rem;
+    padding: 0 0 0.85rem;
+    border-bottom: 1px solid var(--sf-line);
+}
+
+.sf-version-list li:last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.sf-version-list form {
+    display: inline;
 }

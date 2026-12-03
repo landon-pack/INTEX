@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audit log</title>
+    <link rel="stylesheet" href="/css/staff.css?v=shave-ice">
+</head>
+<body>
+    <header class="sf-global">
+        <a class="sf-mark" href="/admin/prospects"><img class="sf-badge" src="/images/shave-ice-mark.png" width="48" height="48" alt=""><span>Solomon Rise &amp; Care<small>STAFF</small></span></a>
+        <div class="sf-account">
+            <div class="sf-account-top">
+                <p class="sf-who"><%= staff.name %></p>
+                <a class="sf-launch" href="/field">Launch field app</a>
+            </div>
+            <a class="sf-logout" href="/admin/logout">Log out</a>
+            <a class="sf-home-link" href="/">Back to Home</a>
+        </div>
+    </header>
+    <nav class="sf-appnav" aria-label="Staff">
+        <a href="/admin/prospects">Inquiries</a>
+        <% if (staff.role === "admin") { %>
+        <a href="/admin/pages">Pages</a>
+        <% } %>
+        <% if (staff.role === "admin" || staff.role === "editor") { %>
+        <a href="/admin/entries">Entries</a>
+        <a href="/admin/conflicts">Conflicts</a>
+        <% } %>
+        <% if (staff.role === "admin") { %>
+        <a href="/admin/staff">Staff</a>
+        <a href="/admin/partners">Potential partners</a>
+        <a href="/admin/audit" aria-current="page">Audit log</a>
+        <% } %>
+    </nav>
+    <main class="sf-workspace">
+        <div class="sf-page-layout">
+            <div class="sf-page-content">
+        <section class="sf-list-head">
+            <p class="sf-object">Staff</p>
+            <h1>Audit log</h1>
+            <p class="sf-meta">Who changed what, newest first. Up to 200 events.</p>
+            <form class="filter-bar" action="/admin/audit" method="get">
+                <p>
+                    <label for="type">Record</label>
+                    <select id="type" name="type">
+                        <option value="">Any</option>
+                        <% types.forEach(function (type) { %>
+                        <option value="<%= type %>" <%= recordType === type ? "selected" : "" %>><%= type %></option>
+                        <% }); %>
+                    </select>
+                </p>
+                <p class="sf-toolbar">
+                    <button class="sf-btn sf-btn-brand" type="submit">Apply</button>
+                    <a class="sf-btn" href="/admin/audit">Clear</a>
+                </p>
+            </form>
+            <p class="sf-meta"><%= events.length %> events</p>
+        </section>
+        <% if (!events.length) { %>
+        <section class="sf-highlight">
+            <p>No matching events yet.</p>
+        </section>
+        <% } else { %>
+        <div class="sf-table-wrap">
+            <table class="sf-grid">
+                <thead>
+                    <tr>
+                        <th>When</th>
+                        <th>Who</th>
+                        <th>Action</th>
+                        <th>Record</th>
+                        <th>Details</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% events.forEach(function (row) { %>
+                    <tr>
+                        <td><%= row.occurred_at_label || "—" %></td>
+                        <td><%= row.staff_name || "—" %></td>
+                        <td><%= row.action_name %></td>
+                        <td>
+                            <% if (row.href) { %>
+                            <a href="<%= row.href %>"><%= row.record_label %></a>
+                            <% } else { %>
+                            <%= row.record_label %>
+                            <% } %>
+                        </td>
+                        <td><%= row.details || "—" %></td>
+                    </tr>
+                    <% }); %>
+                </tbody>
+            </table>
+        </div>
+        <% } %>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

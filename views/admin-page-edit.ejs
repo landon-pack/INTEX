@@ -4,11 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Edit <%= meta.name %></title>
-    <link rel="stylesheet" href="/css/staff.css?v=19">
+    <link rel="stylesheet" href="/css/staff.css?v=shave-ice">
 </head>
 <body>
     <header class="sf-global">
-        <a class="sf-mark" href="/admin/prospects"><span class="sf-badge" aria-hidden="true">SR<span>&amp;C</span></span><span>Solomon Rise &amp; Care<small>STAFF</small></span></a>
+        <a class="sf-mark" href="/admin/prospects"><img class="sf-badge" src="/images/shave-ice-mark.png" width="48" height="48" alt=""><span>Solomon Rise &amp; Care<small>STAFF</small></span></a>
         <div class="sf-account">
             <div class="sf-account-top">
                 <p class="sf-who"><%= staff.name %></p>
@@ -30,6 +30,7 @@
         <% if (staff.role === "admin") { %>
         <a href="/admin/staff">Staff</a>
         <a href="/admin/partners">Potential partners</a>
+        <a href="/admin/audit">Audit log</a>
         <% } %>
     </nav>
     <main class="sf-workspace sf-builder-page">
@@ -40,6 +41,7 @@
             <h1>Edit <%= meta.name %></h1>
             <p class="sf-meta">Public address: <%= meta.path %>. Changing the name later does not change this address. Published version <%= page.published_version || "none" %>.</p>
             <% if (typeof saved !== "undefined" && saved) { %><p class="sf-flash">Draft saved.</p><% } %>
+            <% if (typeof restored !== "undefined" && restored) { %><p class="sf-flash">Restored version <%= restored %> as a new draft. Publish when you want it live.</p><% } %>
             <form class="sf-builder-save" id="builder-form" action="/admin/pages/<%= meta.slug %>" method="post">
                 <input type="hidden" name="blocks_json" id="blocks-json" value="">
                 <% if (!isManaged) { %>
@@ -111,17 +113,44 @@
                 </details>
                 <details>
                     <summary>Version history</summary>
-                    <% versions.forEach(function (row) { %>
-                    <p>
-                        Version <%= row.version_number %>
-                        <%= row.change_note || "" %>
-                        <% if (String(row.version_number) === String(page.published_version)) { %> (published)<% } %>
-                    </p>
-                    <form action="/admin/pages/<%= meta.slug %>/restore" method="post">
-                        <input type="hidden" name="version_number" value="<%= row.version_number %>">
-                        <button class="sf-btn" type="submit">Restore as new draft</button>
-                    </form>
-                    <% }); %>
+                    <p class="sf-meta">Older saves stay here. Restore copies one into a new draft. The public page does not change until you publish.</p>
+                    <ul class="sf-version-list">
+                        <% versions.forEach(function (row) { %>
+                        <li>
+                            <p>
+                                Version <%= row.version_number %>
+                                · <%= row.status %>
+                                <% if (row.is_live) { %> · live<% } %>
+                            </p>
+                            <% if (row.change_note) { %><p><%= row.change_note %></p><% } %>
+                            <p class="sf-meta"><%= row.saved_by_name %><% if (row.saved_at_label) { %> · <%= row.saved_at_label %><% } %></p>
+                            <div class="sf-toolbar">
+                                <a class="sf-btn" href="/admin/pages/<%= meta.slug %>/preview?version=<%= row.version_number %>">Visualize this version</a>
+                                <% if (!row.is_latest) { %>
+                                <form action="/admin/pages/<%= meta.slug %>/restore" method="post">
+                                    <input type="hidden" name="version_number" value="<%= row.version_number %>">
+                                    <button class="sf-btn" type="submit">Restore as new draft</button>
+                                </form>
+                                <% } %>
+                            </div>
+                        </li>
+                        <% }); %>
+                    </ul>
+                </details>
+                <details class="sf-history">
+                    <summary>History</summary>
+                    <% if (!auditHistory || !auditHistory.length) { %>
+                    <p class="sf-meta">No recorded changes yet.</p>
+                    <% } else { %>
+                    <ul class="sf-history-list">
+                        <% auditHistory.forEach(function (row) { %>
+                        <li>
+                            <p><%= row.action_name %><% if (row.staff_name) { %> · <%= row.staff_name %><% } %></p>
+                            <p class="sf-meta"><%= row.occurred_at_label || "—" %><% if (row.details) { %> · <%= row.details %><% } %></p>
+                        </li>
+                        <% }); %>
+                    </ul>
+                    <% } %>
                 </details>
             </aside>
         </div>

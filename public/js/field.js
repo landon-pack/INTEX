@@ -281,8 +281,6 @@
             photos: (row.photos || []).map(function (p) {
                 return {
                     photo_order: p.photo_order,
-                    crop_x: p.crop_x == null ? 50 : p.crop_x,
-                    crop_y: p.crop_y == null ? 50 : p.crop_y,
                     mime: p.mime,
                     consent_ok: p.consent_ok,
                     is_child: p.is_child,
@@ -346,8 +344,6 @@
                 var body = new FormData();
                 body.append("client_id", entry.client_id);
                 body.append("photo_order", String(photo.photo_order));
-                body.append("crop_x", String(photo.crop_x == null ? 50 : photo.crop_x));
-                body.append("crop_y", String(photo.crop_y == null ? 50 : photo.crop_y));
                 body.append("file", photo.blob, "photo.jpg");
                 return fetch("/field/api/photos", {
                     method: "POST",
@@ -759,15 +755,7 @@
     function addPhotoCard(blob, saved) {
         var list = document.getElementById("photo-list");
         var card = document.createElement("div");
-        var cropEditor = document.createElement("div");
-        var cropFrame = document.createElement("div");
         var img = document.createElement("img");
-        var cropHint = document.createElement("p");
-        var cropControls = document.createElement("div");
-        var cropXLabel = document.createElement("label");
-        var cropXSlider = document.createElement("input");
-        var cropYLabel = document.createElement("label");
-        var cropYSlider = document.createElement("input");
         var nameLabel = document.createElement("label");
         var nameInput = document.createElement("input");
         var guardWrap = document.createElement("div");
@@ -777,13 +765,6 @@
         var consentName;
         var childName;
         var preview;
-        var cropX = saved && saved.crop_x != null ? Number(saved.crop_x) : 50;
-        var cropY = saved && saved.crop_y != null ? Number(saved.crop_y) : 50;
-        var photoDraft;
-        if (isNaN(cropX)) cropX = 50;
-        if (isNaN(cropY)) cropY = 50;
-        cropX = Math.max(0, Math.min(100, Math.round(cropX)));
-        cropY = Math.max(0, Math.min(100, Math.round(cropY)));
         if (saved && saved.photo_order !== null && saved.photo_order !== undefined && saved.photo_order !== "") {
             order = Number(saved.photo_order);
         }
@@ -792,37 +773,8 @@
         preview = URL.createObjectURL(blob);
 
         card.className = "fl-photo";
-        cropEditor.className = "photo-crop-editor";
-        cropEditor.setAttribute("data-photo-crop", "true");
-        cropEditor.dataset.cropX = String(cropX);
-        cropEditor.dataset.cropY = String(cropY);
-        cropFrame.className = "photo-crop-frame";
-        img.className = "photo-crop-image";
         img.src = preview;
         img.alt = "Photo";
-        cropHint.className = "photo-crop-hint";
-        cropHint.textContent = "Drag the photo, or use the sliders, to choose what appears in the 16:9 map preview.";
-        cropControls.className = "photo-crop-controls";
-        cropXLabel.className = "photo-crop-axis-label";
-        cropXLabel.textContent = "Move left or right";
-        cropXSlider.className = "photo-crop-axis";
-        cropXSlider.type = "range";
-        cropXSlider.min = "0";
-        cropXSlider.max = "100";
-        cropXSlider.value = String(cropX);
-        cropXSlider.setAttribute("data-crop-axis", "x");
-        cropXLabel.appendChild(cropXSlider);
-        cropYLabel.className = "photo-crop-axis-label";
-        cropYLabel.textContent = "Move up or down";
-        cropYSlider.className = "photo-crop-axis";
-        cropYSlider.type = "range";
-        cropYSlider.min = "0";
-        cropYSlider.max = "100";
-        cropYSlider.value = String(cropY);
-        cropYSlider.setAttribute("data-crop-axis", "y");
-        cropYLabel.appendChild(cropYSlider);
-        cropControls.appendChild(cropXLabel);
-        cropControls.appendChild(cropYLabel);
         nameLabel.textContent = "Name";
         nameLabel.setAttribute("for", "person_" + order);
         nameInput.id = "person_" + order;
@@ -834,11 +786,7 @@
         guardInput.id = "guard_" + order;
         guardInput.type = "text";
 
-        cropFrame.appendChild(img);
-        cropEditor.appendChild(cropFrame);
-        cropEditor.appendChild(cropHint);
-        cropEditor.appendChild(cropControls);
-        card.appendChild(cropEditor);
+        card.appendChild(img);
         card.appendChild(nameLabel);
         card.appendChild(nameInput);
         card.appendChild(radioGroup(consentName, "OK to use photo?"));
@@ -847,14 +795,6 @@
         guardWrap.appendChild(guardInput);
         card.appendChild(guardWrap);
         list.appendChild(card);
-        if (window.setupPhotoCrop) {
-            try {
-                window.setupPhotoCrop(cropEditor);
-            } catch (err) {
-                // Keep the selected image visible even if a device browser cannot start crop controls.
-                cropHint.textContent = "Photo added. You can adjust its map framing later from the admin page.";
-            }
-        }
 
         var childInputs = card.querySelectorAll("input[name=\"" + childName + "\"]");
         var i;
@@ -878,23 +818,16 @@
             }
         }
 
-        photoDraft = {
+        photosDraft.push({
             photo_order: order,
             blob: blob,
             mime: "image/jpeg",
-            crop_x: cropX,
-            crop_y: cropY,
             card: card,
             nameInput: nameInput,
             guardInput: guardInput,
             consentName: consentName,
             childName: childName
-        };
-        cropEditor.addEventListener("photo-crop-change", function (event) {
-            photoDraft.crop_x = event.detail.x;
-            photoDraft.crop_y = event.detail.y;
         });
-        photosDraft.push(photoDraft);
     }
 
     function radioValue(name) {
@@ -1002,8 +935,6 @@
                     photo_order: item.photo_order,
                     blob: item.blob,
                     mime: item.mime,
-                    crop_x: item.crop_x,
-                    crop_y: item.crop_y,
                     consent_ok: true,
                     is_child: child,
                     person_first_name: name,

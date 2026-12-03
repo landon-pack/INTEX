@@ -22,6 +22,8 @@ async function resetLegacyAppTables(db) {
         "prospect_pillar",
         "prospect_support",
         "status_change",
+        "triage_override",
+        "inquiry_triage",
         "prospect",
         "inquiry",
         "contact_organization",
@@ -132,6 +134,7 @@ async function createAppTables(db) {
         table.string("currency", 3);
         table.text("note");
         table.text("story_text");
+        table.text("public_highlight");
         table.string("review_status").notNullable().defaultTo("pending");
         table.timestamp("reviewed_at");
         table.string("client_id").unique();
@@ -169,8 +172,6 @@ async function createAppTables(db) {
         table.integer("photo_order").notNullable().defaultTo(1);
         table.text("photo_file_key").notNullable();
         table.text("caption");
-        table.integer("crop_x").notNullable().defaultTo(50);
-        table.integer("crop_y").notNullable().defaultTo(50);
         table.timestamp("uploaded_at").defaultTo(db.fn.now());
         table.unique(["entry_id", "photo_order"]);
     });
@@ -285,6 +286,8 @@ async function createAppTables(db) {
         table.timestamp("consent_recorded_at").notNullable();
         table.boolean("newsletter").notNullable().defaultTo(false);
         table.timestamp("submitted_at").notNullable().defaultTo(db.fn.now());
+        table.string("likely_value");
+        table.boolean("is_spam").notNullable().defaultTo(false);
     });
 
     await createTable(db, "crm_status", function (table) {
@@ -345,6 +348,30 @@ async function createAppTables(db) {
         table.text("details");
     });
 
+    await createTable(db, "inquiry_triage", function (table) {
+        table.increments("triage_id");
+        table.integer("prospect_id").notNullable().unique().references("prospect_id").inTable("prospect");
+        table.string("predicted_inquiry_type").notNullable();
+        table.string("predicted_pillar_name");
+        table.string("predicted_likely_value").notNullable();
+        table.boolean("predicted_is_spam").notNullable().defaultTo(false);
+        table.integer("predicted_owner_staff_id").references("staff_id").inTable("staff");
+        table.string("model_name").notNullable();
+        table.text("reason");
+        table.timestamp("applied_at").notNullable().defaultTo(db.fn.now());
+        table.timestamp("confirmed_at");
+    });
+
+    await createTable(db, "triage_override", function (table) {
+        table.increments("override_id");
+        table.integer("prospect_id").notNullable().references("prospect_id").inTable("prospect");
+        table.integer("staff_id").references("staff_id").inTable("staff");
+        table.string("field_name").notNullable();
+        table.text("predicted_value");
+        table.text("actual_value");
+        table.timestamp("overridden_at").notNullable().defaultTo(db.fn.now());
+    });
+
     await createTable(db, "partner_suggestion", function (table) {
         table.increments("suggestion_id");
         table.string("organization_name").notNullable();
@@ -367,12 +394,6 @@ async function addColumnIfMissing(db, tableName, column, build) {
 }
 
 async function migrateFieldColumns(db) {
-    await addColumnIfMissing(db, "entry_photo", "crop_x", function (table) {
-        table.integer("crop_x").notNullable().defaultTo(50);
-    });
-    await addColumnIfMissing(db, "entry_photo", "crop_y", function (table) {
-        table.integer("crop_y").notNullable().defaultTo(50);
-    });
     await addColumnIfMissing(db, "staff", "hourly_wage", function (table) {
         table.decimal("hourly_wage", 10, 2);
     });
@@ -411,6 +432,15 @@ async function migrateFieldColumns(db) {
     });
     await addColumnIfMissing(db, "prospect", "email_sent_at", function (table) {
         table.timestamp("email_sent_at");
+    });
+    await addColumnIfMissing(db, "field_entry", "public_highlight", function (table) {
+        table.text("public_highlight");
+    });
+    await addColumnIfMissing(db, "inquiry", "likely_value", function (table) {
+        table.string("likely_value");
+    });
+    await addColumnIfMissing(db, "inquiry", "is_spam", function (table) {
+        table.boolean("is_spam").notNullable().defaultTo(false);
     });
 }
 

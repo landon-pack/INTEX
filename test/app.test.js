@@ -44,6 +44,7 @@ test('staff login is shown to anonymous visitors', async (t) => {
   assert.equal(login.status, 200);
   const html = await login.text();
   assert.match(html, /Staff sign in/);
+  assert.match(html, /class="sf-badge" src="\/images\/shave-ice-mark\.png"/);
   assert.match(html, /Remember me for 14 days/);
 });
 
@@ -64,11 +65,22 @@ test('staff CRM routes redirect when there is no session', async (t) => {
   const partners = await fetch(`${base}/admin/partners`, { redirect: 'manual' });
   assert.equal(partners.status, 302);
   assert.equal(partners.headers.get('location'), '/admin');
+  const auditLog = await fetch(`${base}/admin/audit`, { redirect: 'manual' });
+  assert.equal(auditLog.status, 302);
+  assert.equal(auditLog.headers.get('location'), '/admin');
   const draftEmail = await fetch(`${base}/admin/prospects/1/draft-email`, { method: 'POST', redirect: 'manual' });
   assert.equal(draftEmail.status, 302);
   assert.equal(draftEmail.headers.get('location'), '/admin');
+  const triageSave = await fetch(`${base}/admin/prospects/1/triage`, { method: 'POST', redirect: 'manual' });
+  assert.equal(triageSave.status, 302);
+  assert.equal(triageSave.headers.get('location'), '/admin');
   const sendEmail = await fetch(`${base}/admin/prospects/1/send-email`, { method: 'POST', redirect: 'manual' });
   assert.equal(sendEmail.status, 302);
+  const draftHighlight = await fetch(`${base}/admin/entries/1/draft-highlight`, { method: 'POST', redirect: 'manual' });
+  assert.equal(draftHighlight.status, 302);
+  assert.equal(draftHighlight.headers.get('location'), '/admin');
+  const saveHighlight = await fetch(`${base}/admin/entries/1/save-highlight`, { method: 'POST', redirect: 'manual' });
+  assert.equal(saveHighlight.status, 302);
   const mfa = await fetch(`${base}/admin/mfa`, { redirect: 'manual' });
   assert.equal(mfa.status, 302);
   assert.equal(mfa.headers.get('location'), '/admin');
@@ -186,6 +198,7 @@ test('field app is isolated from the public site and CRM', async (t) => {
   assert.equal(login.status, 200);
   const html = await login.text();
   assert.match(html, /Sign in/);
+  assert.match(html, /class="fl-badge" src="\/images\/shave-ice-mark\.png"/);
   assert.match(html, /Remember me for 14 days/);
   assert.match(html, /id="install-help"/);
   assert.match(html, /Put this app on your phone/);
@@ -500,6 +513,7 @@ test('field login, idempotent sync, conflicts, and approved totals', async (t) =
   assert.match(inquiriesHtml, /Launch field app/);
   assert.match(inquiriesHtml, /class="sf-logout"/);
   assert.match(inquiriesHtml, /Potential partners/);
+  assert.match(inquiriesHtml, /Audit log/);
   assert.doesNotMatch(inquiriesHtml, /sf-appnav[\s\S]*Log out/);
 });
 
@@ -647,6 +661,61 @@ test('approving an entry returns to the list with a success notice', async (t) =
   assert.match(html, /Entry approved/);
   const row = await db('field_entry').where({ entry_id: entryId }).first();
   assert.equal(row.review_status, 'approved');
+  const demo = await db('staff').where({ email: 'demo@solomonrise.org' }).first();
+  const event = await db('audit_log')
+    .where({ record_type: 'entry', record_id: entryId, action_name: 'Approved entry' })
+    .first();
+  assert.ok(event);
+  assert.equal(String(event.staff_id), String(demo.staff_id));
+  const entryPage = await fetch(`${base}/admin/entries/${entryId}`, { headers: { cookie: admin.cookie } });
+  assert.equal(entryPage.status, 200);
+  const entryHtml = await entryPage.text();
+  assert.match(entryHtml, /Approved entry/);
+  assert.match(entryHtml, /<summary>History<\/summary>/);
+  const auditPage = await fetch(`${base}/admin/audit`, { headers: { cookie: admin.cookie } });
+  assert.equal(auditPage.status, 200);
+  const auditHtml = await auditPage.text();
+  assert.match(auditHtml, /Approved entry/);
+  assert.match(auditHtml, /href="\/admin\/audit" aria-current="page"/);
+});
+
+test('editors cannot open the audit log page', async (t) => {
+  let sqliteOk = true;
+  try {
+    require('sqlite3');
+  } catch {
+    sqliteOk = false;
+  }
+  if (!sqliteOk) {
+    t.skip('sqlite3 native module is not available');
+    return;
+  }
+  const bcrypt = require('bcryptjs');
+  const { getDb } = require('../src/db');
+  await app.ensureTables();
+  const { server, base } = await start();
+  t.after(async () => {
+    await new Promise(resolve => server.close(resolve));
+    await app.closeDb();
+  });
+
+  const editorEmail = `editor-audit-${Date.now()}@solomonrise.org`;
+  await getDb()('staff').insert({
+    email: editorEmail,
+    first_name: 'Audit',
+    last_name: 'Editor',
+    role: 'editor',
+    active: true,
+    mfa_enrolled: false,
+    password_hash: await bcrypt.hash('demo123', 10)
+  });
+  const editor = await loginAdmin(base, editorEmail, 'demo123');
+  assert.ok(editor.cookie);
+  const page = await fetch(`${base}/admin/audit`, {
+    headers: { cookie: editor.cookie },
+    redirect: 'manual'
+  });
+  assert.equal(page.status, 403);
 });
 
 test('approved visits plot on the impact map from the place name', async (t) => {
@@ -714,6 +783,163 @@ test('approved visits plot on the impact map from the place name', async (t) => 
   const mine = reviews.find(row => String(row.client_id) === clientId);
   assert.ok(mine);
   assert.equal(mine.review_status, 'approved');
+});
+
+test('impact highlight JSON is parsed from a Gemini fence', () => {
+  const highlights = require('../src/impact-highlight');
+  const parsed = highlights.parseHighlightJson(`
+\`\`\`json
+{"highlight":"Families in Honiara received school fee support this month. Local staff recorded the visit so donors can see the work."}
+\`\`\`
+`);
+  assert.match(parsed.highlight, /school fee support/);
+});
+
+test('draftImpactHighlight includes visit facts and privacy rules', async () => {
+  const highlights = require('../src/impact-highlight');
+  let prompt = '';
+  const drafted = await highlights.draftImpactHighlight({
+    apiKey: 'test-key',
+    fetchImpl: async (_url, init) => {
+      prompt = JSON.parse(init.body).contents[0].parts[0].text;
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          candidates: [{
+            content: {
+              parts: [{ text: '{"highlight":"School fee support reached six people in Honiara. Staff recorded two hours of work on this visit."}' }]
+            }
+          }]
+        })
+      };
+    },
+    entry: {
+      project_name: 'School fees',
+      project_kind: 'project',
+      place: 'Honiara',
+      people_served: 6,
+      hours_worked: 2,
+      note: 'Mary said the tank was leaking after the rain.'
+    }
+  });
+  assert.match(drafted.highlight, /School fee support/);
+  assert.match(prompt, /School fees/);
+  assert.match(prompt, /Honiara/);
+  assert.match(prompt, /Mary said the tank was leaking after the rain/);
+  assert.match(prompt, /Do not use personal names/);
+  assert.match(prompt, /Do not copy the field note verbatim/);
+});
+
+test('staff can draft and save an impact highlight', async (t) => {
+  let sqliteOk = true;
+  try {
+    require('sqlite3');
+  } catch {
+    sqliteOk = false;
+  }
+  if (!sqliteOk) {
+    t.skip('sqlite3 native module is not available');
+    return;
+  }
+  const { getDb } = require('../src/db');
+  const highlights = require('../src/impact-highlight');
+  const originalDraft = highlights.draftImpactHighlight;
+  const previousKey = process.env.GEMINI_API_KEY;
+  process.env.GEMINI_API_KEY = previousKey || 'test-gemini-key';
+  highlights.draftImpactHighlight = async (options) => {
+    assert.match(options.entry.note || '', /tank was leaking/);
+    assert.match(options.entry.project_name || '', /School fees/);
+    return {
+      highlight: 'School fee support reached six people in Honiara. Staff completed two hours of work on this visit.'
+    };
+  };
+  t.after(() => {
+    highlights.draftImpactHighlight = originalDraft;
+    if (previousKey == null) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = previousKey;
+  });
+  await app.ensureTables();
+  const { server, base } = await start();
+  t.after(async () => {
+    await new Promise(resolve => server.close(resolve));
+    await app.closeDb();
+  });
+
+  const db = getDb();
+  const fieldStaff = await db('staff').where({ email: 'field@solomonrise.org' }).first();
+  const project = await db('project').where({ project_name: 'School fees' }).first() || await db('project').first();
+  const honiara = await db('community').where({ community_name: 'Honiara' }).first();
+  assert.ok(fieldStaff);
+  assert.ok(project);
+  const privateNote = 'Mary said the tank was leaking after the rain.';
+  const inserted = await db('field_entry').insert({
+    project_id: project.project_id,
+    community_id: honiara ? honiara.community_id : null,
+    recorded_by: fieldStaff.staff_id,
+    entry_date: '2026-12-03',
+    entry_type: 'visit',
+    people_served: 6,
+    hours_worked: 2,
+    note: privateNote,
+    reported_place: 'Honiara',
+    review_status: 'pending',
+    client_id: crypto.randomUUID()
+  });
+  const entryId = inserted[0];
+  const admin = await loginAdmin(base, 'demo@solomonrise.org', 'demo123');
+  assert.ok(admin.cookie);
+
+  const page = await fetch(`${base}/admin/entries/${entryId}`, { headers: { cookie: admin.cookie } });
+  assert.equal(page.status, 200);
+  const adminHtml = await page.text();
+  assert.match(adminHtml, /Public highlight/);
+  assert.match(adminHtml, />Draft highlight</);
+  assert.match(adminHtml, privateNote);
+
+  delete process.env.GEMINI_API_KEY;
+  const missing = await fetch(`${base}/admin/entries/${entryId}/draft-highlight`, {
+    method: 'POST',
+    headers: { cookie: admin.cookie },
+    redirect: 'manual'
+  });
+  assert.equal(missing.status, 302);
+  assert.equal(missing.headers.get('location'), `/admin/entries/${entryId}?error=nokey`);
+  process.env.GEMINI_API_KEY = previousKey || 'test-gemini-key';
+
+  const draft = await fetch(`${base}/admin/entries/${entryId}/draft-highlight`, {
+    method: 'POST',
+    headers: { cookie: admin.cookie },
+    redirect: 'manual'
+  });
+  assert.equal(draft.status, 302);
+  assert.equal(draft.headers.get('location'), `/admin/entries/${entryId}`);
+  let row = await db('field_entry').where({ entry_id: entryId }).first();
+  assert.match(row.public_highlight, /School fee support reached six people/);
+
+  const saved = await fetch(`${base}/admin/entries/${entryId}/save-highlight`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: admin.cookie },
+    body: new URLSearchParams({
+      public_highlight: 'School fee support reached six people in Honiara. Local staff spent two hours on the visit.'
+    }),
+    redirect: 'manual'
+  });
+  assert.equal(saved.status, 302);
+  const review = await fetch(`${base}/admin/entries/${entryId}/review`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: admin.cookie },
+    body: new URLSearchParams({ review_status: 'approved' }),
+    redirect: 'manual'
+  });
+  assert.equal(review.status, 302);
+
+  const impact = await fetch(`${base}/impact`);
+  const html = await impact.text();
+  assert.match(html, /School fee support reached six people in Honiara/);
+  assert.match(html, /6<\/strong> people served/);
+  assert.match(html, /2(?:\.0+)?<\/strong> hours worked/);
+  assert.doesNotMatch(html, /Mary said the tank was leaking/);
 });
 
 test('Gemini partner JSON is parsed and normalized', () => {
@@ -1158,6 +1384,170 @@ test('admins can build pages from templates, drafts, photos, and publish', async
   assert.match(liveHtml, /Second card/);
 });
 
+test('admins can preview and restore a past page draft without changing the live page', async (t) => {
+  let sqliteOk = true;
+  try {
+    require('sqlite3');
+  } catch {
+    sqliteOk = false;
+  }
+  if (!sqliteOk) {
+    t.skip('sqlite3 native module is not available');
+    return;
+  }
+  const bcrypt = require('bcryptjs');
+  const { getDb } = require('../src/db');
+  await app.ensureTables();
+  const { server, base } = await start();
+  t.after(async () => {
+    await new Promise(resolve => server.close(resolve));
+    await app.closeDb();
+  });
+
+  const admin = await loginAdmin(base, 'demo@solomonrise.org', 'demo123');
+  assert.ok(admin.cookie);
+  const field = await loginField(base, 'field@solomonrise.org', 'demo123');
+  assert.ok(field.cookie);
+  const editorEmail = `history-editor-${Date.now()}@solomonrise.org`;
+  await getDb()('staff').insert({
+    email: editorEmail,
+    first_name: 'History',
+    last_name: 'Editor',
+    role: 'editor',
+    active: true,
+    mfa_enrolled: false,
+    password_hash: await bcrypt.hash('demo123', 10)
+  });
+  const editor = await loginAdmin(base, editorEmail, 'demo123');
+  assert.ok(editor.cookie);
+
+  const stamp = Date.now();
+  const created = await fetch(`${base}/admin/pages/new`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: admin.cookie },
+    body: new URLSearchParams({ name: `History page ${stamp}`, template: 'blank' }),
+    redirect: 'manual'
+  });
+  assert.equal(created.status, 302);
+  const slug = created.headers.get('location').replace('/admin/pages/', '');
+  const firstHeading = `First live ${stamp}`;
+  const savedFirst = await fetch(`${base}/admin/pages/${slug}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: admin.cookie },
+    body: new URLSearchParams({
+      change_note: 'First public copy',
+      blocks_json: JSON.stringify([{ block_type: 'hero', heading: firstHeading, text: 'Lead' }])
+    }),
+    redirect: 'manual'
+  });
+  assert.equal(savedFirst.status, 302);
+  const published = await fetch(`${base}/admin/pages/${slug}/publish`, {
+    method: 'POST',
+    headers: { cookie: admin.cookie },
+    redirect: 'manual'
+  });
+  assert.equal(published.status, 302);
+
+  const secondHeading = `Second draft ${stamp}`;
+  const savedSecond = await fetch(`${base}/admin/pages/${slug}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: admin.cookie },
+    body: new URLSearchParams({
+      change_note: 'Later draft',
+      blocks_json: JSON.stringify([{ block_type: 'hero', heading: secondHeading, text: 'Lead' }])
+    }),
+    redirect: 'manual'
+  });
+  assert.equal(savedSecond.status, 302);
+
+  const edit = await fetch(`${base}/admin/pages/${slug}`, { headers: { cookie: admin.cookie } });
+  assert.equal(edit.status, 200);
+  const editHtml = await edit.text();
+  assert.match(editHtml, /Version history/);
+  assert.match(editHtml, /Later draft/);
+  assert.match(editHtml, /First public copy/);
+  assert.match(editHtml, /Demo Admin/);
+  assert.match(editHtml, /Visualize this version/);
+  assert.match(editHtml, /Restore as new draft/);
+  assert.match(editHtml, new RegExp(`/admin/pages/${slug}/preview\\?version=2`));
+  assert.doesNotMatch(editHtml, new RegExp(`name="version_number" value="3"`));
+
+  const oldPreview = await fetch(`${base}/admin/pages/${slug}/preview?version=2`, {
+    headers: { cookie: admin.cookie }
+  });
+  assert.equal(oldPreview.status, 200);
+  const oldPreviewHtml = await oldPreview.text();
+  assert.match(oldPreviewHtml, new RegExp(firstHeading));
+  assert.doesNotMatch(oldPreviewHtml, new RegExp(secondHeading));
+
+  const latestPreview = await fetch(`${base}/admin/pages/${slug}/preview`, {
+    headers: { cookie: admin.cookie }
+  });
+  assert.match(await latestPreview.text(), new RegExp(secondHeading));
+
+  const missingPreview = await fetch(`${base}/admin/pages/${slug}/preview?version=99`, {
+    headers: { cookie: admin.cookie }
+  });
+  assert.equal(missingPreview.status, 404);
+
+  const liveBefore = await fetch(`${base}/${slug}`);
+  assert.match(await liveBefore.text(), new RegExp(firstHeading));
+
+  const restored = await fetch(`${base}/admin/pages/${slug}/restore`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: admin.cookie },
+    body: new URLSearchParams({ version_number: '2' }),
+    redirect: 'manual'
+  });
+  assert.equal(restored.status, 302);
+  assert.equal(restored.headers.get('location'), `/admin/pages/${slug}?restored=2`);
+
+  const afterRestore = await fetch(`${base}/admin/pages/${slug}?restored=2`, {
+    headers: { cookie: admin.cookie }
+  });
+  const afterHtml = await afterRestore.text();
+  assert.match(afterHtml, /Restored version 2 as a new draft/);
+  const versions = await getDb()('page_version')
+    .join('page', 'page.page_id', 'page_version.page_id')
+    .where('page.page_slug', slug)
+    .orderBy('page_version.version_number', 'desc');
+  assert.equal(versions[0].status, 'draft');
+  assert.match(versions[0].change_note, /Restored version 2/);
+
+  const stillLive = await fetch(`${base}/${slug}`);
+  const stillLiveHtml = await stillLive.text();
+  assert.match(stillLiveHtml, new RegExp(firstHeading));
+  assert.doesNotMatch(stillLiveHtml, new RegExp(secondHeading));
+
+  const fieldPreview = await fetch(`${base}/admin/pages/${slug}/preview?version=2`, {
+    headers: { cookie: field.cookie },
+    redirect: 'manual'
+  });
+  assert.equal(fieldPreview.status, 302);
+  assert.equal(fieldPreview.headers.get('location'), '/field');
+  const fieldRestore = await fetch(`${base}/admin/pages/${slug}/restore`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: field.cookie },
+    body: new URLSearchParams({ version_number: '2' }),
+    redirect: 'manual'
+  });
+  assert.equal(fieldRestore.status, 302);
+  assert.equal(fieldRestore.headers.get('location'), '/field');
+
+  const editorPreview = await fetch(`${base}/admin/pages/${slug}/preview?version=2`, {
+    headers: { cookie: editor.cookie },
+    redirect: 'manual'
+  });
+  assert.equal(editorPreview.status, 403);
+  const editorRestore = await fetch(`${base}/admin/pages/${slug}/restore`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: editor.cookie },
+    body: new URLSearchParams({ version_number: '2' }),
+    redirect: 'manual'
+  });
+  assert.equal(editorRestore.status, 403);
+});
+
 test('staff pay period invoice sums approved hours inside the date range', async (t) => {
   let sqliteOk = true;
   try {
@@ -1597,4 +1987,211 @@ test('staff can draft and send an inquiry email', async (t) => {
   const updated = await getDb()('prospect').where({ prospect_id: prospect.prospect_id }).first();
   assert.ok(updated.email_sent_at);
 });
+
+test('inquiry triage JSON is parsed and invalid enums are clamped', () => {
+  const triage = require('../src/inquiry-triage');
+  const parsed = triage.parseTriageJson(`
+\`\`\`json
+{"inquiry_type":"grant","pillar":"school","likely_value":"huge","is_spam":"yes","owner_staff_id":3,"reason":"Looks like a funder."}
+\`\`\`
+`, { inquiry_type: 'donor', pillar: 'Education', likely_value: 'medium' });
+  assert.equal(parsed.inquiry_type, 'donor');
+  assert.equal(parsed.pillar, 'Education');
+  assert.equal(parsed.likely_value, 'medium');
+  assert.equal(parsed.is_spam, true);
+  assert.equal(parsed.reason, 'Looks like a funder.');
+});
+
+test('rule classifier maps donor school inquiries and flags spam', () => {
+  const triage = require('../src/inquiry-triage');
+  const school = triage.classifyByRules({
+    inquiry_type: 'donor',
+    message: 'I want to help with school fees and tuition.',
+    pillars: ''
+  }, [{ staff_id: 4, name: 'Ada', role: 'admin', open_count: 2 }]);
+  assert.equal(school.inquiry_type, 'donor');
+  assert.equal(school.pillar, 'Education');
+  assert.equal(school.likely_value, 'medium');
+  assert.equal(school.is_spam, false);
+  assert.equal(school.owner_staff_id, 4);
+  assert.equal(school.model_name, 'rules');
+
+  const spam = triage.classifyByRules({
+    inquiry_type: 'other',
+    message: 'Buy crypto now https://a.example https://b.example https://c.example'
+  }, [{ staff_id: 4, name: 'Ada', role: 'admin', open_count: 0 }]);
+  assert.equal(spam.is_spam, true);
+  assert.equal(spam.likely_value, 'low');
+  assert.equal(spam.owner_staff_id, null);
+});
+
+test('classifyInquiry reads Gemini candidate text', async () => {
+  const triage = require('../src/inquiry-triage');
+  const result = await triage.classifyInquiry({
+    apiKey: 'test-key',
+    fetchImpl: async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        candidates: [{
+          content: {
+            parts: [{ text: '{"inquiry_type":"funder","pillar":"Job creation","likely_value":"high","is_spam":false,"owner_staff_id":9,"reason":"Foundation gift."}' }]
+          }
+        }]
+      })
+    }),
+    inquiry: { inquiry_type: 'donor', message: 'Our foundation can fund jobs.' },
+    staff: [{ staff_id: 9, name: 'Bea', role: 'editor', open_count: 0 }]
+  });
+  assert.equal(result.inquiry_type, 'funder');
+  assert.equal(result.pillar, 'Job creation');
+  assert.equal(result.likely_value, 'high');
+  assert.equal(result.is_spam, false);
+  assert.equal(result.owner_staff_id, 9);
+  assert.match(result.reason, /Foundation/);
+});
+
+test('contact POST applies triage and staff overrides are logged', async (t) => {
+  let sqliteOk = true;
+  try {
+    require('sqlite3');
+  } catch {
+    sqliteOk = false;
+  }
+  if (!sqliteOk) {
+    t.skip('sqlite3 native module is not available');
+    return;
+  }
+  const triage = require('../src/inquiry-triage');
+  const originalClassify = triage.classifyInquiry;
+  const stamp = Date.now();
+  const cleanEmail = `triage.clean.${stamp}@example.com`;
+  const spamEmail = `triage.spam.${stamp}@example.com`;
+  let classifyCalls = 0;
+  triage.classifyInquiry = async (options) => {
+    classifyCalls += 1;
+    const email = (options.inquiry && options.inquiry.email) || '';
+    if (email === spamEmail) {
+      return {
+        inquiry_type: 'other',
+        pillar: 'Education',
+        likely_value: 'low',
+        is_spam: true,
+        owner_staff_id: null,
+        reason: 'Spam',
+        model_name: 'mock'
+      };
+    }
+    return {
+      inquiry_type: 'funder',
+      pillar: 'Job creation',
+      likely_value: 'high',
+      is_spam: false,
+      owner_staff_id: options.staff && options.staff[0] && options.staff[0].staff_id,
+      reason: 'Mocked funder',
+      model_name: 'mock'
+    };
+  };
+  t.after(() => {
+    triage.classifyInquiry = originalClassify;
+  });
+  await app.ensureTables();
+  const { getDb } = require('../src/db');
+  const { server, base } = await start();
+  t.after(async () => {
+    await new Promise(resolve => server.close(resolve));
+    await app.closeDb();
+  });
+
+  const clean = await fetch(`${base}/contact`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      inquiryType: 'donor',
+      first_name: 'Triage',
+      last_name: `Clean${stamp}`,
+      email: cleanEmail,
+      country: 'United States',
+      message: 'Our foundation can support job creation.',
+      consent: 'yes',
+      sourcePage: '/contact'
+    }),
+    redirect: 'manual'
+  });
+  assert.equal(clean.status, 302);
+
+  const spam = await fetch(`${base}/contact`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      inquiryType: 'other',
+      first_name: 'Triage',
+      last_name: `Spam${stamp}`,
+      email: spamEmail,
+      country: 'United States',
+      message: 'Buy crypto now',
+      consent: 'yes',
+      sourcePage: '/contact'
+    }),
+    redirect: 'manual'
+  });
+  assert.equal(spam.status, 302);
+  assert.ok(classifyCalls >= 2);
+
+  const db = getDb();
+  const contact = await db('contact').where({ email: cleanEmail }).first();
+  const inquiry = await db('inquiry').where({ contact_id: contact.contact_id }).first();
+  assert.equal(inquiry.inquiry_type, 'funder');
+  assert.equal(inquiry.likely_value, 'high');
+  assert.equal(Boolean(inquiry.is_spam), false);
+  const prospect = await db('prospect').where({ inquiry_id: inquiry.inquiry_id }).first();
+  const snapshot = await db('inquiry_triage').where({ prospect_id: prospect.prospect_id }).first();
+  assert.equal(snapshot.predicted_inquiry_type, 'funder');
+  assert.equal(snapshot.predicted_pillar_name, 'Job creation');
+  const pillar = await db('prospect_pillar')
+    .join('pillar', 'pillar.pillar_id', 'prospect_pillar.pillar_id')
+    .where('prospect_pillar.prospect_id', prospect.prospect_id)
+    .first();
+  assert.equal(pillar.pillar_name, 'Job creation');
+  assert.ok(prospect.owner_staff_id);
+
+  const admin = await loginAdmin(base, 'demo@solomonrise.org', 'demo123');
+  assert.ok(admin.cookie);
+  const list = await fetch(`${base}/admin/prospects`, { headers: { cookie: admin.cookie } });
+  const listHtml = await list.text();
+  assert.match(listHtml, /Triage Clean/);
+  assert.match(listHtml, /Triage accuracy/);
+  assert.doesNotMatch(listHtml, /Triage Spam/);
+
+  const withSpam = await fetch(`${base}/admin/prospects?spam=1`, { headers: { cookie: admin.cookie } });
+  assert.match(await withSpam.text(), /Triage Spam/);
+
+  const detail = await fetch(`${base}/admin/prospects/${prospect.prospect_id}`, { headers: { cookie: admin.cookie } });
+  const detailHtml = await detail.text();
+  assert.match(detailHtml, /Triage/);
+  assert.match(detailHtml, /Predicted type/);
+  assert.match(detailHtml, /Save triage/);
+
+  const changed = await fetch(`${base}/admin/prospects/${prospect.prospect_id}/triage`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: admin.cookie },
+    body: new URLSearchParams({
+      inquiry_type: 'volunteer',
+      pillar: 'Education',
+      likely_value: 'low',
+      owner_staff_id: String(prospect.owner_staff_id)
+    }),
+    redirect: 'manual'
+  });
+  assert.equal(changed.status, 302);
+  const overrides = await db('triage_override').where({ prospect_id: prospect.prospect_id }).orderBy('override_id');
+  const fields = overrides.map((row) => row.field_name);
+  assert.ok(fields.includes('inquiry_type'));
+  assert.ok(fields.includes('pillar'));
+  assert.ok(fields.includes('likely_value'));
+  const typeOverride = overrides.find((row) => row.field_name === 'inquiry_type');
+  assert.equal(typeOverride.predicted_value, 'funder');
+  assert.equal(typeOverride.actual_value, 'volunteer');
+});
+
 

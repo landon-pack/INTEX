@@ -24,6 +24,9 @@ const pageTemplates = require("./src/page-templates");
 const pageMedia = require("./src/page-media");
 const partners = require("./src/partners");
 const inquiryDraft = require("./src/inquiry-draft");
+const inquiryTriage = require("./src/inquiry-triage");
+const impactHighlight = require("./src/impact-highlight");
+const audit = require("./src/audit");
 
 let STAFF_ROLES = ["admin", "editor", "viewer", "field"];
 let FIELD_UPLOAD_DIR = path.join(__dirname, "public", "uploads", "field");
@@ -56,7 +59,9 @@ let pagePhotos = multer({
 });
 let PROSPECT_STATUSES = ["New", "Contacted", "In conversation", "Partner/Donor", "Closed"];
 let PROSPECT_KINDS = ["Person", "Organization"];
+let INQUIRY_TYPES = ["donor", "funder", "university", "business", "volunteer", "other"];
 let PILLARS = ["Education", "Basic human needs", "Job creation"];
+let VALUE_LEVELS = ["low", "medium", "high"];
 let SUPPORT_TYPES = ["Funding", "Student projects", "Mentoring", "Expertise", "In-kind support"];
 let PAGE_SIZE = 20;
 let LOGIN_LOCK_AFTER = 5;
@@ -619,6 +624,8 @@ async function loadProspectRecord(id) {
             "inquiry.currency",
             "inquiry.consent_to_contact",
             "inquiry.newsletter",
+            "inquiry.likely_value",
+            "inquiry.is_spam",
             db.raw("coalesce(prospect_org.organization_name, inquiry_org.organization_name) as organization_name"),
             "owner.first_name as owner_first_name",
             "owner.last_name as owner_last_name",
@@ -721,6 +728,11 @@ function applyProspectFilters(db, query, reqQuery) {
                 .where("pillar.pillar_name", reqQuery.pillar);
         });
     }
+    if (reqQuery.spam !== "1") {
+        query = query.where(function () {
+            this.where("inquiry.is_spam", false).orWhereNull("inquiry.is_spam");
+        });
+    }
     let extra = (reqQuery.extra_value || "").trim().toLowerCase();
     if (extra && reqQuery.extra_field === "email") {
         query = query.whereRaw("lower(coalesce(contact.email, '')) like ?", ["%" + extra + "%"]);
@@ -767,6 +779,8 @@ async function listProspects(reqQuery, staffId, pageSize) {
             "inquiry.giving_range",
             "inquiry.currency",
             "inquiry.submitted_at",
+            "inquiry.likely_value",
+            "inquiry.is_spam",
             db.raw("coalesce(prospect_org.organization_name, inquiry_org.organization_name) as organization_name"),
             "owner.first_name as owner_first_name",
             "owner.last_name as owner_last_name",
@@ -831,6 +845,176 @@ async function savePillarsAndSupport(prospectId, pillars, supports) {
         if (!name) continue;
         let row = await db("support_type").where({ support_name: name }).first();
         if (row) await db("prospect_support").insert({ prospect_id: prospectId, support_type_id: row.support_type_id });
+    }
+}
+
+async function savePrimaryPillar(prospectId, pillarName) {
+    let name = pillarLabel(pillarName);
+    if (PILLARS.indexOf(name) === -1) return;
+    let db = getDb();
+    await db("prospect_pillar").where({ prospect_id: prospectId }).del();
+    let row = await db("pillar").where({ pillar_name: name }).first();
+    if (row) await db("prospect_pillar").insert({ prospect_id: prospectId, pillar_id: row.pillar_id });
+}
+
+function truthyFlag(value) {
+    return value === true || value === 1 || value === "1" || value === "true" || value === "yes";
+}
+
+function fieldText(value) {
+    if (value == null || value === "") return "";
+    if (value === true || value === 1) return "true";
+    if (value === false || value === 0) return "false";
+    return String(value);
+}
+
+async function primaryPillarName(prospectId) {
+    let row = await getDb()("prospect_pillar")
+        .join("pillar", "pillar.pillar_id", "prospect_pillar.pillar_id")
+        .where("prospect_pillar.prospect_id", prospectId)
+        .select("pillar.pillar_name")
+        .first();
+    return row ? row.pillar_name : "";
+}
+
+async function staffRosterForTriage() {
+    let db = getDb();
+    let people = await db("staff")
+        .where({ active: true })
+        .whereIn("role", ["admin", "editor"])
+        .select("staff_id", "first_name", "last_name", "role");
+    let closed = await db("crm_status").where({ status_name: "Closed" }).first();
+    let counts = db("prospect")
+        .select("owner_staff_id")
+        .count("prospect_id as total")
+        .whereNotNull("owner_staff_id")
+        .groupBy("owner_staff_id");
+    if (closed) counts = counts.whereNot("current_status_id", closed.crm_status_id);
+    counts = await counts;
+    let byId = {};
+    counts.forEach(function (row) {
+        byId[row.owner_staff_id] = Number(row.total || 0);
+    });
+    return people.map(function (person) {
+        return {
+            staff_id: person.staff_id,
+            name: displayName(person),
+            role: person.role,
+            open_count: byId[person.staff_id] || 0
+        };
+    });
+}
+
+async function liveTriageValues(prospect) {
+    return {
+        inquiry_type: prospect.inquiry_type || "",
+        pillar: await primaryPillarName(prospect.prospect_id),
+        likely_value: prospect.likely_value || "",
+        is_spam: truthyFlag(prospect.is_spam),
+        owner_staff_id: prospect.owner_staff_id || null
+    };
+}
+
+async function logTriageOverrides(prospectId, staffId, actual) {
+    let db = getDb();
+    if (!(await db.schema.hasTable("inquiry_triage"))) return;
+    let snapshot = await db("inquiry_triage").where({ prospect_id: prospectId }).first();
+    if (!snapshot) return;
+    let pairs = [
+        ["inquiry_type", snapshot.predicted_inquiry_type, actual.inquiry_type],
+        ["pillar", snapshot.predicted_pillar_name, actual.pillar],
+        ["likely_value", snapshot.predicted_likely_value, actual.likely_value],
+        ["is_spam", truthyFlag(snapshot.predicted_is_spam), actual.is_spam],
+        ["owner", snapshot.predicted_owner_staff_id, actual.owner_staff_id]
+    ];
+    for (let i = 0; i < pairs.length; i += 1) {
+        let field = pairs[i][0];
+        let predicted = fieldText(pairs[i][1]);
+        let value = fieldText(pairs[i][2]);
+        if (predicted === value) continue;
+        await db("triage_override").insert({
+            prospect_id: prospectId,
+            staff_id: staffId || null,
+            field_name: field,
+            predicted_value: predicted,
+            actual_value: value
+        });
+    }
+    if (!snapshot.confirmed_at) {
+        await db("inquiry_triage").where({ prospect_id: prospectId }).update({ confirmed_at: new Date() });
+    }
+}
+
+async function triageAccuracy() {
+    let empty = {
+        inquiry_type: { matches: 0, total: 0 },
+        pillar: { matches: 0, total: 0 },
+        likely_value: { matches: 0, total: 0 },
+        is_spam: { matches: 0, total: 0 },
+        owner: { matches: 0, total: 0 }
+    };
+    let db = getDb();
+    if (!(await db.schema.hasTable("inquiry_triage"))) return empty;
+    let rows = await db("inquiry_triage");
+    let overrides = await db("triage_override").select("prospect_id", "field_name");
+    let missed = {};
+    overrides.forEach(function (row) {
+        missed[row.field_name] = missed[row.field_name] || {};
+        missed[row.field_name][row.prospect_id] = true;
+    });
+    let fields = ["inquiry_type", "pillar", "likely_value", "is_spam", "owner"];
+    fields.forEach(function (field) {
+        empty[field].total = rows.length;
+        let missCount = missed[field] ? Object.keys(missed[field]).length : 0;
+        empty[field].matches = Math.max(0, rows.length - missCount);
+    });
+    return empty;
+}
+
+async function applyInquiryTriage(prospectId) {
+    try {
+        let db = getDb();
+        if (!(await db.schema.hasTable("inquiry_triage"))) return;
+        let existing = await db("inquiry_triage").where({ prospect_id: prospectId }).first();
+        if (existing) return;
+        let prospect = await loadProspectRecord(prospectId);
+        if (!prospect || !prospect.inquiry_id) return;
+        let facts = await loadInquiryDraftFacts(prospect);
+        let roster = await staffRosterForTriage();
+        let result = await inquiryTriage.classifyInquiry({
+            inquiry: facts,
+            staff: roster
+        });
+        let inquiryType = inquiryTriage.INQUIRY_TYPES.indexOf(result.inquiry_type) === -1
+            ? prospect.inquiry_type
+            : result.inquiry_type;
+        let likelyValue = inquiryTriage.VALUE_LEVELS.indexOf(result.likely_value) === -1
+            ? "medium"
+            : result.likely_value;
+        let isSpam = Boolean(result.is_spam);
+        await db("inquiry").where({ inquiry_id: prospect.inquiry_id }).update({
+            inquiry_type: inquiryType,
+            likely_value: likelyValue,
+            is_spam: isSpam
+        });
+        if (result.pillar) await savePrimaryPillar(prospectId, result.pillar);
+        let ownerId = result.owner_staff_id || null;
+        if (ownerId && !prospect.owner_staff_id && !isSpam) {
+            await db("prospect").where({ prospect_id: prospectId }).update({ owner_staff_id: ownerId });
+        }
+        await db("inquiry_triage").insert({
+            prospect_id: prospectId,
+            predicted_inquiry_type: inquiryType,
+            predicted_pillar_name: result.pillar || null,
+            predicted_likely_value: likelyValue,
+            predicted_is_spam: isSpam,
+            predicted_owner_staff_id: isSpam ? null : ownerId,
+            model_name: result.model_name || "rules",
+            reason: result.reason || "",
+            applied_at: new Date()
+        });
+    } catch (err) {
+        console.error("Inquiry triage failed", err && err.message || err);
     }
 }
 
@@ -1315,6 +1499,46 @@ async function versionFor(page, versionNumber) {
     return db("page_version").where({ page_id: page.page_id }).orderBy("version_number", "desc").first();
 }
 
+async function versionForPreview(page, queryVersion) {
+    if (queryVersion == null || queryVersion === "") {
+        return versionFor(page);
+    }
+    let n = Number(queryVersion);
+    if (!Number.isInteger(n) || n < 1) return null;
+    return versionFor(page, n);
+}
+
+async function versionsForEditor(page) {
+    if (!page) return [];
+    let rows = await getDb()("page_version")
+        .leftJoin("staff", "staff.staff_id", "page_version.saved_by")
+        .where("page_version.page_id", page.page_id)
+        .select(
+            "page_version.version_number",
+            "page_version.status",
+            "page_version.saved_at",
+            "page_version.change_note",
+            "staff.first_name as saver_first_name",
+            "staff.last_name as saver_last_name"
+        )
+        .orderBy("page_version.version_number", "desc");
+    let latestNumber = rows[0] ? rows[0].version_number : null;
+    return rows.map(function (row) {
+        return {
+            version_number: row.version_number,
+            status: row.status,
+            change_note: row.change_note || "",
+            saved_by_name: displayName({
+                first_name: row.saver_first_name,
+                last_name: row.saver_last_name
+            }) || "Staff",
+            saved_at_label: formatStamp(row.saved_at),
+            is_live: String(row.version_number) === String(page.published_version),
+            is_latest: String(row.version_number) === String(latestNumber)
+        };
+    });
+}
+
 async function blocksForVersion(version) {
     if (!version) return [];
     let rows = await getDb()("block").where({ page_version_id: version.page_version_id }).orderBy("block_order");
@@ -1348,6 +1572,9 @@ async function renderManagedPage(slug, res, extra) {
         blocks = await publishedBlocks(slug);
     } catch (err) {
         console.error(err);
+    }
+    if (slug === "get-involved" && blocks.length === 0) {
+        blocks = starterBlocks(slug);
     }
     res.render(meta.view, Object.assign({
         blocks: blocks,
@@ -1522,7 +1749,7 @@ app.post("/contact", async (req, res) => {
             return res.status(400).send("Name, email, and consent are required.");
         }
 
-        await createInquiryProspect({
+        let createdId = await createInquiryProspect({
             first_name: person.first_name,
             last_name: person.last_name,
             email: email,
@@ -1538,6 +1765,7 @@ app.post("/contact", async (req, res) => {
             pillars: asList(req.body.pillars),
             supports: asList(req.body.supportTypes)
         }, null);
+        await applyInquiryTriage(createdId);
 
         let contactEmailSent = false;
         try {
@@ -1682,7 +1910,16 @@ app.post("/field/api/sync", requireFieldStaff, async (req, res) => {
         // Return a result for each client ID so the device can update its local queue.
         for (let i = 0; i < items.length; i += 1) {
             try {
-                results.push(await fieldWork.syncOneEntry(getDb(), insertAndId, req.staff, items[i]));
+                let synced = await fieldWork.syncOneEntry(getDb(), insertAndId, req.staff, items[i]);
+                results.push(synced);
+                if (synced && synced.status === "saved" && synced.entry_id) {
+                    await audit.recordAudit(getDb(), {
+                        staffId: req.staff.staff_id,
+                        actionName: synced.created ? "Created entry" : "Updated entry",
+                        recordType: "entry",
+                        recordId: synced.entry_id
+                    });
+                }
             } catch (err) {
                 // A uniqueness error may mean a retry raced with an earlier request.
                 if (String(err && err.message).indexOf("UNIQUE") !== -1 || err.code === "23505") {
@@ -1722,12 +1959,6 @@ app.post("/field/api/photos", requireFieldStaff, function (req, res, next) {
         let clientId = req.body.client_id;
         // The visit ID and photo order let an upload retry reuse the same photo slot.
         let order = fieldWork.asNumber(req.body.photo_order) || 1;
-        let cropX = Number(req.body.crop_x);
-        let cropY = Number(req.body.crop_y);
-        if (!Number.isFinite(cropX) || cropX < 0 || cropX > 100) cropX = 50;
-        if (!Number.isFinite(cropY) || cropY < 0 || cropY > 100) cropY = 50;
-        cropX = Math.round(cropX);
-        cropY = Math.round(cropY);
         let entry = await getDb()("field_entry").where({ client_id: clientId }).first();
         if (!entry) {
             fs.unlink(req.file.path, function () {});
@@ -1769,18 +2000,12 @@ app.post("/field/api/photos", requireFieldStaff, function (req, res, next) {
         }).first();
         let photoId = existingPhoto && existingPhoto.photo_id;
         if (existingPhoto) {
-            await getDb()("entry_photo").where({ photo_id: photoId }).update({
-                photo_file_key: photoKey,
-                crop_x: cropX,
-                crop_y: cropY
-            });
+            await getDb()("entry_photo").where({ photo_id: photoId }).update({ photo_file_key: photoKey });
         } else {
             photoId = await insertAndId("entry_photo", {
                 entry_id: entry.entry_id,
                 photo_order: order,
-                photo_file_key: photoKey,
-                crop_x: cropX,
-                crop_y: cropY
+                photo_file_key: photoKey
             }, "photo_id");
         }
         let already = await getDb()("photo_consent").where({ photo_id: photoId }).first();
@@ -1931,6 +2156,7 @@ async function loadEntry(id) {
         .select(
             "e.*",
             "p.project_name",
+            "p.project_kind",
             "c.community_name",
             "rec.first_name as rec_first",
             "rec.last_name as rec_last",
@@ -1995,7 +2221,75 @@ app.get("/admin/entries/:id", requireStaff, requireRole("admin", "editor"), asyn
         photo.caption = names.map(function (row) { return row.person_first_name; }).join(", ") || photo.caption;
     });
     entry.consent_summary = consents.length ? (consents.length + " consent record(s)") : "";
-    res.render("admin-entry", { staff: req.staff, entry: entry, photos: photos });
+    res.render("admin-entry", {
+        staff: req.staff,
+        entry: entry,
+        photos: photos,
+        hasGeminiKey: Boolean(process.env.GEMINI_API_KEY),
+        highlightError: req.query.error || "",
+        auditHistory: await audit.loadRecordHistory(getDb(), "entry", entry.entry_id, formatStamp)
+    });
+});
+
+function highlightFactsFromEntry(entry) {
+    let revenue = entry.monthly_revenue == null || entry.monthly_revenue === ""
+        ? ""
+        : ((entry.currency || "") + " " + entry.monthly_revenue).trim();
+    return {
+        project_name: entry.project_name,
+        project_kind: entry.project_kind,
+        place: entry.community_name || "",
+        people_served: entry.people_served,
+        employees: entry.employees,
+        hours_worked: entry.hours_worked,
+        monthly_revenue: revenue,
+        note: entry.note,
+        story_text: entry.story_text
+    };
+}
+
+app.post("/admin/entries/:id/draft-highlight", requireStaff, requireRole("admin", "editor"), async (req, res) => {
+    let entry = await loadEntry(req.params.id);
+    if (!entry) return res.status(404).send("Entry not found.");
+    if (!process.env.GEMINI_API_KEY) {
+        return res.redirect("/admin/entries/" + req.params.id + "?error=nokey");
+    }
+    try {
+        let drafted = await impactHighlight.draftImpactHighlight({
+            apiKey: process.env.GEMINI_API_KEY,
+            model: process.env.GEMINI_MODEL,
+            entry: highlightFactsFromEntry(entry)
+        });
+        await getDb()("field_entry").where({ entry_id: entry.entry_id }).update({
+            public_highlight: drafted.highlight
+        });
+        await audit.recordAudit(getDb(), {
+            staffId: req.staff.staff_id,
+            actionName: "Drafted highlight",
+            recordType: "entry",
+            recordId: entry.entry_id
+        });
+        res.redirect("/admin/entries/" + req.params.id);
+    } catch (err) {
+        console.error("Impact highlight draft failed", err && err.code, err && err.status, err && err.detail || err);
+        res.redirect("/admin/entries/" + req.params.id + "?error=draft");
+    }
+});
+
+app.post("/admin/entries/:id/save-highlight", requireStaff, requireRole("admin", "editor"), async (req, res) => {
+    let entry = await loadEntry(req.params.id);
+    if (!entry) return res.status(404).send("Entry not found.");
+    let highlight = String(req.body.public_highlight || "").trim().slice(0, 800);
+    await getDb()("field_entry").where({ entry_id: entry.entry_id }).update({
+        public_highlight: highlight || null
+    });
+    await audit.recordAudit(getDb(), {
+        staffId: req.staff.staff_id,
+        actionName: "Saved highlight",
+        recordType: "entry",
+        recordId: entry.entry_id
+    });
+    res.redirect("/admin/entries/" + req.params.id);
 });
 
 app.get("/admin/entries/:id/photos/:photoId", requireStaff, requireRole("admin", "editor"), async (req, res) => {
@@ -2012,24 +2306,6 @@ app.get("/admin/entries/:id/photos/:photoId", requireStaff, requireRole("admin",
         console.error(err);
         res.sendStatus(503);
     }
-});
-
-app.post("/admin/entries/:id/photos/:photoId/crop", requireStaff, requireRole("admin", "editor"), async (req, res) => {
-    let cropX = Number(req.body.crop_x);
-    let cropY = Number(req.body.crop_y);
-    if (!Number.isInteger(cropX) || cropX < 0 || cropX > 100 ||
-        !Number.isInteger(cropY) || cropY < 0 || cropY > 100) {
-        return res.redirect("/admin/entries/" + encodeURIComponent(req.params.id));
-    }
-    let photo = await getDb()("entry_photo")
-        .where({ entry_id: req.params.id, photo_id: req.params.photoId })
-        .first();
-    if (!photo) return res.sendStatus(404);
-    await getDb()("entry_photo").where({ photo_id: photo.photo_id }).update({
-        crop_x: cropX,
-        crop_y: cropY
-    });
-    res.redirect("/admin/entries/" + encodeURIComponent(req.params.id));
 });
 
 app.post("/admin/entries/:id/review", requireStaff, requireRole("admin", "editor"), async (req, res) => {
@@ -2049,6 +2325,12 @@ app.post("/admin/entries/:id/review", requireStaff, requireRole("admin", "editor
         review_status: status,
         reviewed_by: req.staff.staff_id,
         reviewed_at: new Date()
+    });
+    await audit.recordAudit(getDb(), {
+        staffId: req.staff.staff_id,
+        actionName: status === "approved" ? "Approved entry" : "Rejected entry",
+        recordType: "entry",
+        recordId: req.params.id
     });
     req.session.entryReviewDone = status;
     res.redirect("/admin/entries");
@@ -2079,7 +2361,8 @@ app.get("/admin/conflicts/:id", requireStaff, requireRole("admin", "editor"), as
         conflict: conflict,
         left: left,
         right: right,
-        fields: ["people_served", "employees", "hours_worked", "monthly_revenue", "note"]
+        fields: ["people_served", "employees", "hours_worked", "monthly_revenue", "note"],
+        auditHistory: await audit.loadRecordHistory(getDb(), "conflict", conflict.conflict_id, formatStamp)
     });
 });
 
@@ -2131,6 +2414,13 @@ app.post("/admin/conflicts/:id/resolve", requireStaff, requireRole("admin", "edi
         resolved_entry_id: keepId,
         resolved_by: req.staff.staff_id,
         resolved_at: new Date()
+    });
+    await audit.recordAudit(db, {
+        staffId: req.staff.staff_id,
+        actionName: "Resolved conflict",
+        recordType: "conflict",
+        recordId: conflict.conflict_id,
+        details: "Kept entry " + keepId
     });
     res.redirect("/admin/entries/" + keepId);
 });
@@ -2239,6 +2529,13 @@ app.post("/admin/pages/new", requireStaff, requireRole("admin"), async (req, res
             await db("block").insert(blockWriteFields(starter[i], i + 1, versionId));
         }
         await db("page").where({ page_id: pageId }).update({ published_version_id: versionId });
+        await audit.recordAudit(db, {
+            staffId: req.staff.staff_id,
+            actionName: "Created page",
+            recordType: "page",
+            recordId: pageId,
+            details: name
+        });
         res.redirect("/admin/pages/" + slug);
     } catch (err) {
         console.error(err);
@@ -2253,7 +2550,8 @@ app.get("/admin/pages/:slug/preview", requireStaff, requireRole("admin"), async 
     try {
         let page = await pageBySlug(meta.slug);
         if (!page) return res.status(404).send("Page not found.");
-        let version = await versionFor(page);
+        let version = await versionForPreview(page, req.query.version);
+        if (!version) return res.status(404).send("Version not found.");
         let blocks = await blocksForVersion(version);
         res.locals.previewSlug = meta.slug;
         let locals = {
@@ -2279,7 +2577,7 @@ app.get("/admin/pages/:slug", requireStaff, requireRole("admin"), async (req, re
         page.in_menu = pageInMenu(page);
         let version = await versionFor(page);
         let blocks = await blocksForVersion(version);
-        let versions = await getDb()("page_version").where({ page_id: page.page_id }).orderBy("version_number", "desc");
+        let versions = await versionsForEditor(page);
         let media = [];
         if (await getDb().schema.hasTable("site_media")) {
             media = await getDb()("site_media").orderBy("uploaded_at", "desc").limit(40);
@@ -2296,8 +2594,10 @@ app.get("/admin/pages/:slug", requireStaff, requireRole("admin"), async (req, re
                 return { file_key: row.file_key, original_name: row.original_name };
             })),
             saved: req.query.saved === "1",
+            restored: req.query.restored || "",
             isManaged: !!managedPage(meta.slug),
-            canEdit: canEditPages(req.staff)
+            canEdit: canEditPages(req.staff),
+            auditHistory: await audit.loadRecordHistory(getDb(), "page", page.page_id, formatStamp)
         });
     } catch (err) {
         console.error(err);
@@ -2339,6 +2639,13 @@ app.post("/admin/pages/:slug", requireStaff, requireRole("admin"), async (req, r
                 await db("page").where({ page_id: page.page_id }).update(fields);
             }
         }
+        await audit.recordAudit(db, {
+            staffId: req.staff.staff_id,
+            actionName: "Saved draft",
+            recordType: "page",
+            recordId: page.page_id,
+            details: req.body.change_note || "Draft saved"
+        });
         res.redirect("/admin/pages/" + meta.slug + "?saved=1");
     } catch (err) {
         console.error(err);
@@ -2359,6 +2666,13 @@ app.post("/admin/pages/:slug/publish", requireStaff, requireRole("admin"), async
             published_at: new Date()
         });
         await getDb()("page").where({ page_id: page.page_id }).update({ published_version_id: latest.page_version_id });
+        await audit.recordAudit(getDb(), {
+            staffId: req.staff.staff_id,
+            actionName: "Published page",
+            recordType: "page",
+            recordId: page.page_id,
+            details: meta.name
+        });
         res.redirect("/admin/pages?published=1");
     } catch (err) {
         console.error(err);
@@ -2388,7 +2702,14 @@ app.post("/admin/pages/:slug/restore", requireStaff, requireRole("admin"), async
         for (let block of blocks) {
             await db("block").insert(blockWriteFields(block, block.block_order, versionId));
         }
-        res.redirect("/admin/pages/" + meta.slug + "?saved=1");
+        await audit.recordAudit(db, {
+            staffId: req.staff.staff_id,
+            actionName: "Restored page version",
+            recordType: "page",
+            recordId: page.page_id,
+            details: "Restored version " + source.version_number
+        });
+        res.redirect("/admin/pages/" + meta.slug + "?restored=" + source.version_number);
     } catch (err) {
         console.error(err);
         res.status(503).send("That version could not be restored.");
@@ -2424,6 +2745,13 @@ app.post("/admin/pages/:slug/delete", requireStaff, requireRole("admin"), async 
             await trx("page_version").where({ page_id: page.page_id }).del();
             await trx("page").where({ page_id: page.page_id }).del();
         });
+        await audit.recordAudit(db, {
+            staffId: req.staff.staff_id,
+            actionName: "Deleted page",
+            recordType: "page",
+            recordId: page.page_id,
+            details: meta.name
+        });
         res.redirect("/admin/pages?deleted=1");
     } catch (err) {
         console.error(err);
@@ -2447,6 +2775,7 @@ app.get("/admin/prospects", requireStaff, async (req, res) => {
             statuses: PROSPECT_STATUSES,
             kinds: PROSPECT_KINDS,
             pillars: PILLARS,
+            accuracy: await triageAccuracy(),
             canExport: req.staff.role === "admin",
             canEdit: canEditCrm(req.staff)
         });
@@ -2475,6 +2804,12 @@ app.get("/admin/prospects.csv", requireStaff, requireRole("admin"), async (req, 
         });
         res.setHeader("Content-Type", "text/csv; charset=utf-8");
         res.setHeader("Content-Disposition", "attachment; filename=prospects.csv");
+        await audit.recordAudit(getDb(), {
+            staffId: req.staff.staff_id,
+            actionName: "Exported inquiries",
+            recordType: "prospect",
+            details: list.rows.length + " rows"
+        });
         res.send(lines.join("\n"));
     } catch (err) {
         console.error(err);
@@ -2532,6 +2867,13 @@ app.post("/admin/prospects/new", requireStaff, requireRole("admin", "editor"), a
                 await sendMail(owner.email, "An inquiry was assigned to you", displayName(person) + " is now assigned to you.");
             }
         }
+        await applyInquiryTriage(prospectId);
+        await audit.recordAudit(getDb(), {
+            staffId: req.staff.staff_id,
+            actionName: "Created inquiry",
+            recordType: "prospect",
+            recordId: prospectId
+        });
         res.redirect("/admin/prospects/" + prospectId);
     } catch (err) {
         console.error(err);
@@ -2574,6 +2916,25 @@ app.get("/admin/prospects/:id", requireStaff, async (req, res) => {
                 .count("inquiry.inquiry_id as total")
                 .first();
         }
+        let triage = null;
+        let triageOverrides = [];
+        if (await db.schema.hasTable("inquiry_triage")) {
+            triage = await db("inquiry_triage").where({ prospect_id: prospect.prospect_id }).first();
+            triageOverrides = await db("triage_override")
+                .leftJoin("staff as changer", "changer.staff_id", "triage_override.staff_id")
+                .where("triage_override.prospect_id", prospect.prospect_id)
+                .select(
+                    "triage_override.*",
+                    "changer.first_name as changer_first_name",
+                    "changer.last_name as changer_last_name"
+                )
+                .orderBy("overridden_at", "desc");
+            triageOverrides.forEach(function (row) {
+                row.changer_name = displayName({ first_name: row.changer_first_name, last_name: row.changer_last_name });
+                row.overridden_at = formatStamp(row.overridden_at);
+            });
+            if (triage && triage.applied_at) triage.applied_at = formatStamp(triage.applied_at);
+        }
         res.render("admin-prospect", {
             staff: req.staff,
             prospect: prospect,
@@ -2584,12 +2945,20 @@ app.get("/admin/prospects/:id", requireStaff, async (req, res) => {
             supports: supports,
             owners: owners,
             statuses: PROSPECT_STATUSES,
+            inquiryTypes: INQUIRY_TYPES,
+            valueLevels: VALUE_LEVELS,
+            allPillars: PILLARS,
+            triage: triage,
+            triageOverrides: triageOverrides,
+            accuracy: await triageAccuracy(),
             canEdit: canEditCrm(req.staff),
             sameEmailCount: Number(sameEmail.total || 1),
             celebrate: req.query.celebrate === "1" && (prospect.current_status || "") === "Closed",
             hasGeminiKey: Boolean(process.env.GEMINI_API_KEY),
             draftError: req.query.error || "",
-            draftSent: req.query.sent === "1"
+            draftSent: req.query.sent === "1",
+            triageSaved: req.query.triage === "1",
+            auditHistory: await audit.loadRecordHistory(db, "prospect", prospect.prospect_id, formatStamp)
         });
     } catch (err) {
         console.error(err);
@@ -2672,10 +3041,65 @@ app.post("/admin/prospects/:id/edit", requireStaff, requireRole("admin", "editor
                 await sendMail(owner.email, "An inquiry was assigned to you", displayName(person) + " is now assigned to you.");
             }
         }
+        let afterEdit = await loadProspectRecord(req.params.id);
+        if (afterEdit) {
+            await logTriageOverrides(req.params.id, req.staff.staff_id, await liveTriageValues(afterEdit));
+        }
+        await audit.recordAudit(db, {
+            staffId: req.staff.staff_id,
+            actionName: "Updated inquiry",
+            recordType: "prospect",
+            recordId: req.params.id
+        });
         res.redirect("/admin/prospects/" + req.params.id);
     } catch (err) {
         console.error(err);
         res.status(503).send("The inquiry could not be saved.");
+    }
+});
+
+app.post("/admin/prospects/:id/triage", requireStaff, requireRole("admin", "editor"), async (req, res) => {
+    try {
+        let db = getDb();
+        let previous = await loadProspectRecord(req.params.id);
+        if (!previous || !previous.inquiry_id) return res.status(404).send("Inquiry not found.");
+        let inquiryType = inquiryTypeFromBody(req.body.inquiry_type);
+        let likelyValue = VALUE_LEVELS.indexOf(req.body.likely_value) === -1 ? "medium" : req.body.likely_value;
+        let isSpam = req.body.is_spam === "yes";
+        let ownerId = req.body.owner_staff_id || null;
+        let pillarName = pillarLabel(req.body.pillar);
+        await db("inquiry").where({ inquiry_id: previous.inquiry_id }).update({
+            inquiry_type: inquiryType,
+            likely_value: likelyValue,
+            is_spam: isSpam
+        });
+        if (PILLARS.indexOf(pillarName) !== -1) await savePrimaryPillar(previous.prospect_id, pillarName);
+        await db("prospect").where({ prospect_id: previous.prospect_id }).update({
+            owner_staff_id: ownerId
+        });
+        if (ownerId && String(ownerId) !== String(previous.owner_staff_id || "")) {
+            let owner = await db("staff").where({ staff_id: ownerId }).first();
+            if (owner) {
+                await sendMail(owner.email, "An inquiry was assigned to you", displayName(previous) + " is now assigned to you.");
+            }
+        }
+        await logTriageOverrides(previous.prospect_id, req.staff.staff_id, {
+            inquiry_type: inquiryType,
+            pillar: pillarName,
+            likely_value: likelyValue,
+            is_spam: isSpam,
+            owner_staff_id: ownerId
+        });
+        await audit.recordAudit(db, {
+            staffId: req.staff.staff_id,
+            actionName: "Updated triage",
+            recordType: "prospect",
+            recordId: previous.prospect_id
+        });
+        res.redirect("/admin/prospects/" + previous.prospect_id + "?triage=1");
+    } catch (err) {
+        console.error(err);
+        res.status(503).send("Triage could not be saved.");
     }
 });
 
@@ -2694,13 +3118,20 @@ app.post("/admin/prospects/:id/status", requireStaff, requireRole("admin", "edit
         to_status_id: toStatus,
         changed_by_staff_id: req.staff.staff_id
     });
+    await audit.recordAudit(db, {
+        staffId: req.staff.staff_id,
+        actionName: "Changed status",
+        recordType: "prospect",
+        recordId: req.params.id,
+        details: req.body.status_name
+    });
     let closed = req.body.status_name === "Closed";
     res.redirect("/admin/prospects/" + req.params.id + (closed ? "?celebrate=1" : ""));
 });
 
 app.post("/admin/prospects/:id/owner", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     let db = getDb();
-    let previous = await db("prospect").where({ prospect_id: req.params.id }).first();
+    let previous = await loadProspectRecord(req.params.id);
     await db("prospect").where({ prospect_id: req.params.id }).update({
         owner_staff_id: req.body.owner_staff_id || null
     });
@@ -2710,6 +3141,16 @@ app.post("/admin/prospects/:id/owner", requireStaff, requireRole("admin", "edito
             await sendMail(owner.email, "A prospect was assigned to you", (displayName(previous) || "A prospect") + " is now assigned to you.");
         }
     }
+    let afterOwner = await loadProspectRecord(req.params.id);
+    if (afterOwner) {
+        await logTriageOverrides(req.params.id, req.staff.staff_id, await liveTriageValues(afterOwner));
+    }
+    await audit.recordAudit(db, {
+        staffId: req.staff.staff_id,
+        actionName: "Changed owner",
+        recordType: "prospect",
+        recordId: req.params.id
+    });
     res.redirect("/admin/prospects/" + req.params.id);
 });
 
@@ -2721,6 +3162,12 @@ app.post("/admin/prospects/:id/notes", requireStaff, requireRole("admin", "edito
         prospect_id: req.params.id,
         author_staff_id: req.staff.staff_id,
         note_text: req.body.note_text.trim()
+    });
+    await audit.recordAudit(getDb(), {
+        staffId: req.staff.staff_id,
+        actionName: "Added note",
+        recordType: "prospect",
+        recordId: req.params.id
     });
     res.redirect("/admin/prospects/" + req.params.id);
 });
@@ -2743,6 +3190,12 @@ app.post("/admin/prospects/:id/draft-email", requireStaff, requireRole("admin", 
             email_draft_subject: drafted.subject,
             email_draft_body: drafted.body,
             email_draft_at: new Date()
+        });
+        await audit.recordAudit(getDb(), {
+            staffId: req.staff.staff_id,
+            actionName: "Drafted email",
+            recordType: "prospect",
+            recordId: prospect.prospect_id
         });
         res.redirect("/admin/prospects/" + req.params.id);
     } catch (err) {
@@ -2783,10 +3236,38 @@ app.post("/admin/prospects/:id/send-email", requireStaff, requireRole("admin", "
             note_text: "Sent email: " + subject + "\n\n" + body
         });
         await markProspectContacted(prospect.prospect_id, req.staff.staff_id);
+        await audit.recordAudit(getDb(), {
+            staffId: req.staff.staff_id,
+            actionName: "Sent email",
+            recordType: "prospect",
+            recordId: prospect.prospect_id,
+            details: subject
+        });
         res.redirect("/admin/prospects/" + req.params.id + "?sent=1");
     } catch (err) {
         console.error(err);
         res.redirect("/admin/prospects/" + req.params.id + "?error=nosmtp");
+    }
+});
+
+app.get("/admin/audit", requireStaff, requireRole("admin"), async (req, res) => {
+    try {
+        let recordType = String(req.query.type || "");
+        if (audit.RECORD_TYPES.indexOf(recordType) === -1) recordType = "";
+        let events = await audit.loadAuditLog(getDb(), {
+            recordType: recordType,
+            limit: 200,
+            formatStamp: formatStamp
+        });
+        res.render("admin-audit", {
+            staff: req.staff,
+            events: events,
+            recordType: recordType,
+            types: audit.RECORD_TYPES
+        });
+    } catch (err) {
+        console.error(err);
+        res.status(503).send("The audit log could not be loaded.");
     }
 });
 
@@ -2799,7 +3280,8 @@ app.get("/admin/partners", requireStaff, requireRole("admin"), async (req, res) 
         focus: req.query.focus || "",
         error: req.query.error || "",
         saved: req.query.saved === "1",
-        cleared: req.query.cleared === "1"
+        cleared: req.query.cleared === "1",
+        auditHistory: await audit.loadTypeHistory(getDb(), "partner", formatStamp)
     });
 });
 
@@ -2843,6 +3325,12 @@ app.post("/admin/partners", requireStaff, requireRole("admin"), async (req, res)
         if (!inserted) {
             return res.redirect("/admin/partners?error=none" + (focus ? "&focus=" + encodeURIComponent(focus) : ""));
         }
+        await audit.recordAudit(db, {
+            staffId: req.staff.staff_id,
+            actionName: "Generated partner suggestions",
+            recordType: "partner",
+            details: inserted + " new suggestion" + (inserted === 1 ? "" : "s")
+        });
         res.redirect("/admin/partners?saved=1");
     } catch (err) {
         console.error("Partner search failed", err && err.code, err && err.status, err && err.detail || err);
@@ -2857,6 +3345,11 @@ app.post("/admin/partners", requireStaff, requireRole("admin"), async (req, res)
 app.post("/admin/partners/clear", requireStaff, requireRole("admin"), async (req, res) => {
     try {
         await getDb()("partner_suggestion").del();
+        await audit.recordAudit(getDb(), {
+            staffId: req.staff.staff_id,
+            actionName: "Cleared partner suggestions",
+            recordType: "partner"
+        });
         res.redirect("/admin/partners?cleared=1");
     } catch (err) {
         console.error(err);
@@ -2883,7 +3376,14 @@ app.get("/admin/staff", requireStaff, requireRole("admin"), async (req, res) => 
 });
 
 app.get("/admin/staff/new", requireStaff, requireRole("admin"), (req, res) => {
-    res.render("admin-staff-edit", { staff: req.staff, person: {}, isNew: true, roles: STAFF_ROLES, weeks: [] });
+    res.render("admin-staff-edit", {
+        staff: req.staff,
+        person: {},
+        isNew: true,
+        roles: STAFF_ROLES,
+        weeks: [],
+        auditHistory: []
+    });
 });
 
 app.post("/admin/staff/new", requireStaff, requireRole("admin"), async (req, res) => {
@@ -2895,7 +3395,7 @@ app.post("/admin/staff/new", requireStaff, requireRole("admin"), async (req, res
             passwordSet = true;
         }
         let person = namesFromBody(req.body, "first_name", "last_name", "name");
-        await getDb()("staff").insert({
+        let staffId = await insertAndId("staff", {
             email: (req.body.email || "").trim().toLowerCase(),
             first_name: person.first_name,
             last_name: person.last_name,
@@ -2905,8 +3405,15 @@ app.post("/admin/staff/new", requireStaff, requireRole("admin"), async (req, res
             password_hash: passwordHash,
             hourly_wage: fieldWork.asNumber(req.body.hourly_wage),
             wage_currency: (req.body.wage_currency || "SBD").trim().slice(0, 3).toUpperCase() || "SBD"
-        });
+        }, "staff_id");
         void passwordSet;
+        await audit.recordAudit(getDb(), {
+            staffId: req.staff.staff_id,
+            actionName: "Created staff",
+            recordType: "staff",
+            recordId: staffId,
+            details: displayName(person)
+        });
         res.redirect("/admin/staff?saved=1");
     } catch (err) {
         console.error(err);
@@ -2977,7 +3484,14 @@ app.get("/admin/staff/:id/edit", requireStaff, requireRole("admin"), async (req,
     let person = withDisplayName(await getDb()("staff").where({ staff_id: req.params.id }).first());
     if (!person) return res.status(404).send("Staff member not found.");
     let weeks = await fieldWork.staffWeekSummaries(getDb(), person);
-    res.render("admin-staff-edit", { staff: req.staff, person: person, isNew: false, roles: STAFF_ROLES, weeks: weeks });
+    res.render("admin-staff-edit", {
+        staff: req.staff,
+        person: person,
+        isNew: false,
+        roles: STAFF_ROLES,
+        weeks: weeks,
+        auditHistory: await audit.loadRecordHistory(getDb(), "staff", person.staff_id, formatStamp)
+    });
 });
 
 app.post("/admin/staff/:id/edit", requireStaff, requireRole("admin"), async (req, res) => {
@@ -3001,6 +3515,13 @@ app.post("/admin/staff/:id/edit", requireStaff, requireRole("admin"), async (req
             updates.mfa_secret = null;
         }
         await getDb()("staff").where({ staff_id: req.params.id }).update(updates);
+        await audit.recordAudit(getDb(), {
+            staffId: req.staff.staff_id,
+            actionName: "Updated staff",
+            recordType: "staff",
+            recordId: req.params.id,
+            details: displayName(person)
+        });
         res.redirect("/admin/staff?saved=1");
     } catch (err) {
         console.error(err);
@@ -3022,6 +3543,13 @@ app.post("/admin/staff/:id/pay-week", requireStaff, requireRole("admin"), async 
             paid: true
         });
     }
+    await audit.recordAudit(db, {
+        staffId: req.staff.staff_id,
+        actionName: "Marked pay week paid",
+        recordType: "staff",
+        recordId: req.params.id,
+        details: weekStart
+    });
     res.redirect("/admin/staff/" + req.params.id + "/edit");
 });
 
@@ -3030,6 +3558,12 @@ async function reassignStaffWork(db, fromId, toId) {
     await db("login_attempt").where({ staff_id: fromId }).update({ staff_id: null });
     await db("status_change").where({ changed_by_staff_id: fromId }).update({ changed_by_staff_id: null });
     await db("audit_log").where({ staff_id: fromId }).update({ staff_id: null });
+    if (await db.schema.hasTable("inquiry_triage")) {
+        await db("inquiry_triage").where({ predicted_owner_staff_id: fromId }).update({ predicted_owner_staff_id: null });
+    }
+    if (await db.schema.hasTable("triage_override")) {
+        await db("triage_override").where({ staff_id: fromId }).update({ staff_id: null });
+    }
     if (await db.schema.hasTable("field_entry")) {
         await db("field_entry").where({ reviewed_by: fromId }).update({ reviewed_by: null });
         await db("field_entry").where({ recorded_by: fromId }).update({ recorded_by: toId });
@@ -3060,6 +3594,13 @@ app.post("/admin/staff/:id/delete", requireStaff, requireRole("admin"), async (r
         }
         await reassignStaffWork(db, person.staff_id, req.staff.staff_id);
         await db("staff").where({ staff_id: person.staff_id }).del();
+        await audit.recordAudit(db, {
+            staffId: req.staff.staff_id,
+            actionName: "Deleted staff",
+            recordType: "staff",
+            recordId: person.staff_id,
+            details: displayName(person)
+        });
         res.redirect("/admin/staff?deleted=1");
     } catch (err) {
         console.error(err);
