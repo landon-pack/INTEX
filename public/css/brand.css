@@ -228,10 +228,6 @@ h2 {
     display: none;
 }
 
-.home-menu summary span {
-    margin-left: 8px;
-}
-
 .home-menu nav {
     position: absolute;
     right: 0;
@@ -431,6 +427,13 @@ h2 {
     color: var(--srca-ocean);
 }
 
+.card .btn {
+    width: 100%;
+    max-width: 100%;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
 .giving-options .card {
     display: flex;
     flex-direction: column;
@@ -442,6 +445,14 @@ h2 {
     min-height: 3.5rem;
     margin-top: auto;
     text-align: center;
+}
+
+.involvement-options .card > .actions {
+    margin: 0.5rem 0 0;
+}
+
+.involvement-options .actions .btn {
+    min-height: 3.5rem;
 }
 
 @media (min-width: 900px) {
@@ -457,6 +468,16 @@ h2 {
 
     .giving-options .card > .btn {
         margin-top: 0;
+    }
+
+    .involvement-options .card {
+        display: grid;
+        grid-row: span 4;
+        grid-template-rows: subgrid;
+    }
+
+    .involvement-options .card > .actions {
+        grid-row: 3;
     }
 }
 
@@ -558,6 +579,16 @@ h2 {
 
 .contact-form legend {
     font-weight: 600;
+}
+
+.university-board {
+    max-width: 52rem;
+    overflow-wrap: anywhere;
+}
+
+.university-board .card,
+.university-board .contact-form {
+    margin-block: 1rem;
 }
 
 .contact-success-dialog {
@@ -1064,12 +1095,13 @@ img {
 }
 
 .impact-info-window {
-    max-width: 17rem;
+    max-width: min(17rem, 65vw);
     color: var(--srca-ink);
 }
 
 .impact-info-navigation {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
@@ -1125,10 +1157,13 @@ img {
 }
 
 .impact-info-window img {
+    display: block;
     width: 100%;
     max-height: 10rem;
     margin-bottom: 0.5rem;
-    object-fit: cover;
+    object-fit: contain;
+    background: var(--srca-sand);
+    border-radius: 4px;
 }
 
 .impact-info-window h3,
@@ -1250,18 +1285,19 @@ img {
     background: var(--srca-paper);
 }
 
-.impact-project-card.has-photo {
-    grid-template-columns: 5rem minmax(0, 1fr);
-}
-
 .impact-project-photo {
-    width: 5rem;
-    height: 5rem;
-    object-fit: cover;
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: contain;
+    background: var(--srca-sand);
+    border-radius: 4px;
 }
 
 .impact-project-copy {
     min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .impact-project-copy h3 {

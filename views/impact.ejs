@@ -36,7 +36,7 @@ entries.forEach(function (entry, index) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Impact Map | Solomon Rise &amp; Care</title>
-    <link rel="stylesheet" href="/css/brand.css?v=mobile-contrast">
+    <link rel="stylesheet" href="/css/brand.css?v=public-card-layout">
 </head>
 <body>
     <a class="home-skip" href="#main">Skip to content</a>
@@ -45,8 +45,8 @@ entries.forEach(function (entry, index) {
         <a class="home-brand" href="/" aria-label="Solomon Rise and Care home"><img class="home-logo" src="/images/shave-ice-mark.png" width="54" height="54" alt=""><span>Solomon Rise &amp; Care<small>SOLOMON ISLANDS</small></span></a>
         <nav class="home-primary" aria-label="Primary"><a href="/">Home</a><a href="/about">About</a><a href="/work">Our Work</a><a href="/impact" aria-current="page">Impact Map</a><a href="/businesses">Our Businesses</a><a href="/accountability">Accountability</a><a href="/get-involved">Get Involved</a><a href="/contact">Contact</a></nav>
         <div class="home-header-actions">
-            <details class="home-menu"><summary>Explore <span aria-hidden="true">+</span></summary><nav aria-label="More pages"><a href="/">Home</a><a href="/about">About</a><a href="/work">Our Work</a><a href="/impact" aria-current="page">Impact Map</a><a href="/businesses">Our Businesses</a><a href="/accountability">Accountability</a><a href="/get-involved">Get Involved</a><a href="/contact">Contact</a></nav></details>
-            <a class="home-donate" href="/donate">Donate <span aria-hidden="true">↗</span></a>
+            <details class="home-menu"><summary>Explore</summary><nav aria-label="More pages"><a href="/">Home</a><a href="/about">About</a><a href="/work">Our Work</a><a href="/impact" aria-current="page">Impact Map</a><a href="/businesses">Our Businesses</a><a href="/accountability">Accountability</a><a href="/get-involved">Get Involved</a><a href="/contact">Contact</a></nav></details>
+            <a class="home-donate" href="/donate">Donate</a>
         </div>
     </header>
     <main id="main" class="wrap impact-page">
@@ -124,12 +124,12 @@ entries.forEach(function (entry, index) {
             <% if (projectHighlights.length) { %>
                 <div class="impact-project-list">
                     <% projectHighlights.forEach(function (entry) { %>
-                        <article class="impact-project-card<% if (entry.photo_url) { %> has-photo<% } %>" id="<%= entry.highlight_card_id %>">
+                        <article class="impact-project-card" id="<%= entry.highlight_card_id %>">
                             <% if (entry.photo_url) { %>
                                 <img class="impact-project-photo" src="<%= entry.photo_url %>" alt="<%= entry.photo_caption || ("Approved field photo for " + entry.project_name) %>" loading="lazy" decoding="async">
                             <% } %>
-                            <p class="impact-kind"><%= entry.project_kind === "business" ? "Local business" : "Community project" %></p>
                             <div class="impact-project-copy">
+                                <p class="impact-kind"><%= entry.project_kind === "business" ? "Local business" : "Community project" %></p>
                                 <h3><%= entry.project_name %></h3>
                                 <p class="impact-project-location"><%= [entry.community_name || entry.reported_place, entry.province].filter(Boolean).join(", ") || "Solomon Islands" %> · <%= entry.entry_date %></p>
                                 <% if (entry.public_story_text || entry.project_description) { %>

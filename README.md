@@ -8,6 +8,18 @@ Provisioned VPC: `vpc-0e54772f53d5d7724`. Beanstalk environment ID: `e-px9qjcrhr
 
 ## Develop
 
+The university project board is at `/university-projects`. Staff can open it from
+**University projects** in the Inquiries navigation. Admins and editors can post
+projects and score applications on community impact, feasibility, and fit with
+local conditions. Once approved, a team can use its application code to submit
+one report per milestone. An admin can record a funding release after reviewing
+the report and handling the payment outside the app.
+
+App startup creates the board tables if they are missing. If the deployment
+role cannot create tables, apply just the marked university project board
+section of `database.sql` as the schema owner. Post an approved project before
+opening the board to applicants.
+
 ```sh
 npm ci
 npm test

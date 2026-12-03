@@ -1,8 +1,9 @@
 // This cache holds pages and assets. Visit drafts are stored separately in IndexedDB.
-var CACHE = "src-field-v9";
+var CACHE = "src-field-v10";
 var PRECACHE = [
     "/field/login",
-    "/css/field.css",
+    "/css/field.css?v=shave-ice",
+    "/images/shave-ice-mark.png",
     "/js/field.js",
     "/manifest-field.json",
     "/icons/field-192.png",
@@ -43,6 +44,7 @@ self.addEventListener("activate", function (event) {
 function shouldHandle(url) {
     return url.pathname.indexOf("/field") === 0 ||
         url.pathname === "/css/field.css" ||
+        url.pathname === "/images/shave-ice-mark.png" ||
         url.pathname === "/js/field.js" ||
         url.pathname === "/manifest-field.json";
 }

@@ -81,24 +81,10 @@ textarea:focus-visible {
 }
 
 .sf-badge {
-    font-family: Georgia, "Times New Roman", serif;
-    font-weight: 400;
-    font-size: 1.15rem;
     width: 48px;
     height: 48px;
     border-radius: 50%;
-    border: 1px solid #dcded3;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    letter-spacing: -2px;
     flex-shrink: 0;
-    color: #fff;
-}
-
-.sf-badge span {
-    font-size: 0.7rem;
-    letter-spacing: -1px;
 }
 
 .sf-home-link {
@@ -129,9 +115,9 @@ textarea:focus-visible {
     padding: 0 1rem;
 }
 
-.sf-login-layout .sf-home-link {
-    grid-column: 1;
-    justify-self: end;
+.sf-sign-in-home {
+    display: flex;
+    justify-content: center;
 }
 
 .sf-login-layout .sf-login {
@@ -321,6 +307,12 @@ textarea:focus-visible {
     color: #fff;
 }
 
+.sf-sign-in-home .sf-btn {
+    background: var(--sf-brand-dark);
+    border-color: var(--sf-brand-dark);
+    color: #fff;
+}
+
 .sf-login-actions {
     display: flex;
     flex-wrap: wrap;
@@ -498,13 +490,11 @@ table.sf-grid a {
 
     .sf-page-side,
     .sf-page-content,
-    .sf-login-layout .sf-home-link,
     .sf-login-layout .sf-login {
         grid-column: auto;
     }
 
-    .sf-page-side,
-    .sf-login-layout .sf-home-link {
+    .sf-page-side {
         justify-self: start;
     }
 

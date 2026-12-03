@@ -8,7 +8,7 @@ let rows = typeof blocks !== "undefined" && blocks ? blocks : [];
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><%= pageMeta.name %> | Solomon Rise &amp; Care</title>
-    <link rel="stylesheet" href="/css/brand.css?v=mobile-contrast">
+    <link rel="stylesheet" href="/css/brand.css?v=public-card-layout">
 </head>
 <body>
     <a class="home-skip" href="#main">Skip to content</a>
@@ -17,12 +17,143 @@ let rows = typeof blocks !== "undefined" && blocks ? blocks : [];
         <a class="home-brand" href="/" aria-label="Solomon Rise and Care home"><img class="home-logo" src="/images/shave-ice-mark.png" width="54" height="54" alt=""><span>Solomon Rise &amp; Care<small>SOLOMON ISLANDS</small></span></a>
         <nav class="home-primary" aria-label="Primary"><a href="/"<%= pageMeta.path === "/" ? " aria-current=\"page\"" : "" %>>Home</a><a href="/about"<%= pageMeta.path === "/about" ? " aria-current=\"page\"" : "" %>>About</a><a href="/work"<%= pageMeta.path === "/work" ? " aria-current=\"page\"" : "" %>>Our Work</a><a href="/impact"<%= pageMeta.path === "/impact" ? " aria-current=\"page\"" : "" %>>Impact Map</a><a href="/businesses"<%= pageMeta.path === "/businesses" ? " aria-current=\"page\"" : "" %>>Our Businesses</a><a href="/accountability"<%= pageMeta.path === "/accountability" ? " aria-current=\"page\"" : "" %>>Accountability</a><a href="/get-involved"<%= pageMeta.path === "/get-involved" ? " aria-current=\"page\"" : "" %>>Get Involved</a><a href="/contact"<%= pageMeta.path === "/contact" ? " aria-current=\"page\"" : "" %>>Contact</a></nav>
         <div class="home-header-actions">
-            <details class="home-menu"><summary>Explore <span aria-hidden="true">+</span></summary><nav aria-label="More pages"><a href="/"<%= pageMeta.path === "/" ? " aria-current=\"page\"" : "" %>>Home</a><a href="/about"<%= pageMeta.path === "/about" ? " aria-current=\"page\"" : "" %>>About</a><a href="/work"<%= pageMeta.path === "/work" ? " aria-current=\"page\"" : "" %>>Our Work</a><a href="/impact"<%= pageMeta.path === "/impact" ? " aria-current=\"page\"" : "" %>>Impact Map</a><a href="/businesses"<%= pageMeta.path === "/businesses" ? " aria-current=\"page\"" : "" %>>Our Businesses</a><a href="/accountability"<%= pageMeta.path === "/accountability" ? " aria-current=\"page\"" : "" %>>Accountability</a><a href="/get-involved"<%= pageMeta.path === "/get-involved" ? " aria-current=\"page\"" : "" %>>Get Involved</a><a href="/contact"<%= pageMeta.path === "/contact" ? " aria-current=\"page\"" : "" %>>Contact</a></nav></details>
-            <a class="home-donate" href="/donate"<%= pageMeta.path === "/donate" ? " aria-current=\"page\"" : "" %>>Donate <span aria-hidden="true">↗</span></a>
+            <details class="home-menu"><summary>Explore</summary><nav aria-label="More pages"><a href="/"<%= pageMeta.path === "/" ? " aria-current=\"page\"" : "" %>>Home</a><a href="/about"<%= pageMeta.path === "/about" ? " aria-current=\"page\"" : "" %>>About</a><a href="/work"<%= pageMeta.path === "/work" ? " aria-current=\"page\"" : "" %>>Our Work</a><a href="/impact"<%= pageMeta.path === "/impact" ? " aria-current=\"page\"" : "" %>>Impact Map</a><a href="/businesses"<%= pageMeta.path === "/businesses" ? " aria-current=\"page\"" : "" %>>Our Businesses</a><a href="/accountability"<%= pageMeta.path === "/accountability" ? " aria-current=\"page\"" : "" %>>Accountability</a><a href="/get-involved"<%= pageMeta.path === "/get-involved" ? " aria-current=\"page\"" : "" %>>Get Involved</a><a href="/contact"<%= pageMeta.path === "/contact" ? " aria-current=\"page\"" : "" %>>Contact</a></nav></details>
+            <a class="home-donate" href="/donate"<%= pageMeta.path === "/donate" ? " aria-current=\"page\"" : "" %>>Donate</a>
         </div>
     </header>
 
     <main id="main">
+        <% if (typeof university !== "undefined") { %>
+        <section class="hero"><div class="wrap"><h1><%= pageMeta.name %></h1></div></section>
+        <div class="wrap university-board">
+            <% if (university.mode === "board") { %>
+                <h2>Open projects</h2>
+                <% if (university.unavailable) { %>
+                    <p>The board is temporarily unavailable. <a href="/contact?type=university">Contact us about a university project</a>.</p>
+                <% } else { %>
+                    <% if (!university.projects.length) { %><p>No projects are open for applications right now.</p><% } %>
+                    <% university.projects.forEach(function (project) { %>
+                    <article class="card">
+                        <h3><%= project.title %></h3>
+                        <p><%= project.description %></p>
+                        <details>
+                            <summary>Apply for <%= project.title %></summary>
+                            <form class="contact-form" method="post" action="/university-projects/apply">
+                                <input type="hidden" name="project_id" value="<%= project.project_id %>">
+                                <p><label>Team name <input name="team" maxlength="120" required></label></p>
+                                <p><label>University and program <input name="university" maxlength="160" required></label></p>
+                                <p><label>Contact email <input name="email" type="email" maxlength="254" required></label></p>
+                                <p><label>Proposal <textarea name="proposal" maxlength="5000" rows="5" required></textarea></label></p>
+                                <p><label><input type="checkbox" name="consent" value="yes" required> SR&amp;C may contact my team about this application.</label></p>
+                                <p><button class="btn" type="submit">Send application</button></p>
+                            </form>
+                        </details>
+                    </article>
+                    <% }); %>
+                    <section class="card">
+                        <h2>Check your application</h2>
+                        <form class="contact-form" method="post" action="/university-projects/team">
+                            <p><label>Application code <input name="code" minlength="48" maxlength="48" required></label></p>
+                            <p><button class="btn" type="submit">View application</button></p>
+                        </form>
+                    </section>
+                <% } %>
+            <% } else if (university.mode === "receipt") { %>
+                <h2>Application received</h2>
+                <p>Save this code somewhere private. Use it to check your status and submit progress reports if your team is approved.</p>
+                <p><code style="overflow-wrap: anywhere"><%= university.code %></code></p>
+                <p><a href="/university-projects">Return to the board</a></p>
+            <% } else if (university.mode === "team") { %>
+                <h2><%= university.application.title %></h2>
+                <p>Application status: <strong><%= university.application.status %></strong></p>
+                <% if (university.application.status === "approved") { %>
+                    <h3>Milestones</h3>
+                    <% if (!university.milestones.length) { %><p>Staff have yet to schedule your milestones.</p><% } %>
+                    <% university.milestones.forEach(function (item) { %>
+                        <section class="card">
+                            <h3><%= item.position %>. <%= item.title %></h3>
+                            <p>SBD <%= item.award_sbd %> · <%= item.released_at ? "Funding release recorded" : item.report ? "Report submitted" : "Progress report due" %></p>
+                            <% if (item.report) { %><p><%= item.report %></p><% } else { %>
+                            <form class="contact-form" method="post" action="/university-projects/team">
+                                <input type="hidden" name="code" value="<%= university.code %>">
+                                <input type="hidden" name="milestone_id" value="<%= item.milestone_id %>">
+                                <p><label>Progress report <textarea name="report" rows="4" maxlength="5000" required></textarea></label></p>
+                                <p><button class="btn" type="submit">Submit report</button></p>
+                            </form>
+                            <% } %>
+                        </section>
+                    <% }); %>
+                <% } %>
+                <p><a href="/university-projects">Return to the board</a></p>
+            <% } else if (university.mode === "review") { %>
+                <p><a href="/admin/prospects">Back to staff inquiries</a> · <a href="/university-projects">View public board</a></p>
+                <section class="card">
+                    <h2>Post a project</h2>
+                    <form class="contact-form" method="post" action="/admin/university-projects/listing">
+                        <input type="hidden" name="csrf" value="<%= university.csrf %>">
+                        <p><label>Title <input name="title" maxlength="120" required></label></p>
+                        <p><label>Problem to solve <textarea name="description" maxlength="4000" rows="4" required></textarea></label></p>
+                        <p><button class="btn" type="submit">Open for applications</button></p>
+                    </form>
+                </section>
+                <h2>Project listings</h2>
+                <% university.projects.forEach(function (project) { %>
+                    <form method="post" action="/admin/university-projects/listing" class="actions">
+                        <input type="hidden" name="csrf" value="<%= university.csrf %>">
+                        <input type="hidden" name="project_id" value="<%= project.project_id %>">
+                        <input type="hidden" name="state" value="<%= project.is_open ? 'closed' : 'open' %>">
+                        <button class="btn btn-ghost" type="submit"><%= project.is_open ? "Close" : "Reopen" %> <%= project.title %></button>
+                    </form>
+                <% }); %>
+                <h2>Applications</h2>
+                <% if (!university.applications.length) { %><p>No applications have been submitted.</p><% } %>
+                <% university.applications.forEach(function (application) {
+                    let project = university.projects.find(function (row) { return row.project_id === application.project_id; }); %>
+                <article class="card">
+                    <h3><%= application.team %> · <%= project.title %></h3>
+                    <p><%= application.university %> · <%= application.email %> · <strong><%= application.status %></strong></p>
+                    <p><%= application.proposal %></p>
+                    <% if (application.status === "pending") { %>
+                        <form class="contact-form" method="post" action="/admin/university-projects/score">
+                            <input type="hidden" name="csrf" value="<%= university.csrf %>">
+                            <input type="hidden" name="application_id" value="<%= application.application_id %>">
+                            <p>Score each criterion from 1 (weak) to 5 (strong).</p>
+                            <% university.rubric.forEach(function (criterion) { %>
+                                <p><label><%= criterion.label %> <small><%= criterion.guidance %></small><input name="<%= criterion.key %>" type="number" min="1" max="5" value="<%= application[criterion.key] || '' %>" required></label></p>
+                            <% }); %>
+                            <p><label>Decision <select name="status"><option value="pending">Keep pending</option><option value="approved">Approve</option><option value="declined">Decline</option></select></label></p>
+                            <p><button class="btn" type="submit">Save review</button></p>
+                        </form>
+                    <% } else { %>
+                        <p>Impact <%= application.impact %>/5 · Feasibility <%= application.feasibility %>/5 · Local fit <%= application.local_fit %>/5</p>
+                    <% } %>
+                    <% if (application.status === "approved") { %>
+                        <h4>Milestones</h4>
+                        <% university.milestones.filter(function (item) { return item.application_id === application.application_id; }).forEach(function (item) { %>
+                            <p><strong><%= item.position %>. <%= item.title %></strong> · SBD <%= item.award_sbd %> · <%= item.released_at ? "Funding release recorded" : item.report ? "Report received" : "Awaiting report" %></p>
+                            <% if (item.report) { %><p><%= item.report %></p><% } %>
+                            <% if (university.canRelease && item.report && !item.released_at) { %>
+                                <form method="post" action="/admin/university-projects/release">
+                                    <input type="hidden" name="csrf" value="<%= university.csrf %>">
+                                    <input type="hidden" name="milestone_id" value="<%= item.milestone_id %>">
+                                    <button class="btn btn-ghost" type="submit">Record funding release</button>
+                                </form>
+                            <% } %>
+                        <% }); %>
+                        <form class="contact-form" method="post" action="/admin/university-projects/milestone">
+                            <input type="hidden" name="csrf" value="<%= university.csrf %>">
+                            <input type="hidden" name="application_id" value="<%= application.application_id %>">
+                            <p><label>Milestone number <input type="number" name="position" min="1" max="32767" required></label></p>
+                            <p><label>Milestone title <input name="title" maxlength="160" required></label></p>
+                            <p><label>Award in whole Solomon Islands dollars <input type="number" name="award_sbd" min="1" max="1000000" required></label></p>
+                            <p><button class="btn" type="submit">Add milestone</button></p>
+                        </form>
+                    <% } %>
+                </article>
+                <% }); %>
+            <% } %>
+        </div>
+        <% } %>
         <% rows.forEach(function (block) { %>
             <% if (block.block_type === "kicker") { %>
                 <p class="kicker"><%= block.heading || "" %></p>

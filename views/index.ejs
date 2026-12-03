@@ -23,7 +23,7 @@ let aboutCta = pick("cta", 3);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Solomon Rise & Care</title>
-    <link rel="stylesheet" href="/css/brand.css?v=mobile-contrast">
+    <link rel="stylesheet" href="/css/brand.css?v=public-card-layout">
     <link rel="stylesheet" href="/css/home.css?v=mobile-home-caption">
 </head>
 <body class="home-page">
@@ -36,8 +36,8 @@ let aboutCta = pick("cta", 3);
         </a>
         <nav class="home-primary" aria-label="Primary"><a href="/" aria-current="page">Home</a><a href="/about">About</a><a href="/work">Our Work</a><a href="/impact">Impact Map</a><a href="/businesses">Our Businesses</a><a href="/accountability">Accountability</a><a href="/get-involved">Get Involved</a><a href="/contact">Contact</a></nav>
         <div class="home-header-actions">
-            <details class="home-menu"><summary>Explore <span aria-hidden="true">+</span></summary><nav aria-label="More pages"><a href="/" aria-current="page">Home</a><a href="/about">About</a><a href="/work">Our Work</a><a href="/impact">Impact Map</a><a href="/businesses">Our Businesses</a><a href="/accountability">Accountability</a><a href="/get-involved">Get Involved</a><a href="/contact">Contact</a></nav></details>
-            <a class="home-donate" href="/donate">Donate <span aria-hidden="true">↗</span></a>
+            <details class="home-menu"><summary>Explore</summary><nav aria-label="More pages"><a href="/" aria-current="page">Home</a><a href="/about">About</a><a href="/work">Our Work</a><a href="/impact">Impact Map</a><a href="/businesses">Our Businesses</a><a href="/accountability">Accountability</a><a href="/get-involved">Get Involved</a><a href="/contact">Contact</a></nav></details>
+            <a class="home-donate" href="/donate">Donate</a>
         </div>
     </header>
     <main id="main">
@@ -149,7 +149,7 @@ let aboutCta = pick("cta", 3);
         </div>
     </section>
 
-    <section class="home-invitation"><div class="wrap"><p class="kicker">THERE IS A PLACE FOR YOU HERE</p><h2>Help opportunity take root.</h2><p>Bring your support, your skills, or simply a conversation.<br>Find a way to be part of the work.</p><a class="btn" href="<%= cta1.button_link || '/get-involved' %>"><%= cta1.button_label || 'Get involved' %> <span aria-hidden="true">↗</span></a></div></section>
+    <section class="home-invitation"><div class="wrap"><p class="kicker">THERE IS A PLACE FOR YOU HERE</p><h2>Help opportunity take root.</h2><p>Bring your support, your skills, or simply a conversation.<br>Find a way to be part of the work.</p><a class="btn" href="<%= cta1.button_link || '/get-involved' %>"><%= cta1.button_label || 'Get involved' %></a></div></section>
     </main>
     <footer class="home-footer"><div class="wrap home-footer-grid"><div><a class="home-footer-brand" href="/">Solomon Rise &amp; Care</a><p>Rising together. Caring forever.</p><p class="home-footer-location">Honiara, Solomon Islands</p></div><nav aria-label="Footer"><a href="/about">About</a><a href="/work">Our Work</a><a href="/businesses">Our Businesses</a><a href="/impact">Impact Map</a><a href="/accountability">Accountability</a><a href="/contact">Contact</a><a href="/donate">Donate</a><a href="/admin">Staff sign in</a></nav></div><div class="wrap home-footer-bottom">Solomon Rise &amp; Care Association <span>Education. Basic needs. Opportunity.</span></div></footer>
 </body>

@@ -71,6 +71,49 @@ async function createAppTables(db) {
         table.timestamp("created_at").defaultTo(db.fn.now());
     });
 
+    await createTable(db, "university_project", function (table) {
+        table.increments("project_id");
+        table.string("title", 120).notNullable();
+        table.text("description").notNullable();
+        table.boolean("is_open").notNullable().defaultTo(true);
+    });
+
+    await createTable(db, "university_application", function (table) {
+        table.increments("application_id");
+        table.integer("project_id").notNullable().references("project_id").inTable("university_project");
+        table.string("team", 120).notNullable();
+        table.string("university", 160).notNullable();
+        table.string("email", 254).notNullable();
+        table.text("proposal").notNullable();
+        table.timestamp("applied_at").notNullable().defaultTo(db.fn.now());
+        table.string("code_hash", 64).notNullable().unique();
+        table.string("status", 12).notNullable().defaultTo("pending");
+        table.smallint("impact");
+        table.smallint("feasibility");
+        table.smallint("local_fit");
+        table.integer("reviewed_by").references("staff_id").inTable("staff");
+        table.unique(["project_id", "email"]);
+        table.check("status IN ('pending', 'approved', 'declined')");
+        table.check("impact BETWEEN 1 AND 5");
+        table.check("feasibility BETWEEN 1 AND 5");
+        table.check("local_fit BETWEEN 1 AND 5");
+    });
+
+    await createTable(db, "university_milestone", function (table) {
+        table.increments("milestone_id");
+        table.integer("application_id").notNullable().references("application_id").inTable("university_application");
+        table.smallint("position").notNullable();
+        table.string("title", 160).notNullable();
+        table.integer("award_sbd").notNullable();
+        table.text("report");
+        table.timestamp("released_at");
+        table.integer("released_by").references("staff_id").inTable("staff");
+        table.unique(["application_id", "position"]);
+        table.check("position > 0");
+        table.check("award_sbd > 0");
+        table.check("released_at IS NULL OR report IS NOT NULL");
+    });
+
     await createTable(db, "login_attempt", function (table) {
         table.increments("login_id");
         table.integer("staff_id").references("staff_id").inTable("staff");

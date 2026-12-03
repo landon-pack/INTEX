@@ -11,7 +11,7 @@ function pick(type, i) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Get Involved | Solomon Rise &amp; Care</title>
-    <link rel="stylesheet" href="/css/brand.css?v=mobile-contrast">
+    <link rel="stylesheet" href="/css/brand.css?v=involvement-buttons">
 </head>
 <body>
     <a class="home-skip" href="#main">Skip to content</a>
@@ -20,8 +20,8 @@ function pick(type, i) {
         <a class="home-brand" href="/" aria-label="Solomon Rise and Care home"><img class="home-logo" src="/images/shave-ice-mark.png" width="54" height="54" alt=""><span>Solomon Rise &amp; Care<small>SOLOMON ISLANDS</small></span></a>
         <nav class="home-primary" aria-label="Primary"><a href="/">Home</a><a href="/about">About</a><a href="/work">Our Work</a><a href="/impact">Impact Map</a><a href="/businesses">Our Businesses</a><a href="/accountability">Accountability</a><a href="/get-involved" aria-current="page">Get Involved</a><a href="/contact">Contact</a></nav>
         <div class="home-header-actions">
-            <details class="home-menu"><summary>Explore <span aria-hidden="true">+</span></summary><nav aria-label="More pages"><a href="/">Home</a><a href="/about">About</a><a href="/work">Our Work</a><a href="/impact">Impact Map</a><a href="/businesses">Our Businesses</a><a href="/accountability">Accountability</a><a href="/get-involved" aria-current="page">Get Involved</a><a href="/contact">Contact</a></nav></details>
-            <a class="home-donate" href="/donate">Donate <span aria-hidden="true">↗</span></a>
+            <details class="home-menu"><summary>Explore</summary><nav aria-label="More pages"><a href="/">Home</a><a href="/about">About</a><a href="/work">Our Work</a><a href="/impact">Impact Map</a><a href="/businesses">Our Businesses</a><a href="/accountability">Accountability</a><a href="/get-involved" aria-current="page">Get Involved</a><a href="/contact">Contact</a></nav></details>
+            <a class="home-donate" href="/donate">Donate</a>
         </div>
     </header>
 
@@ -37,7 +37,7 @@ function pick(type, i) {
 
         <section class="wrap">
             <h2><%= pick("heading").heading || "Ways to get involved" %></h2>
-            <div class="pillars">
+            <div class="pillars involvement-options">
                 <% [0,1,2].forEach(function (i) { let card = pick("pillar", i); %>
                 <article class="card">
                     <h3><%= card.heading || "" %></h3>
@@ -47,6 +47,9 @@ function pick(type, i) {
                     <% } %>
                     <% if (card.caption && card.record_type) { %>
                     <p><a href="<%= card.record_type %>"><%= card.caption %></a></p>
+                    <% } %>
+                    <% if (i === 1) { %>
+                    <p><a href="/university-projects">Browse open university projects</a></p>
                     <% } %>
                 </article>
                 <% }); %>
