@@ -221,6 +221,7 @@ CREATE TABLE block (
     heading TEXT,
     body_text TEXT,
     photo_file_key TEXT,
+    photo_layout TEXT,
     caption TEXT,
     button_label VARCHAR(100),
     button_link VARCHAR(300),

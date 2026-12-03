@@ -1012,6 +1012,27 @@ img {
     margin: 0 0 0.75rem;
 }
 
+.page-photo {
+    width: var(--page-photo-width, 100%);
+    max-width: 100%;
+}
+
+.page-photo[data-position="above"] {
+    margin-bottom: 0.75rem;
+}
+
+.page-photo[data-position="below"] {
+    margin-top: 0.75rem;
+}
+
+.page-photo[data-align="center"] {
+    margin-inline: auto;
+}
+
+.page-photo[data-align="right"] {
+    margin-inline-start: auto;
+}
+
 .card .repair-after {
     margin: 0.75rem 0 0;
 }

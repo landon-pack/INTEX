@@ -84,6 +84,7 @@ app.use(bodyParser.json());
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 app.locals.groupPageBlocks = pageTemplates.groupBlocks;
+app.locals.pagePhotoLayout = pageTemplates.photoLayout;
 app.locals.localEmployeeCount = 112;
 
 // One local stylesheet. Cache it so a return visit does not download it again.
@@ -1667,6 +1668,7 @@ function builderBlock(block) {
         heading: row.heading || "",
         text: row.text || "",
         photo_file: row.photo_file || "",
+        photo_layout: pageTemplates.photoLayout(row.photo_layout, row.block_type),
         caption: row.caption || "",
         button_label: row.button_label || "",
         button_link: row.button_link || "",
@@ -1704,6 +1706,7 @@ function parseDraftBlocks(body) {
                 heading: raw.heading,
                 text: raw.text || raw.body_text,
                 photo_file: photo,
+                photo_layout: photo ? pageTemplates.photoLayout(raw.photo_layout, raw.block_type) : null,
                 caption: raw.caption,
                 button_label: raw.button_label,
                 button_link: raw.button_link,
@@ -1755,6 +1758,7 @@ function blockWriteFields(block, order, versionId) {
     let extra = block.record_type || null;
     let photo = block.photo_file || block.photo_file_key || null;
     if (!photo && extra) photo = extra;
+    let layout = photo && !extra ? pageTemplates.photoLayout(block.photo_layout, block.block_type) : null;
     return {
         page_version_id: versionId,
         block_order: order,
@@ -1762,6 +1766,7 @@ function blockWriteFields(block, order, versionId) {
         heading: block.heading || null,
         body_text: block.text || block.body_text || null,
         photo_file_key: photo,
+        photo_layout: layout ? JSON.stringify(layout) : null,
         caption: block.caption || null,
         button_label: block.button_label || null,
         button_link: block.button_link || null

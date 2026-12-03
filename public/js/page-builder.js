@@ -10,8 +10,10 @@
     let mediaStatus = document.getElementById("media-status");
     if (!canvas || !jsonInput || !dataEl) return;
 
+    let canEditPhotoLayout = form && form.dataset.photoLayout === "editable";
     let PHOTO_TYPES = { hero: true, pillar: true };
     let MAX_FILE_BYTES = 5 * 1024 * 1024;
+    let PHOTO_MIME_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
     let TYPE_LABEL = {
         kicker: "Small label",
         hero: "Page title",
@@ -87,6 +89,7 @@
             img.width = 160;
             img.height = 90;
             img.loading = "lazy";
+            img.draggable = false;
             btn.appendChild(img);
             btn.addEventListener("dragstart", function (event) {
                 dragKind = "media";
@@ -95,12 +98,83 @@
                 event.dataTransfer.setData("text/plain", item.file_key);
                 event.dataTransfer.setData("application/x-src-media-key", item.file_key);
             });
+            btn.addEventListener("dragend", function () {
+                if (dragKind === "media") dragKind = "";
+                dragMedia = "";
+            });
             btn.addEventListener("click", function () {
-                assignPhoto(item.file_key);
+                attachPhoto(item.file_key, blocks[selected]);
             });
             li.appendChild(btn);
             mediaGrid.appendChild(li);
         });
+    }
+
+    function defaultPhotoLayout(block) {
+        return { width: 100, align: "center", position: block.block_type === "hero" ? "below" : "above" };
+    }
+
+    function stylePhotoPreview(image, layout) {
+        if (!layout) return;
+        image.classList.add("sf-photo-layout-preview");
+        image.style.width = layout.width + "%";
+        image.dataset.align = layout.align;
+    }
+
+    function renderPhotoLayoutControls(block, image) {
+        let layout = Object.assign(defaultPhotoLayout(block), block.photo_layout);
+        let settings = document.createElement("fieldset");
+        settings.className = "sf-photo-layout";
+        let legend = document.createElement("legend");
+        legend.textContent = "Photo layout";
+        settings.appendChild(legend);
+
+        function update() {
+            block.photo_layout = layout;
+            stylePhotoPreview(image, layout);
+            serialize();
+            refreshCard(selected);
+        }
+
+        function control(name, labelText, input) {
+            let row = document.createElement("div");
+            let label = document.createElement("label");
+            input.id = "insp-photo-" + name;
+            label.htmlFor = input.id;
+            label.textContent = labelText;
+            row.append(label, input);
+            settings.appendChild(row);
+            return label;
+        }
+
+        let width = document.createElement("input");
+        width.type = "range";
+        width.min = "25";
+        width.max = "100";
+        width.value = layout.width;
+        let widthLabel = control("width", "Photo width (" + layout.width + "%)", width);
+        width.addEventListener("input", function () {
+            layout.width = Number(width.value);
+            widthLabel.textContent = "Photo width (" + layout.width + "%)";
+            update();
+        });
+
+        function select(property, label, choices) {
+            let input = document.createElement("select");
+            choices.forEach(function (choice) {
+                input.add(new Option(choice[1], choice[0]));
+            });
+            input.value = layout[property];
+            input.addEventListener("change", function () {
+                layout[property] = input.value;
+                update();
+            });
+            control(property, label, input);
+        }
+
+        select("align", "Alignment", [["left", "Left"], ["center", "Center"], ["right", "Right"]]);
+        select("position", "Position", [["above", "Above text"], ["below", "Below text"]]);
+        inspector.appendChild(settings);
     }
 
     function renderInspector() {
@@ -151,6 +225,7 @@
             field("extra_link", "Extra link (optional)");
         }
         if (acceptsPhoto(block)) {
+            let photoPreview;
             let slot = document.createElement("div");
             slot.className = "sf-photo-slot";
             slot.setAttribute("data-photo-drop", "1");
@@ -158,6 +233,8 @@
                 let img = document.createElement("img");
                 img.src = block.photo_file;
                 img.alt = block.caption || "";
+                if (canEditPhotoLayout) stylePhotoPreview(img, block.photo_layout || defaultPhotoLayout(block));
+                photoPreview = img;
                 slot.appendChild(img);
             } else {
                 let hint = document.createElement("p");
@@ -171,12 +248,45 @@
             clear.textContent = "Clear photo";
             clear.addEventListener("click", function () {
                 block.photo_file = "";
+                block.photo_layout = null;
                 serialize();
                 render();
             });
+            let picker = document.createElement("input");
+            picker.type = "file";
+            picker.id = "card-photo-file";
+            picker.accept = PHOTO_MIME_TYPES.join(",");
+            picker.hidden = true;
+            picker.addEventListener("change", function () {
+                handleFiles(picker.files, block);
+                picker.value = "";
+            });
+            let choose = document.createElement("button");
+            choose.type = "button";
+            choose.className = "sf-btn";
+            choose.textContent = block.photo_file ? "Replace photo" : "Choose photo";
+            choose.addEventListener("click", function () { picker.click(); });
             inspector.appendChild(slot);
-            inspector.appendChild(clear);
+            inspector.appendChild(picker);
+            inspector.appendChild(choose);
+            if (block.photo_file) inspector.appendChild(clear);
             field("caption", "Caption");
+            if (canEditPhotoLayout && photoPreview) renderPhotoLayoutControls(block, photoPreview);
+        }
+    }
+
+    function fillCardPreview(preview, block) {
+        preview.textContent = previewText(block);
+        if (!block.photo_file) return;
+        let img = document.createElement("img");
+        img.src = block.photo_file;
+        img.alt = "";
+        let layout = canEditPhotoLayout ? block.photo_layout || defaultPhotoLayout(block) : null;
+        stylePhotoPreview(img, layout);
+        if (layout && layout.position === "above") {
+            preview.prepend(img);
+        } else {
+            preview.appendChild(img);
         }
     }
 
@@ -187,18 +297,7 @@
             return;
         }
         let preview = card.querySelector(".sf-block-preview");
-        if (preview) {
-            let block = blocks[index];
-            preview.textContent = previewText(block);
-            let oldImg = preview.querySelector("img");
-            if (oldImg) oldImg.remove();
-            if (block && block.photo_file) {
-                let img = document.createElement("img");
-                img.src = block.photo_file;
-                img.alt = "";
-                preview.appendChild(img);
-            }
-        }
+        if (preview) fillCardPreview(preview, blocks[index]);
     }
 
     function makeCard(block, index) {
@@ -213,13 +312,7 @@
         type.textContent = TYPE_LABEL[block.block_type] || block.block_type;
         let preview = document.createElement("p");
         preview.className = "sf-block-preview";
-        preview.textContent = previewText(block);
-        if (block.photo_file) {
-            let img = document.createElement("img");
-            img.src = block.photo_file;
-            img.alt = "";
-            preview.appendChild(img);
-        }
+        fillCardPreview(preview, block);
         let actions = document.createElement("div");
         actions.className = "sf-block-actions";
         function action(label, fn) {
@@ -321,27 +414,38 @@
         return index;
     }
 
-    function assignPhoto(fileKey, index) {
-        let i = index == null ? selected : index;
-        let block = blocks[i];
-        if (!acceptsPhoto(block) || !fileKey) return false;
+    function attachPhoto(fileKey, block) {
+        let i = blocks.indexOf(block);
+        if (i === -1 || !acceptsPhoto(block)) {
+            showMediaStatus("Select a photo card or page title to add this photo.");
+            return;
+        }
         block.photo_file = fileKey;
         block.extra_link = "";
         selected = i;
         render();
-        return true;
+        showMediaStatus("Photo added to the selected component. Save the draft to keep it.");
     }
 
-    function handleFiles(files, index) {
+    function handleFiles(files, block) {
         if (!files || !files[0]) return;
+        if (!acceptsPhoto(block)) {
+            showMediaStatus("Select a photo card or page title to upload a photo there.");
+            return;
+        }
         uploadFile(files[0], function (item) {
-            if (!item) return;
-            assignPhoto(item.file_key, index);
+            if (item) attachPhoto(item.file_key, block);
+        });
+    }
+
+    function isPhotoDrop(event) {
+        return dragKind === "media" || Array.from(event.dataTransfer.types).some(function (type) {
+            return type === "Files" || type === "application/x-src-media-key";
         });
     }
 
     function uploadFile(file, done) {
-        if (!file || file.type.indexOf("image/") !== 0) {
+        if (!file || !PHOTO_MIME_TYPES.includes(file.type)) {
             showMediaStatus("Choose a JPEG, PNG, WebP, or GIF under 5 MB.");
             return;
         }
@@ -388,6 +492,7 @@
         event.preventDefault();
         canvas.classList.add("is-over");
         let card = event.target.closest(".sf-block");
+        if (isPhotoDrop(event)) event.dataTransfer.dropEffect = "copy";
         canvas.querySelectorAll(".is-drop").forEach(function (node) {
             node.classList.remove("is-drop");
         });
@@ -404,14 +509,15 @@
         });
         let targetCard = event.target.closest(".sf-block");
         let targetIndex = targetCard ? Number(targetCard.getAttribute("data-index")) : selected;
+        let targetBlock = blocks[targetIndex];
         let files = event.dataTransfer.files;
         if (files && files.length) {
-            handleFiles(files, targetIndex);
+            handleFiles(files, targetBlock);
             return;
         }
         let mediaKey = event.dataTransfer.getData("application/x-src-media-key") || (dragKind === "media" ? dragMedia : "");
         if (mediaKey) {
-            assignPhoto(mediaKey, targetIndex);
+            attachPhoto(mediaKey, targetBlock);
             dragKind = "";
             return;
         }
@@ -436,8 +542,9 @@
     });
 
     inspector.addEventListener("dragover", function (event) {
-        if (!event.target.closest("[data-photo-drop]")) return;
+        if (!event.target.closest("[data-photo-drop]") || !isPhotoDrop(event)) return;
         event.preventDefault();
+        event.dataTransfer.dropEffect = "copy";
         event.target.closest("[data-photo-drop]").classList.add("is-over");
     });
     inspector.addEventListener("dragleave", function (event) {
@@ -450,11 +557,11 @@
         event.preventDefault();
         slot.classList.remove("is-over");
         if (event.dataTransfer.files && event.dataTransfer.files.length) {
-            handleFiles(event.dataTransfer.files, selected);
+            handleFiles(event.dataTransfer.files, blocks[selected]);
             return;
         }
-        let mediaKey = event.dataTransfer.getData("application/x-src-media-key") || dragMedia;
-        if (mediaKey) assignPhoto(mediaKey, selected);
+        let mediaKey = event.dataTransfer.getData("application/x-src-media-key") || (dragKind === "media" ? dragMedia : "");
+        if (mediaKey) attachPhoto(mediaKey, blocks[selected]);
     });
 
     if (mediaForm) {
@@ -465,7 +572,12 @@
                 showMediaStatus("Choose a photo first.");
                 return;
             }
-            uploadFile(input.files[0]);
+            let block = blocks[selected];
+            if (acceptsPhoto(block)) {
+                handleFiles(input.files, block);
+            } else {
+                uploadFile(input.files[0]);
+            }
             input.value = "";
         });
     }

@@ -236,6 +236,7 @@ async function createAppTables(db) {
         table.text("heading");
         table.text("body_text");
         table.text("photo_file_key");
+        table.text("photo_layout");
         table.text("caption");
         table.string("button_label");
         table.string("button_link");
@@ -470,6 +471,9 @@ async function addColumnIfMissing(db, tableName, column, build) {
 }
 
 async function migrateFieldColumns(db) {
+    await addColumnIfMissing(db, "block", "photo_layout", function (table) {
+        table.text("photo_layout");
+    });
     await addColumnIfMissing(db, "prospect", "owner_assigned_at", function (table) {
         table.timestamp("owner_assigned_at");
     });

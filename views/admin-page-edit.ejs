@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Edit <%= meta.name %></title>
-    <link rel="stylesheet" href="/css/staff.css?v=shave-ice">
+    <link rel="stylesheet" href="/css/staff.css?v=photo-sidebar">
     <link rel="icon" type="image/png" href="/images/shave-ice-mark.png">
 </head>
 <body>
@@ -35,7 +35,7 @@
             <p class="sf-meta">Public address: <%= meta.path %>. Changing the name later does not change this address. Published version <%= page.published_version || "none" %>.</p>
             <% if (typeof saved !== "undefined" && saved) { %><p class="sf-flash">Draft saved.</p><% } %>
             <% if (typeof restored !== "undefined" && restored) { %><p class="sf-flash">Restored version <%= restored %> as a new draft. Publish when you want it live.</p><% } %>
-            <form class="sf-builder-save" id="builder-form" action="/admin/pages/<%= meta.slug %>" method="post">
+            <form class="sf-builder-save" id="builder-form" data-photo-layout="<%= isManaged ? "fixed" : "editable" %>" action="/admin/pages/<%= meta.slug %>" method="post">
                 <input type="hidden" name="blocks_json" id="blocks-json" value="">
                 <% if (!isManaged) { %>
                 <p>
@@ -83,17 +83,14 @@
             </aside>
             <section class="sf-builder-pane sf-builder-canvas-wrap" aria-label="Canvas">
                 <h2>Canvas</h2>
-                <p class="sf-meta">Drop a component where you want it. Drop a photo onto a photo card or page title. Photo cards next to each other appear side by side on the public page.</p>
+                <p class="sf-meta">Drop a component where you want it. Drop a photo onto a photo card or page title. Photo cards next to each other appear side by side on the public page.<% if (!isManaged) { %> Select a photo to adjust its width, alignment, and position above or below the text.<% } %></p>
                 <div class="sf-canvas" id="builder-canvas"></div>
             </section>
-            <aside class="sf-builder-pane" aria-label="Properties">
-                <h2>Properties</h2>
-                <div class="sf-inspector" id="builder-inspector">
-                    <p class="sf-meta">Select a component on the canvas.</p>
-                </div>
+            <aside class="sf-builder-pane sf-builder-sidebar" aria-label="Photos and properties">
                 <details class="sf-media-drawer" open>
                     <summary>Photos</summary>
-                    <p class="sf-meta">Upload, then drag a photo onto a photo card or page title. Photos can be up to 5 MB. Visitors see the picture, not a file path.</p>
+                    <p class="sf-meta">Select a photo card or page title, then upload a photo or click one below. You can also drag a photo onto a card. Photos can be up to 5 MB.</p>
+                    <ul class="sf-media-grid" id="media-grid"></ul>
                     <form id="media-upload" action="/admin/media" method="post" enctype="multipart/form-data">
                         <p>
                             <label for="media-file">Upload photo</label>
@@ -101,9 +98,12 @@
                         </p>
                         <p><button class="sf-btn" type="submit">Upload</button></p>
                     </form>
-                    <p id="media-status" class="sf-meta" hidden></p>
-                    <ul class="sf-media-grid" id="media-grid"></ul>
+                    <p id="media-status" role="status" class="sf-meta" hidden></p>
                 </details>
+                <h2>Properties</h2>
+                <div class="sf-inspector" id="builder-inspector">
+                    <p class="sf-meta">Select a component on the canvas.</p>
+                </div>
                 <details>
                     <summary>Version history</summary>
                     <p class="sf-meta">Older saves stay here. Restore copies one into a new draft. The public page does not change until you publish.</p>
@@ -152,6 +152,6 @@
     </main>
     <script type="application/json" id="builder-data"><%- builderData %></script>
     <script type="application/json" id="media-data"><%- mediaData %></script>
-    <script src="/js/page-builder.js?v=3"></script>
+    <script src="/js/page-builder.js?v=photo-attachment"></script>
 </body>
 </html>
