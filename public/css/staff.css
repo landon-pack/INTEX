@@ -218,6 +218,18 @@ textarea:focus-visible {
     align-items: center;
 }
 
+.sf-account .sf-home-link {
+    color: #fff;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    min-height: 32px;
+    text-decoration: underline;
+}
+
+.sf-account .sf-home-link:hover {
+    color: #fff;
+}
+
 
 .sf-appnav {
     display: flex;

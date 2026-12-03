@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Staff</title>
-    <link rel="stylesheet" href="/css/staff.css?v=14">
+    <link rel="stylesheet" href="/css/staff.css?v=15">
 </head>
 <body>
     <header class="sf-global">
@@ -15,6 +15,7 @@
                 <a class="sf-launch" href="/field">Launch field app</a>
             </div>
             <a class="sf-logout" href="/admin/logout">Log out</a>
+            <a class="sf-home-link" href="/">Back to Home</a>
         </div>
     </header>
     <nav class="sf-appnav" aria-label="Staff">
@@ -33,9 +34,6 @@
     </nav>
     <main class="sf-workspace">
         <div class="sf-page-layout">
-            <div class="sf-page-side">
-                <a class="sf-home-link" href="/">&larr; Back to Home</a>
-            </div>
             <div class="sf-page-content">
         <section class="sf-list-head">
             <p class="sf-object">Staff</p>
@@ -57,7 +55,6 @@
                         <th>Email</th>
                         <th>Role</th>
                         <th>Hours (this week)</th>
-                        <th>Owed</th>
                         <th>Active</th>
                         <th>Actions</th>
                     </tr>
@@ -69,11 +66,11 @@
                         <td><%= person.email %></td>
                         <td><%= person.role %></td>
                         <td><%= person.week_hours != null && person.week_hours !== "" ? person.week_hours : "—" %></td>
-                        <td><%= person.week_owed != null && person.week_owed !== "" ? person.week_owed : "—" %></td>
                         <td><%= person.active ? "Yes" : "No" %></td>
                         <td>
                             <div class="sf-row-actions">
                                 <a class="sf-btn" href="/admin/staff/<%= person.staff_id %>/edit">Edit</a>
+                                <a class="sf-btn" href="/admin/staff/<%= person.staff_id %>/invoice">Create Invoice</a>
                                 <a class="sf-btn sf-btn-danger" href="/admin/staff/<%= person.staff_id %>/delete">Delete</a>
                             </div>
                         </td>

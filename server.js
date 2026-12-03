@@ -2681,8 +2681,6 @@ app.get("/admin/staff", requireStaff, requireRole("admin"), async (req, res) => 
         let weeks = await fieldWork.staffWeekSummaries(getDb(), people[i]);
         let current = fieldWork.thisWeekHours(weeks);
         people[i].week_hours = current.hours;
-        people[i].week_owed = current.owed;
-        people[i].week_revenue = current.revenue;
     }
     res.render("admin-staff", {
         staff: req.staff,
@@ -2723,6 +2721,46 @@ app.post("/admin/staff/new", requireStaff, requireRole("admin"), async (req, res
         console.error(err);
         res.status(503).send("The user could not be saved.");
     }
+});
+
+app.get("/admin/staff/:id/invoice", requireStaff, requireRole("admin"), async (req, res) => {
+    let person = withDisplayName(await getDb()("staff").where({ staff_id: req.params.id }).first());
+    if (!person) return res.status(404).send("Staff member not found.");
+    let weeks = await fieldWork.staffWeekSummaries(getDb(), person);
+    let wage = fieldWork.asNumber(person.hourly_wage);
+    let unpaid = weeks.filter(function (week) { return week.paid === false; });
+    let hours = 0;
+    unpaid.forEach(function (week) {
+        hours += fieldWork.asNumber(week.hours) || 0;
+    });
+    let currency = (person.wage_currency || "SBD").trim() || "SBD";
+    let message = "";
+    let rows = [];
+    let total = null;
+    if (wage == null) {
+        message = "Set an hourly wage before creating an invoice.";
+    } else if (!hours) {
+        message = "No unpaid hours to invoice.";
+    } else {
+        rows = unpaid.map(function (week) {
+            return {
+                week_start: week.week_start,
+                hours: week.hours,
+                subtotal: Math.round(week.hours * wage * 100) / 100
+            };
+        });
+        total = Math.round(hours * wage * 100) / 100;
+    }
+    res.render("admin-staff-invoice", {
+        staff: req.staff,
+        person: person,
+        wage: wage,
+        currency: currency,
+        hours: hours,
+        rows: rows,
+        total: total,
+        message: message
+    });
 });
 
 app.get("/admin/staff/:id/edit", requireStaff, requireRole("admin"), async (req, res) => {

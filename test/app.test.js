@@ -1017,6 +1017,93 @@ test('admins can build pages from templates, drafts, photos, and publish', async
   assert.match(liveHtml, new RegExp(uploadedJson.file_key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
 });
 
+test('staff invoice totals unpaid approved hours and hides paid weeks', async (t) => {
+  let sqliteOk = true;
+  try {
+    require('sqlite3');
+  } catch {
+    sqliteOk = false;
+  }
+  if (!sqliteOk) {
+    t.skip('sqlite3 native module is not available');
+    return;
+  }
+  const bcrypt = require('bcryptjs');
+  const { getDb } = require('../src/db');
+  await app.ensureTables();
+  const { server, base } = await start();
+  t.after(async () => {
+    await new Promise(resolve => server.close(resolve));
+    await app.closeDb();
+  });
+
+  const db = getDb();
+  const project = await db('project').first();
+  assert.ok(project);
+  const staffEmail = `invoice-${Date.now()}@solomonrise.org`;
+  await db('staff').insert({
+    email: staffEmail,
+    first_name: 'Invoice',
+    last_name: 'Worker',
+    role: 'field',
+    active: true,
+    mfa_enrolled: false,
+    password_hash: await bcrypt.hash('demo123', 10),
+    hourly_wage: 25,
+    wage_currency: 'SBD'
+  });
+  const worker = await db('staff').where({ email: staffEmail }).first();
+  const staffId = worker.staff_id;
+  await db('field_entry').insert([
+    {
+      project_id: project.project_id,
+      recorded_by: staffId,
+      entry_date: '2026-12-02',
+      entry_type: 'visit',
+      hours_worked: 4,
+      review_status: 'approved',
+      client_id: crypto.randomUUID()
+    },
+    {
+      project_id: project.project_id,
+      recorded_by: staffId,
+      entry_date: '2026-11-18',
+      entry_type: 'visit',
+      hours_worked: 10,
+      review_status: 'approved',
+      client_id: crypto.randomUUID()
+    },
+    {
+      project_id: project.project_id,
+      recorded_by: staffId,
+      entry_date: '2026-10-07',
+      entry_type: 'visit',
+      hours_worked: 6,
+      review_status: 'pending',
+      client_id: crypto.randomUUID()
+    }
+  ]);
+  await db('staff_pay_week').insert({
+    staff_id: staffId,
+    week_start: '2026-11-16',
+    paid: true
+  });
+
+  const admin = await loginAdmin(base, 'demo@solomonrise.org', 'demo123');
+  assert.ok(admin.cookie);
+  const page = await fetch(`${base}/admin/staff/${staffId}/invoice`, {
+    headers: { cookie: admin.cookie }
+  });
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.match(html, /Invoice Worker/);
+  assert.match(html, /Hourly wage: 25 SBD/);
+  assert.match(html, /2026-11-30/);
+  assert.match(html, /Total owed: 100 SBD/);
+  assert.doesNotMatch(html, /2026-11-16/);
+  assert.doesNotMatch(html, /2026-10-05/);
+});
+
 test('page names become addresses, menu tabs, visualize back link, and custom pages can be deleted', async (t) => {
   let sqliteOk = true;
   try {

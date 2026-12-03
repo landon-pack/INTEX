@@ -13,7 +13,6 @@ function mapEntries() {
             title: row.dataset.title,
             kind: row.dataset.kind,
             location: row.dataset.location,
-            date: row.dataset.date,
             description: row.dataset.description,
             story: row.dataset.story,
             photoUrl: row.dataset.photoUrl,
@@ -112,7 +111,7 @@ function makeProjectDetails(entry) {
     content.appendChild(title);
 
     let location = document.createElement("p");
-    location.textContent = entry.location + " · " + entry.date;
+    location.textContent = entry.location;
     content.appendChild(location);
 
     let descriptionText = entry.story || entry.description;
