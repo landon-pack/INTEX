@@ -398,6 +398,12 @@ async function publicImpactEntries(db) {
                 : null;
         }
         entry.photo_caption = safePhoto ? safePhoto.caption : null;
+        entry.photo_crop_x = safePhoto && Number.isFinite(Number(safePhoto.crop_x))
+            ? Math.max(0, Math.min(100, Number(safePhoto.crop_x)))
+            : 50;
+        entry.photo_crop_y = safePhoto && Number.isFinite(Number(safePhoto.crop_y))
+            ? Math.max(0, Math.min(100, Number(safePhoto.crop_y)))
+            : 50;
         let pin = mapCoordsForEntry(entry);
         if (pin) {
             entry.latitude = pin.latitude;

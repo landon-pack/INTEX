@@ -700,6 +700,16 @@ body:has(.sf-notice[open])::before {
     border-radius: 5px;
 }
 
+.sf-photo-original-note {
+    margin-top: 0.35rem;
+    color: var(--sf-muted);
+    font-size: 0.8125rem;
+}
+
+.sf-photo-crop-form .sf-btn {
+    margin-top: 0.4rem;
+}
+
 .sf-photo-list figcaption {
     margin-top: 0.35rem;
     color: var(--sf-muted);

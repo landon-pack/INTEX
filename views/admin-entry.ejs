@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Entry <%= entry.entry_id %></title>
-    <link rel="stylesheet" href="/css/staff.css?v=18">
+    <link rel="stylesheet" href="/css/staff.css?v=20">
+    <link rel="stylesheet" href="/css/photo-crop.css?v=2">
 </head>
 <body>
     <header class="sf-global">
@@ -128,7 +129,26 @@
                 <li>
                     <figure>
                         <% if (photo.url) { %>
-                        <img src="<%= photo.url %>" alt="<%= photo.caption || "Field photo" %>">
+                        <form class="sf-photo-crop-form" action="/admin/entries/<%= entry.entry_id %>/photos/<%= photo.photo_id %>/crop" method="post">
+                            <div class="photo-crop-editor" data-photo-crop="true" data-crop-x="<%= photo.crop_x == null ? 50 : photo.crop_x %>" data-crop-y="<%= photo.crop_y == null ? 50 : photo.crop_y %>">
+                                <div class="photo-crop-frame">
+                                    <img class="photo-crop-image" src="<%= photo.url %>" alt="Photo crop preview for <%= photo.caption || "Field photo" %>">
+                                </div>
+                                <p class="photo-crop-hint">Drag the photo, or use the sliders, to choose what appears in the 16:9 map preview.</p>
+                                <div class="photo-crop-controls">
+                                    <label class="photo-crop-axis-label">Move left or right
+                                        <input class="photo-crop-axis" type="range" min="0" max="100" value="<%= photo.crop_x == null ? 50 : photo.crop_x %>" data-crop-axis="x">
+                                    </label>
+                                    <label class="photo-crop-axis-label">Move up or down
+                                        <input class="photo-crop-axis" type="range" min="0" max="100" value="<%= photo.crop_y == null ? 50 : photo.crop_y %>" data-crop-axis="y">
+                                    </label>
+                                </div>
+                                <input type="hidden" name="crop_x" value="<%= photo.crop_x == null ? 50 : photo.crop_x %>">
+                                <input type="hidden" name="crop_y" value="<%= photo.crop_y == null ? 50 : photo.crop_y %>">
+                            </div>
+                            <button class="sf-btn sf-btn-brand" type="submit">Save map framing</button>
+                        </form>
+                        <p class="sf-photo-original-note"><a href="<%= photo.url %>" target="_blank" rel="noopener">Open the full-size original photo</a></p>
                         <% } %>
                         <% if (photo.caption) { %><figcaption><%= photo.caption %></figcaption><% } %>
                     </figure>
@@ -155,5 +175,6 @@
             </div>
         </div>
     </main>
+    <script src="/js/photo-crop.js?v=2"></script>
 </body>
 </html>

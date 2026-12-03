@@ -17,6 +17,8 @@ function mapEntries() {
             story: row.dataset.story,
             photoUrl: row.dataset.photoUrl,
             photoCaption: row.dataset.photoCaption,
+            photoCropX: Number(row.dataset.photoCropX) || 0,
+            photoCropY: Number(row.dataset.photoCropY) || 0,
             cardId: row.dataset.cardId
         };
     }).filter(function (entry) {
@@ -98,6 +100,7 @@ function makeProjectDetails(entry) {
         let image = document.createElement("img");
         image.src = entry.photoUrl;
         image.alt = entry.photoCaption || ("Approved field photo for " + entry.title);
+        image.style.objectPosition = entry.photoCropX + "% " + entry.photoCropY + "%";
         content.appendChild(image);
     }
 
@@ -129,6 +132,13 @@ function makeProjectDetails(entry) {
     }
     return content;
 }
+
+// Keep the project highlight thumbnails focused on the same part admins selected.
+document.querySelectorAll(".impact-project-photo").forEach(function (image) {
+    let x = Number(image.dataset.photoCropX);
+    let y = Number(image.dataset.photoCropY);
+    image.style.objectPosition = (Number.isFinite(x) ? x : 50) + "% " + (Number.isFinite(y) ? y : 50) + "%";
+});
 
 function makeInfoWindowContent(projectEntries, startIndex) {
     let content = document.createElement("div");
