@@ -887,7 +887,6 @@ async function staffRosterForTriage() {
     let db = getDb();
     let people = await db("staff")
         .where({ active: true })
-        .whereIn("role", ["admin", "editor"])
         .select("staff_id", "first_name", "last_name", "role");
     let closed = await db("crm_status").where({ status_name: "Closed" }).first();
     let counts = db("prospect")
@@ -1005,7 +1004,7 @@ async function applyInquiryTriage(prospectId) {
             spam_guess: isSpam ? (result.spam_guess || "potential") : null
         });
         if (result.pillar) await savePrimaryPillar(prospectId, result.pillar);
-        let ownerId = result.owner_staff_id || null;
+        let ownerId = result.owner_staff_id || inquiryTriage.leastLoadedOwner(roster);
         if (ownerId && !prospect.owner_staff_id) {
             await db("prospect").where({ prospect_id: prospectId }).update({ owner_staff_id: ownerId });
         }
@@ -2941,6 +2940,14 @@ app.get("/admin/prospects/:id", requireStaff, async (req, res) => {
             });
             if (triage && triage.applied_at) triage.applied_at = formatStamp(triage.applied_at);
         }
+        let suggestedOwnerName = "";
+        if (triage) {
+            suggestedOwnerName = inquiryTriage.ownerNameFromRoster(triage.predicted_owner_staff_id, owners);
+            if (!suggestedOwnerName) {
+                suggestedOwnerName = inquiryTriage.ownerNameFromRoster(inquiryTriage.leastLoadedOwner(owners), owners);
+            }
+        }
+        let editSection = req.query.edit === "name" || req.query.edit === "details" ? req.query.edit : "";
         res.render("admin-prospect", {
             staff: req.staff,
             prospect: prospect,
@@ -2954,8 +2961,11 @@ app.get("/admin/prospects/:id", requireStaff, async (req, res) => {
             inquiryTypes: INQUIRY_TYPES,
             valueLevels: VALUE_LEVELS,
             allPillars: PILLARS,
+            supportTypes: SUPPORT_TYPES,
             triage: triage,
             triageOverrides: triageOverrides,
+            suggestedOwnerName: suggestedOwnerName,
+            editSection: editSection,
             canEdit: canEditCrm(req.staff),
             sameEmailCount: Number(sameEmail.total || 1),
             celebrate: req.query.celebrate === "1" && (prospect.current_status || "") === "Closed",
@@ -2972,31 +2982,9 @@ app.get("/admin/prospects/:id", requireStaff, async (req, res) => {
 });
 
 app.get("/admin/prospects/:id/edit", requireStaff, requireRole("admin", "editor"), async (req, res) => {
-    let db = getDb();
     let prospect = await loadProspectRecord(req.params.id);
     if (!prospect) return res.status(404).send("Inquiry not found.");
-    let pillarsSelected = (await db("prospect_pillar")
-        .join("pillar", "pillar.pillar_id", "prospect_pillar.pillar_id")
-        .where("prospect_pillar.prospect_id", prospect.prospect_id)
-        .select("pillar.pillar_name")).map(function (row) { return row.pillar_name; });
-    let supportsSelected = (await db("prospect_support")
-        .join("support_type", "support_type.support_type_id", "prospect_support.support_type_id")
-        .where("prospect_support.prospect_id", prospect.prospect_id)
-        .select("support_type.support_name")).map(function (row) { return row.support_name; });
-    let owners = await staffChoices();
-    res.render("admin-prospect-edit", {
-        staff: req.staff,
-        prospect: prospect,
-        pillarsSelected: pillarsSelected,
-        supportsSelected: supportsSelected,
-        owners: owners,
-        projects: [],
-        statuses: PROSPECT_STATUSES,
-        kinds: PROSPECT_KINDS,
-        pillars: PILLARS,
-        supports: SUPPORT_TYPES,
-        isNew: false
-    });
+    res.redirect("/admin/prospects/" + prospect.prospect_id + "?edit=details");
 });
 
 app.post("/admin/prospects/:id/edit", requireStaff, requireRole("admin", "editor"), async (req, res) => {
@@ -3004,47 +2992,49 @@ app.post("/admin/prospects/:id/edit", requireStaff, requireRole("admin", "editor
         let db = getDb();
         let previous = await loadProspectRecord(req.params.id);
         if (!previous) return res.status(404).send("Inquiry not found.");
-        let person = namesFromBody(req.body, "first_name", "last_name", "prospect_name");
-        let email = validInquiryEmail(req.body.email);
-        if (!email || !person.first_name) {
-            return res.status(400).send("Name and email are required.");
-        }
-        if (previous.contact_id) {
-            await db("contact").where({ contact_id: previous.contact_id }).update({
-                first_name: person.first_name,
-                last_name: person.last_name,
-                email: email,
-                phone: emptyToNull(req.body.phone),
-                country: emptyToNull(req.body.country)
-            });
-        }
-        if (previous.inquiry_id) {
-            let organizationId = await findOrCreateOrganization(req.body.organization, orgKindFromInquiry(previous.inquiry_type));
-            let amount = req.body.estimated_amount ? Number(req.body.estimated_amount) : null;
-            if (!amount) amount = null;
-            let currency = emptyToNull(req.body.currency);
-            if (amount && !currency) currency = "USD";
-            if (!amount) currency = null;
-            await db("inquiry").where({ inquiry_id: previous.inquiry_id }).update({
-                organization_id: organizationId,
-                message: req.body.message || previous.message,
-                source_page: req.body.source_page || previous.source_page,
-                university_program: emptyToNull(req.body.university_program),
-                giving_range: givingRangeLabel(req.body.giving_range) || previous.giving_range,
-                estimated_amount: amount,
-                currency: currency,
-                newsletter: req.body.newsletter === "yes"
-            });
-        }
-        await db("prospect").where({ prospect_id: req.params.id }).update({
-            owner_staff_id: req.body.owner_staff_id || null
-        });
-        await savePillarsAndSupport(req.params.id, asList(req.body.pillars), asList(req.body.supports));
-        if (req.body.owner_staff_id && String(req.body.owner_staff_id) !== String(previous.owner_staff_id || "")) {
-            let owner = await db("staff").where({ staff_id: req.body.owner_staff_id }).first();
-            if (owner) {
-                await sendMail(owner.email, "An inquiry was assigned to you", displayName(person) + " is now assigned to you.");
+        let section = req.body.section === "name" || req.body.section === "details" ? req.body.section : "details";
+        if (section === "name") {
+            let person = namesFromBody(req.body, "first_name", "last_name", "prospect_name");
+            if (!person.first_name) {
+                return res.status(400).send("Name is required.");
             }
+            if (previous.contact_id) {
+                await db("contact").where({ contact_id: previous.contact_id }).update({
+                    first_name: person.first_name,
+                    last_name: person.last_name
+                });
+            }
+        } else {
+            let email = validInquiryEmail(req.body.email) || validInquiryEmail(previous.email);
+            if (!email) {
+                return res.status(400).send("Email is required.");
+            }
+            if (previous.contact_id) {
+                await db("contact").where({ contact_id: previous.contact_id }).update({
+                    email: email,
+                    phone: emptyToNull(req.body.phone),
+                    country: emptyToNull(req.body.country)
+                });
+            }
+            if (previous.inquiry_id) {
+                let organizationId = await findOrCreateOrganization(req.body.organization, orgKindFromInquiry(previous.inquiry_type));
+                let amount = req.body.estimated_amount ? Number(req.body.estimated_amount) : null;
+                if (!amount) amount = null;
+                let currency = emptyToNull(req.body.currency);
+                if (amount && !currency) currency = "USD";
+                if (!amount) currency = null;
+                await db("inquiry").where({ inquiry_id: previous.inquiry_id }).update({
+                    organization_id: organizationId,
+                    message: req.body.message || previous.message,
+                    source_page: req.body.source_page || previous.source_page,
+                    university_program: emptyToNull(req.body.university_program),
+                    giving_range: givingRangeLabel(req.body.giving_range) || previous.giving_range,
+                    estimated_amount: amount,
+                    currency: currency,
+                    newsletter: req.body.newsletter === "yes"
+                });
+            }
+            await savePillarsAndSupport(req.params.id, asList(req.body.pillars), asList(req.body.supports));
         }
         let afterEdit = await loadProspectRecord(req.params.id);
         if (afterEdit) {

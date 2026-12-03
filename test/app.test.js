@@ -2057,6 +2057,25 @@ test('classifyInquiry reads Gemini candidate text', async () => {
   assert.equal(result.is_spam, false);
   assert.equal(result.owner_staff_id, 9);
   assert.match(result.reason, /Foundation/);
+
+  const fallback = await triage.classifyInquiry({
+    apiKey: 'test-key',
+    fetchImpl: async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        candidates: [{
+          content: {
+            parts: [{ text: '{"inquiry_type":"donor","pillar":"Education","likely_value":"medium","is_spam":false,"owner_staff_id":null,"reason":"No owner given."}' }]
+          }
+        }]
+      })
+    }),
+    inquiry: { inquiry_type: 'donor', message: 'I can help with school fees.' },
+    staff: [{ staff_id: 9, name: 'Bea', role: 'editor', open_count: 1 }]
+  });
+  assert.equal(fallback.owner_staff_id, 9);
+  assert.equal(triage.leastLoadedOwner([{ staff_id: 2, name: 'Flo', role: 'field', open_count: 0 }]), 2);
 });
 
 test('contact POST applies triage and staff overrides are logged', async (t) => {
@@ -2190,6 +2209,31 @@ test('contact POST applies triage and staff overrides are logged', async (t) => 
   assert.match(detailHtml, /Triage/);
   assert.match(detailHtml, /Predicted type/);
   assert.match(detailHtml, /Save triage/);
+  assert.match(detailHtml, /edit=name/);
+  assert.match(detailHtml, /edit=details/);
+  assert.match(detailHtml, /Mark as spam likely/);
+  assert.doesNotMatch(detailHtml, /still a guess until you check the message/);
+  assert.doesNotMatch(detailHtml, /Suggested owner<\/span>Unassigned/);
+
+  const namePage = await fetch(`${base}/admin/prospects/${prospect.prospect_id}?edit=name`, {
+    headers: { cookie: admin.cookie }
+  });
+  const nameHtml = await namePage.text();
+  assert.match(nameHtml, /name="section" value="name"/);
+  assert.match(nameHtml, /id="first_name"/);
+  const renamed = await fetch(`${base}/admin/prospects/${prospect.prospect_id}/edit`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: admin.cookie },
+    body: new URLSearchParams({
+      section: 'name',
+      first_name: 'Renamed',
+      last_name: `Clean${stamp}`
+    }),
+    redirect: 'manual'
+  });
+  assert.equal(renamed.status, 302);
+  const afterName = await fetch(`${base}/admin/prospects/${prospect.prospect_id}`, { headers: { cookie: admin.cookie } });
+  assert.match(await afterName.text(), /Renamed/);
 
   const changed = await fetch(`${base}/admin/prospects/${prospect.prospect_id}/triage`, {
     method: 'POST',

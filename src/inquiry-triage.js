@@ -167,19 +167,35 @@ function valueFromFacts(inquiry) {
     return "medium";
 }
 
-function leastLoadedOwner(staff) {
-    let list = Array.isArray(staff) ? staff.filter(function (row) {
-        let role = String(row && row.role || "");
-        return role === "admin" || role === "editor";
-    }) : [];
-    if (!list.length) return null;
+function sortByLoad(list) {
     list.sort(function (a, b) {
         let loadA = Number(a.open_count || 0);
         let loadB = Number(b.open_count || 0);
         if (loadA !== loadB) return loadA - loadB;
         return Number(a.staff_id) - Number(b.staff_id);
     });
+    return list;
+}
+
+function leastLoadedOwner(staff) {
+    let all = Array.isArray(staff) ? staff.filter(function (row) {
+        return row && row.staff_id;
+    }) : [];
+    let editors = all.filter(function (row) {
+        let role = String(row.role || "");
+        return role === "admin" || role === "editor";
+    });
+    let list = sortByLoad(editors.length ? editors.slice() : all.slice());
+    if (!list.length) return null;
     return Number(list[0].staff_id);
+}
+
+function ownerNameFromRoster(staffId, staff) {
+    let list = Array.isArray(staff) ? staff : [];
+    for (let i = 0; i < list.length; i += 1) {
+        if (String(list[i].staff_id) === String(staffId)) return list[i].name || "Staff";
+    }
+    return "";
 }
 
 function classifyByRules(inquiry, staff) {
@@ -231,10 +247,10 @@ function buildTriagePrompt(inquiry, staff) {
         "pillar must be one of: Education, Basic human needs, Job creation.",
         "likely_value must be one of: low, medium, high. High means a likely substantial gift or institutional funder. Low means volunteer, spam, or no giving signal.",
         "is_spam is true when the message looks like an ad, scam, crypto pitch, SEO pitch, or empty gibberish. This is only a guess until staff checks.",
-        "owner_staff_id must be one of the staff ids listed, even if is_spam is true, or null if the list is empty. Prefer the person with the fewest open inquiries unless the message clearly matches a role.",
+        "owner_staff_id must be one of the staff ids listed, even if is_spam is true. Prefer the person with the fewest open inquiries unless the message clearly matches a role. Never leave owner_staff_id empty when staff are listed.",
         "reason is one short sentence.",
         "Respond with JSON only, no markdown, in this shape:",
-        '{"inquiry_type":"donor","pillar":"Education","likely_value":"medium","is_spam":false,"owner_staff_id":null,"reason":""}',
+        '{"inquiry_type":"donor","pillar":"Education","likely_value":"medium","is_spam":false,"owner_staff_id":1,"reason":""}',
         "Facts:",
         facts.join("\n") || "No extra facts.",
         "Staff who can own inquiries:",
@@ -343,5 +359,7 @@ module.exports = {
     classifyInquiry,
     buildTriagePrompt,
     spamGuess,
-    spamHintLabel
+    spamHintLabel,
+    leastLoadedOwner,
+    ownerNameFromRoster
 };
