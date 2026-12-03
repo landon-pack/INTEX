@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Delete inquiry</title>
+    <link rel="stylesheet" href="/css/staff.css?v=shave-ice">
+</head>
+<body>
+    <header class="sf-global">
+        <a class="sf-mark" href="/admin/prospects"><img class="sf-badge" src="/images/shave-ice-mark.png" width="48" height="48" alt=""><span>Solomon Rise &amp; Care<small>STAFF</small></span></a>
+        <div class="sf-account">
+            <div class="sf-account-top">
+                <p class="sf-who"><%= staff.name %></p>
+                <a class="sf-launch" href="/field">Launch field app</a>
+            </div>
+            <a class="sf-logout" href="/admin/logout">Log out</a>
+            <a class="sf-home-link" href="/">Back to Home</a>
+        </div>
+    </header>
+    <nav class="sf-appnav" aria-label="Staff">
+        <a href="/admin/prospects">Inquiries</a>
+        <% if (staff.role === "admin") { %>
+        <a href="/admin/pages">Pages</a>
+        <% } %>
+        <% if (staff.role === "admin" || staff.role === "editor") { %>
+        <a href="/admin/entries">Entries</a>
+        <a href="/admin/conflicts">Conflicts</a>
+        <% } %>
+        <% if (staff.role === "admin") { %>
+        <a href="/admin/staff">Staff</a>
+        <a href="/admin/partners">Potential partners</a>
+        <a href="/admin/audit">Audit log</a>
+        <% } %>
+        <a href="/admin/newsletters">Newsletters</a>
+    </nav>
+    <main class="sf-workspace">
+        <div class="sf-page-layout">
+            <div class="sf-page-content">
+        <section class="sf-panel">
+            <p class="sf-object">Inquiry</p>
+            <h1>Delete <%= prospect.prospect_name %></h1>
+            <p>This permanently deletes this inquiry, its notes, status changes, triage, and submission history. Shared contacts and organizations are kept. You cannot undo this.</p>
+            <form class="sf-form" action="/admin/prospects/<%= prospect.prospect_id %>/delete" method="post">
+                <p class="sf-toolbar">
+                    <button class="sf-btn sf-btn-danger" type="submit">Delete inquiry</button>
+                    <a class="sf-btn" href="/admin/prospects/<%= prospect.prospect_id %>">Cancel</a>
+                </p>
+            </form>
+        </section>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

@@ -57,6 +57,7 @@
                         <a class="sf-btn" href="/admin/prospects.csv?<%= new URLSearchParams(query).toString() %>">Export CSV</a>
                         <% } %>
                     </div>
+                    <% if (query.deleted === "1") { %><p class="sf-flash">Inquiry deleted.</p><% } %>
                     <p class="sf-meta"><%= total %> records</p>
                 </div>
                 <form class="filter-bar" action="/admin/prospects" method="get">
@@ -137,11 +138,12 @@
                         <th>Follow-up</th>
                         <th>Stage</th>
                         <th>Owner</th>
+                        <% if (canEdit) { %><th>Actions</th><% } %>
                     </tr>
                 </thead>
                 <tbody>
                     <% if (!prospects.length) { %>
-                    <tr><td colspan="7">No inquiries match these filters.</td></tr>
+                    <tr><td colspan="<%= canEdit ? 8 : 7 %>">No inquiries match these filters.</td></tr>
                     <% } %>
                     <% prospects.forEach(function (row, index) { %>
                     <tr>
@@ -155,6 +157,7 @@
                         <td><%= row.next_follow_up ? String(row.next_follow_up).slice(0, 10) : "—" %></td>
                         <td><%= row.current_status || "New" %></td>
                         <td><%= row.owner_name || "Unassigned" %></td>
+                        <% if (canEdit) { %><td><a href="/admin/prospects/<%= row.prospect_id %>/edit">Edit</a> · <a href="/admin/prospects/<%= row.prospect_id %>/delete">Delete</a></td><% } %>
                     </tr>
                     <% }); %>
                 </tbody>

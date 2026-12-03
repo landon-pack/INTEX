@@ -40,6 +40,7 @@
         <section class="sf-list-head">
             <p class="sf-object">Field</p>
             <h1>Conflicts</h1>
+            <p><a class="sf-btn" href="/admin/records/conflicts/new">New conflict</a></p>
             <p class="sf-meta"><%= conflicts.length %> records</p>
         </section>
         <div class="sf-table-wrap">
@@ -63,7 +64,7 @@
                         <td><%= row.project_name || "—" %></td>
                         <td><%= row.community_name || "—" %></td>
                         <td><%= row.status || "—" %></td>
-                        <td><a href="/admin/conflicts/<%= row.conflict_id %>">Open</a></td>
+                        <td><a href="/admin/conflicts/<%= row.conflict_id %>">Open</a> · <a href="/admin/records/conflicts/<%= row.conflict_id %>/edit">Edit</a> · <a href="/admin/records/conflicts/<%= row.conflict_id %>/delete">Delete</a></td>
                     </tr>
                     <% }); %>
                 </tbody>

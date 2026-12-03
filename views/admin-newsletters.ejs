@@ -39,6 +39,7 @@
                 <section class="sf-highlight newsletter-heading">
                     <p class="sf-object">Supporter updates</p>
                     <h1>Newsletters</h1>
+                    <% if (canEdit) { %><p><a class="sf-btn" href="/admin/records/newsletters/new">Write newsletter</a></p><% } %>
                     <p>Create a draft from approved field reports for a date range. Review it before sending it to people who opted in.</p>
                     <% if (newsletterNotice) { %><p class="sf-flash"><%= newsletterNotice %></p><% } %>
                     <% if (newsletterError === "nokey") { %><p class="sf-flash">Set GEMINI_API_KEY on the server before creating newsletter drafts.</p><% } %>
@@ -69,6 +70,9 @@
                                 <div>
                                     <p class="sf-object"><%= selectedNewsletter.week_key ? "Weekly draft" : "Manual draft" %></p>
                                     <h2><%= selectedNewsletter.status === "sent" ? "Sent newsletter" : "Review newsletter draft" %></h2>
+                                    <% if (canEdit && ['draft', 'error'].includes(selectedNewsletter.status)) { %>
+                                    <p><a href="/admin/records/newsletters/<%= selectedNewsletter.newsletter_id %>/edit">Edit draft</a> · <a href="/admin/records/newsletters/<%= selectedNewsletter.newsletter_id %>/delete">Delete draft</a></p>
+                                    <% } %>
                                     <p class="sf-meta">Field data from <%= String(selectedNewsletter.date_start).slice(0, 10) %> to <%= String(selectedNewsletter.date_end).slice(0, 10) %></p>
                                 </div>
                                 <% if (selectedNewsletter.status === "draft") { %><span class="newsletter-status">Ready to review</span><% } %>

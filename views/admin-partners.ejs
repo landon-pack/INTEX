@@ -40,6 +40,7 @@
         <section class="sf-list-head">
             <p class="sf-object">Prospecting</p>
             <h1>Potential partners</h1>
+            <p><a class="sf-btn" href="/admin/records/partners/new">New potential partner</a></p>
             <p class="sf-meta">Gemini looks for real nonprofits whose missions line up with education, basic needs, and local jobs in the Solomon Islands. Staff should still confirm every organization before outreach.</p>
             <% if (saved) { %><p class="sf-flash">New suggestions added. Review them below.</p><% } %>
             <% if (cleared) { %><p class="sf-flash">Saved suggestions were cleared.</p><% } %>
@@ -76,6 +77,7 @@
         <% partners.forEach(function (row) { %>
         <article class="sf-partner">
             <h2><%= row.organization_name %></h2>
+            <p><a href="/admin/records/partners/<%= row.suggestion_id %>/edit">Edit</a> · <a href="/admin/records/partners/<%= row.suggestion_id %>/delete">Delete</a></p>
             <p class="sf-meta"><%= row.location || "Location not listed" %><% if (row.search_focus) { %> · Focus: <%= row.search_focus %><% } %></p>
             <% if (row.website && /^https?:\/\//i.test(row.website)) { %>
             <p><a href="<%= row.website %>" rel="noopener noreferrer"><%= row.website %></a></p>

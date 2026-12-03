@@ -66,6 +66,9 @@
                 <a class="sf-btn" href="/admin/prospects/<%= prospect.prospect_id %>?edit=name">Edit</a>
                 <% } %>
                 <a class="sf-btn" href="/admin/prospects/<%= prospect.prospect_id %>/submissions">View submission history (<%= submissionCount || 0 %>)</a>
+                <% if (canEdit) { %>
+                <a class="sf-btn sf-btn-danger" href="/admin/prospects/<%= prospect.prospect_id %>/delete">Delete inquiry</a>
+                <% } %>
                 <a class="sf-btn" href="/admin/prospects">Back to list</a>
             </div>
             <% if (canEdit && editSection === "name") { %>

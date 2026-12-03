@@ -2258,3 +2258,44 @@ test('contact POST applies triage and staff overrides are logged', async (t) => 
 });
 
 
+
+test('inquiries expose confirmed deletion to editors and admins, while field users cannot delete', async (t) => {
+  const { getDb } = require('../src/db');
+  await app.ensureTables();
+  const { server, base } = await start();
+  t.after(async () => {
+    await new Promise(resolve => server.close(resolve));
+    await app.closeDb();
+  });
+  const db = getDb();
+  const admin = await loginAdmin(base, 'demo@solomonrise.org', 'demo123');
+  const field = await loginField(base, 'field@solomonrise.org', 'demo123');
+  const status = await db('crm_status').where({ status_name: 'New' }).first();
+  const [contactId] = await db('contact').insert({ first_name: 'Delete check', email: `delete-${Date.now()}@example.com` });
+  const [inquiryId] = await db('inquiry').insert({ contact_id: contactId, inquiry_type: 'donor', message: 'Test', source_page: '/contact', consent_to_contact: true, consent_recorded_at: new Date() });
+  const [id] = await db('prospect').insert({ inquiry_id: inquiryId, current_status_id: status.crm_status_id });
+  const detail = await fetch(`${base}/admin/prospects/${id}`, { headers: { cookie: admin.cookie } });
+  assert.equal(detail.status, 200);
+  assert.match(await detail.text(), new RegExp(`/admin/prospects/${id}/delete`));
+  const anonymous = await fetch(`${base}/admin/prospects/${id}/delete`, { method: 'POST', redirect: 'manual' });
+  assert.equal(anonymous.status, 302);
+  assert.equal(anonymous.headers.get('location'), '/admin');
+  const denied = await fetch(`${base}/admin/prospects/${id}/delete`, { method: 'POST', headers: { cookie: field.cookie }, redirect: 'manual' });
+  assert.equal(denied.status, 302);
+  assert.equal(denied.headers.get('location'), '/field');
+  const confirmation = await fetch(`${base}/admin/prospects/${id}/delete`, { headers: { cookie: admin.cookie } });
+  assert.equal(confirmation.status, 200);
+  assert.match(await confirmation.text(), /You cannot undo this/);
+  assert.ok(await db('prospect').where({ prospect_id: id }).first());
+  const editorEmail = `delete-editor-${Date.now()}@example.com`;
+  await db('staff').insert({ first_name: 'Editor', email: editorEmail, role: 'editor', active: true, mfa_enrolled: false, password_hash: await require('bcryptjs').hash('demo123', 10) });
+  const editor = await loginAdmin(base, editorEmail, 'demo123');
+  assert.ok(editor.cookie);
+  const removed = await fetch(`${base}/admin/prospects/${id}/delete`, { method: 'POST', headers: { cookie: editor.cookie }, redirect: 'manual' });
+  assert.equal(removed.status, 302);
+  assert.equal(removed.headers.get('location'), '/admin/prospects?deleted=1');
+  assert.equal(await db('prospect').where({ prospect_id: id }).first(), undefined);
+  assert.ok(await db('contact').where({ contact_id: contactId }).first());
+  const missing = await fetch(`${base}/admin/prospects/${id}/delete`, { method: 'POST', headers: { cookie: admin.cookie }, redirect: 'manual' });
+  assert.equal(missing.status, 404);
+});

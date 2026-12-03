@@ -5,7 +5,7 @@
   "description": "INTEX Node.js and Express deployment starter",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test test/app.test.js",
+    "test": "node --test test/*.test.js",
     "bundle": "python3 scripts/bundle.py"
   },
   "engines": {

@@ -2491,6 +2491,8 @@ async function loadEntry(id) {
     return entry;
 }
 
+app.use("/admin/records", require("./src/dashboard-crud").router(getDb, requireStaff));
+
 app.get("/admin/entries", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     let db = getDb();
     let query = db("field_entry as e")
@@ -3339,6 +3341,23 @@ app.get("/admin/prospects/:id/submissions", requireStaff, async (req, res) => {
     } catch (err) {
         console.error("Inquiry submission history could not be loaded:", err && err.message);
         res.status(503).send("Submission history could not be loaded.");
+    }
+});
+
+app.get("/admin/prospects/:id/delete", requireStaff, requireRole("admin", "editor"), async (req, res) => {
+    const prospect = await loadProspectRecord(req.params.id);
+    if (!prospect) return res.status(404).send("Inquiry not found.");
+    res.render("admin-prospect-delete", { staff: req.staff, prospect: prospect });
+});
+
+app.post("/admin/prospects/:id/delete", requireStaff, requireRole("admin", "editor"), async (req, res) => {
+    try {
+        const deleted = await require("./src/delete-prospect")(getDb(), req.params.id, req.staff.staff_id);
+        if (!deleted) return res.status(404).send("Inquiry not found.");
+        res.redirect("/admin/prospects?deleted=1");
+    } catch (err) {
+        console.error(err);
+        res.status(503).send("The inquiry could not be deleted.");
     }
 });
 
