@@ -2011,6 +2011,7 @@ test('rule classifier maps donor school inquiries and flags spam', () => {
   assert.equal(school.pillar, 'Education');
   assert.equal(school.likely_value, 'medium');
   assert.equal(school.is_spam, false);
+  assert.equal(school.spam_guess, null);
   assert.equal(school.owner_staff_id, 4);
   assert.equal(school.model_name, 'rules');
 
@@ -2019,8 +2020,17 @@ test('rule classifier maps donor school inquiries and flags spam', () => {
     message: 'Buy crypto now https://a.example https://b.example https://c.example'
   }, [{ staff_id: 4, name: 'Ada', role: 'admin', open_count: 0 }]);
   assert.equal(spam.is_spam, true);
+  assert.equal(spam.spam_guess, 'likely');
   assert.equal(spam.likely_value, 'low');
-  assert.equal(spam.owner_staff_id, null);
+  assert.equal(spam.owner_staff_id, 4);
+
+  const empty = triage.classifyByRules({
+    inquiry_type: 'other',
+    message: ''
+  }, [{ staff_id: 4, name: 'Ada', role: 'admin', open_count: 0 }]);
+  assert.equal(empty.is_spam, true);
+  assert.equal(empty.spam_guess, 'potential');
+  assert.equal(empty.owner_staff_id, 4);
 });
 
 test('classifyInquiry reads Gemini candidate text', async () => {
@@ -2075,8 +2085,9 @@ test('contact POST applies triage and staff overrides are logged', async (t) => 
         pillar: 'Education',
         likely_value: 'low',
         is_spam: true,
-        owner_staff_id: null,
-        reason: 'Spam',
+        spam_guess: 'likely',
+        owner_staff_id: options.staff && options.staff[0] && options.staff[0].staff_id,
+        reason: 'Possible spam',
         model_name: 'mock'
       };
     }
@@ -2153,12 +2164,20 @@ test('contact POST applies triage and staff overrides are logged', async (t) => 
   assert.equal(pillar.pillar_name, 'Job creation');
   assert.ok(prospect.owner_staff_id);
 
+  const spamContact = await db('contact').where({ email: spamEmail }).first();
+  const spamInquiry = await db('inquiry').where({ contact_id: spamContact.contact_id }).first();
+  assert.equal(Boolean(spamInquiry.is_spam), true);
+  assert.equal(spamInquiry.spam_guess, 'likely');
+  const spamProspect = await db('prospect').where({ inquiry_id: spamInquiry.inquiry_id }).first();
+  assert.ok(spamProspect.owner_staff_id);
+
   const admin = await loginAdmin(base, 'demo@solomonrise.org', 'demo123');
   assert.ok(admin.cookie);
   const list = await fetch(`${base}/admin/prospects`, { headers: { cookie: admin.cookie } });
   const listHtml = await list.text();
   assert.match(listHtml, /Triage Clean/);
   assert.match(listHtml, /Triage Spam/);
+  assert.match(listHtml, /\(spam likely\)/);
   assert.doesNotMatch(listHtml, /Triage accuracy/);
 
   const hideSpam = await fetch(`${base}/admin/prospects?spam=hide`, { headers: { cookie: admin.cookie } });

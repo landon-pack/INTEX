@@ -288,6 +288,7 @@ async function createAppTables(db) {
         table.timestamp("submitted_at").notNullable().defaultTo(db.fn.now());
         table.string("likely_value");
         table.boolean("is_spam").notNullable().defaultTo(false);
+        table.string("spam_guess", 20);
     });
 
     await createTable(db, "crm_status", function (table) {
@@ -441,6 +442,9 @@ async function migrateFieldColumns(db) {
     });
     await addColumnIfMissing(db, "inquiry", "is_spam", function (table) {
         table.boolean("is_spam").notNullable().defaultTo(false);
+    });
+    await addColumnIfMissing(db, "inquiry", "spam_guess", function (table) {
+        table.string("spam_guess", 20);
     });
 }
 

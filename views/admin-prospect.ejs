@@ -56,7 +56,7 @@
             <div class="sf-page-content">
         <section class="sf-highlight">
             <p class="sf-object">Inquiry</p>
-            <h1><%= prospect.prospect_name %></h1>
+            <h1><%= prospect.prospect_name %><% if (prospect.spam_hint) { %> (<%= prospect.spam_hint %>)<% } %></h1>
             <% if (typeof celebrate !== "undefined" && celebrate) { %>
             <p class="sf-flash">Closed. Nice work.</p>
             <% } %>
@@ -128,7 +128,7 @@
                     <div><span class="sf-field-label">Kind</span><%= prospect.prospect_kind || "—" %></div>
                     <div><span class="sf-field-label">Inquiry type</span><%= prospect.inquiry_type || "—" %></div>
                     <div><span class="sf-field-label">Likely value</span><%= prospect.likely_value || "—" %></div>
-                    <div><span class="sf-field-label">Spam</span><%= prospect.is_spam ? "Yes" : "No" %></div>
+                    <div><span class="sf-field-label">Spam guess</span><%= prospect.spam_hint || "None" %></div>
                     <div><span class="sf-field-label">Email</span><%= prospect.email %></div>
                     <div><span class="sf-field-label">Phone</span><%= prospect.phone || "—" %></div>
                     <div><span class="sf-field-label">Contact</span><%= prospect.contact_name || "—" %></div>
@@ -187,7 +187,7 @@
                         <div><span class="sf-field-label">Predicted type</span><%= triage.predicted_inquiry_type %></div>
                         <div><span class="sf-field-label">Predicted pillar</span><%= triage.predicted_pillar_name || "—" %></div>
                         <div><span class="sf-field-label">Predicted value</span><%= triage.predicted_likely_value %></div>
-                        <div><span class="sf-field-label">Predicted spam</span><%= triage.predicted_is_spam ? "Yes" : "No" %></div>
+                        <div><span class="sf-field-label">Predicted spam</span><%= triage.predicted_is_spam ? "possible spam" : "None" %></div>
                         <div><span class="sf-field-label">Suggested owner</span><%
                             let suggested = owners.filter(function (owner) { return String(owner.staff_id) === String(triage.predicted_owner_staff_id); })[0];
                         %><%= suggested ? suggested.name : "Unassigned" %></div>
@@ -216,7 +216,7 @@
                             <option value="<%= level %>" <%= prospect.likely_value === level ? "selected" : "" %>><%= level %></option>
                             <% }); %>
                         </select>
-                        <p><label><input class="check" type="checkbox" name="is_spam" value="yes" <%= prospect.is_spam ? "checked" : "" %>> Flag as spam</label></p>
+                        <p><label><input class="check" type="checkbox" name="is_spam" value="yes" <%= prospect.is_spam ? "checked" : "" %>> Mark as spam likely (still a guess until you check the message)</label></p>
                         <label for="triage_owner_staff_id">Owner</label>
                         <select id="triage_owner_staff_id" name="owner_staff_id">
                             <option value="">Unassigned</option>

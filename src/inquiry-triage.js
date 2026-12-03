@@ -96,6 +96,11 @@ function messageText(inquiry) {
 function looksLikeSpam(inquiry) {
     let message = messageText(inquiry).toLowerCase();
     if (!message || message === "no message provided.") return true;
+    return strongSpamSignals(inquiry);
+}
+
+function strongSpamSignals(inquiry) {
+    let message = messageText(inquiry).toLowerCase();
     let spamWords = ["crypto", "bitcoin", "viagra", "casino", "seo specialist", "click here", "make money fast"];
     for (let i = 0; i < spamWords.length; i += 1) {
         if (message.indexOf(spamWords[i]) !== -1) return true;
@@ -108,6 +113,18 @@ function looksLikeSpam(inquiry) {
         if (vowels / letters.length < 0.15) return true;
     }
     return false;
+}
+
+function spamGuess(inquiry, isSpam) {
+    if (!isSpam) return null;
+    if (strongSpamSignals(inquiry)) return "likely";
+    return "potential";
+}
+
+function spamHintLabel(guess, isSpam) {
+    if (guess === "likely") return "spam likely";
+    if (guess === "potential" || isSpam) return "potential spam";
+    return "";
 }
 
 function typeFromKeywords(inquiry) {
@@ -174,8 +191,9 @@ function classifyByRules(inquiry, staff) {
         pillar: pillarFromKeywords(inquiry),
         likely_value: spam ? "low" : valueFromFacts(Object.assign({}, inquiry, { inquiry_type: inquiryType })),
         is_spam: spam,
-        owner_staff_id: spam ? null : leastLoadedOwner(staff),
-        reason: spam ? "Rule classifier flagged this as spam." : "Rule classifier used the form type, message keywords, and staff load.",
+        spam_guess: spamGuess(inquiry, spam),
+        owner_staff_id: leastLoadedOwner(staff),
+        reason: spam ? "Rule classifier flagged this as possible spam." : "Rule classifier used the form type, message keywords, and staff load.",
         model_name: "rules"
     };
 }
@@ -212,8 +230,8 @@ function buildTriagePrompt(inquiry, staff) {
         "inquiry_type must be one of: donor, funder, university, business, volunteer, other.",
         "pillar must be one of: Education, Basic human needs, Job creation.",
         "likely_value must be one of: low, medium, high. High means a likely substantial gift or institutional funder. Low means volunteer, spam, or no giving signal.",
-        "is_spam is true for ads, scams, crypto, SEO pitches, or empty gibberish.",
-        "owner_staff_id must be one of the staff ids listed, or null if spam or the list is empty. Prefer the person with the fewest open inquiries unless the message clearly matches a role.",
+        "is_spam is true when the message looks like an ad, scam, crypto pitch, SEO pitch, or empty gibberish. This is only a guess until staff checks.",
+        "owner_staff_id must be one of the staff ids listed, even if is_spam is true, or null if the list is empty. Prefer the person with the fewest open inquiries unless the message clearly matches a role.",
         "reason is one short sentence.",
         "Respond with JSON only, no markdown, in this shape:",
         '{"inquiry_type":"donor","pillar":"Education","likely_value":"medium","is_spam":false,"owner_staff_id":null,"reason":""}',
@@ -287,8 +305,7 @@ async function requestTriage(fetchImpl, modelName, apiKey, prompt, fallback, sta
     if (!res || !res.ok) throw new Error("gemini_http");
     let result = await classifyFromResponse(res, fallback);
     result.owner_staff_id = ownerIdFromRoster(result.owner_staff_id, staff);
-    if (result.is_spam) result.owner_staff_id = null;
-    if (!result.owner_staff_id && !result.is_spam) result.owner_staff_id = leastLoadedOwner(staff);
+    if (!result.owner_staff_id) result.owner_staff_id = leastLoadedOwner(staff);
     result.model_name = modelName;
     if (!result.reason) result.reason = "Gemini classified this inquiry.";
     return result;
@@ -307,7 +324,9 @@ async function classifyInquiry(options) {
     let retryWaitMs = options.retryWaitMs;
     if (retryWaitMs == null) retryWaitMs = RETRY_WAIT_MS;
     try {
-        return await requestTriage(fetchImpl, model, apiKey, prompt, rules, staff, true, true, retryWaitMs);
+        let result = await requestTriage(fetchImpl, model, apiKey, prompt, rules, staff, true, true, retryWaitMs);
+        result.spam_guess = spamGuess(inquiry, result.is_spam);
+        return result;
     } catch (err) {
         return rules;
     }
@@ -322,5 +341,7 @@ module.exports = {
     parseTriageJson,
     classifyByRules,
     classifyInquiry,
-    buildTriagePrompt
+    buildTriagePrompt,
+    spamGuess,
+    spamHintLabel
 };

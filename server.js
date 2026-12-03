@@ -583,6 +583,7 @@ function decorateProspect(row) {
     row.contact_name = displayName({ first_name: row.contact_first_name, last_name: row.contact_last_name });
     if (row.email_sent_at) row.email_sent_at = formatStamp(row.email_sent_at);
     if (row.email_draft_at) row.email_draft_at = formatStamp(row.email_draft_at);
+    row.spam_hint = inquiryTriage.spamHintLabel(row.spam_guess, truthyFlag(row.is_spam));
     return row;
 }
 
@@ -626,6 +627,7 @@ async function loadProspectRecord(id) {
             "inquiry.newsletter",
             "inquiry.likely_value",
             "inquiry.is_spam",
+            "inquiry.spam_guess",
             db.raw("coalesce(prospect_org.organization_name, inquiry_org.organization_name) as organization_name"),
             "owner.first_name as owner_first_name",
             "owner.last_name as owner_last_name",
@@ -784,6 +786,7 @@ async function listProspects(reqQuery, staffId, pageSize) {
             "inquiry.submitted_at",
             "inquiry.likely_value",
             "inquiry.is_spam",
+            "inquiry.spam_guess",
             db.raw("coalesce(prospect_org.organization_name, inquiry_org.organization_name) as organization_name"),
             "owner.first_name as owner_first_name",
             "owner.last_name as owner_last_name",
@@ -998,11 +1001,12 @@ async function applyInquiryTriage(prospectId) {
         await db("inquiry").where({ inquiry_id: prospect.inquiry_id }).update({
             inquiry_type: inquiryType,
             likely_value: likelyValue,
-            is_spam: isSpam
+            is_spam: isSpam,
+            spam_guess: isSpam ? (result.spam_guess || "potential") : null
         });
         if (result.pillar) await savePrimaryPillar(prospectId, result.pillar);
         let ownerId = result.owner_staff_id || null;
-        if (ownerId && !prospect.owner_staff_id && !isSpam) {
+        if (ownerId && !prospect.owner_staff_id) {
             await db("prospect").where({ prospect_id: prospectId }).update({ owner_staff_id: ownerId });
         }
         await db("inquiry_triage").insert({
@@ -1011,7 +1015,7 @@ async function applyInquiryTriage(prospectId) {
             predicted_pillar_name: result.pillar || null,
             predicted_likely_value: likelyValue,
             predicted_is_spam: isSpam,
-            predicted_owner_staff_id: isSpam ? null : ownerId,
+            predicted_owner_staff_id: ownerId,
             model_name: result.model_name || "rules",
             reason: result.reason || "",
             applied_at: new Date()
@@ -3072,7 +3076,8 @@ app.post("/admin/prospects/:id/triage", requireStaff, requireRole("admin", "edit
         await db("inquiry").where({ inquiry_id: previous.inquiry_id }).update({
             inquiry_type: inquiryType,
             likely_value: likelyValue,
-            is_spam: isSpam
+            is_spam: isSpam,
+            spam_guess: isSpam ? "likely" : null
         });
         if (PILLARS.indexOf(pillarName) !== -1) await savePrimaryPillar(previous.prospect_id, pillarName);
         await db("prospect").where({ prospect_id: previous.prospect_id }).update({

@@ -277,6 +277,8 @@ CREATE TABLE inquiry (
     likely_value VARCHAR(20)
         CHECK (likely_value IS NULL OR likely_value IN ('low', 'medium', 'high')),
     is_spam BOOLEAN NOT NULL DEFAULT FALSE,
+    spam_guess VARCHAR(20)
+        CHECK (spam_guess IS NULL OR spam_guess IN ('potential', 'likely')),
     CHECK (estimated_amount IS NULL OR currency IS NOT NULL)
 );
 
