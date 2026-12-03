@@ -65,23 +65,10 @@ summary:focus-visible {
 }
 
 .fl-badge {
-    font-family: Georgia, "Times New Roman", serif;
-    font-weight: 400;
-    font-size: 0.95rem;
-    border: 1px solid #c5d4d8;
     width: 2.5rem;
     height: 2.5rem;
     border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    letter-spacing: -0.08em;
     flex-shrink: 0;
-}
-
-.fl-badge span {
-    font-size: 0.58rem;
-    letter-spacing: -0.04em;
 }
 
 .fl-who {

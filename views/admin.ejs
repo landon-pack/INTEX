@@ -4,11 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Staff sign in</title>
-    <link rel="stylesheet" href="/css/staff.css?v=14">
+    <link rel="stylesheet" href="/css/staff.css?v=sign-in-home-navy">
 </head>
 <body>
     <header class="sf-global">
-        <a class="sf-mark" href="/admin"><span class="sf-badge" aria-hidden="true">SR<span>&amp;C</span></span><span>Solomon Rise &amp; Care<small>STAFF</small></span></a>
+        <a class="sf-mark" href="/admin"><img class="sf-badge" src="/images/shave-ice-mark.png" width="48" height="48" alt=""><span>Solomon Rise &amp; Care<small>STAFF</small></span></a>
         <p class="sf-who">Solomon Rise &amp; Care</p>
     </header>
     <div class="sf-login-layout">
@@ -29,7 +29,6 @@
             </p>
             <p><label><input class="check" type="checkbox" name="remember" value="yes"> Remember me for 14 days</label></p>
             <p class="sf-login-actions">
-                <a class="sf-btn" href="/">Back</a>
                 <button class="sf-btn sf-btn-brand" type="submit">Continue</button>
             </p>
         </form>
@@ -37,6 +36,7 @@
         <% if (typeof localDemo !== "undefined" && localDemo) { %>
         <p>Test login (this computer only): <strong>demo@solomonrise.org</strong> / <strong>demo123</strong></p>
         <% } %>
+        <p class="sf-sign-in-home"><a class="sf-btn" href="/">Back to main website</a></p>
     </main>
     </div>
 </body>

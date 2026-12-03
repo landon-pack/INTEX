@@ -44,6 +44,7 @@ test('staff login is shown to anonymous visitors', async (t) => {
   assert.equal(login.status, 200);
   const html = await login.text();
   assert.match(html, /Staff sign in/);
+  assert.match(html, /class="sf-badge" src="\/images\/shave-ice-mark\.png"/);
   assert.match(html, /Remember me for 14 days/);
 });
 
@@ -186,6 +187,7 @@ test('field app is isolated from the public site and CRM', async (t) => {
   assert.equal(login.status, 200);
   const html = await login.text();
   assert.match(html, /Sign in/);
+  assert.match(html, /class="fl-badge" src="\/images\/shave-ice-mark\.png"/);
   assert.match(html, /Remember me for 14 days/);
   assert.match(html, /id="install-help"/);
   assert.match(html, /Put this app on your phone/);

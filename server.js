@@ -1349,6 +1349,9 @@ async function renderManagedPage(slug, res, extra) {
     } catch (err) {
         console.error(err);
     }
+    if (slug === "get-involved" && blocks.length === 0) {
+        blocks = starterBlocks(slug);
+    }
     res.render(meta.view, Object.assign({
         blocks: blocks,
         previewNote: null,

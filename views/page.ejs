@@ -9,7 +9,7 @@ let groups = typeof groupPageBlocks === "function" ? groupPageBlocks(rows) : [];
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><%= pageMeta.name %> | Solomon Rise &amp; Care</title>
-    <link rel="stylesheet" href="/css/brand.css?v=page-cards">
+    <link rel="stylesheet" href="/css/brand.css?v=public-card-layout">
 </head>
 <body>
     <a class="home-skip" href="#main">Skip to content</a>
@@ -18,8 +18,8 @@ let groups = typeof groupPageBlocks === "function" ? groupPageBlocks(rows) : [];
         <a class="home-brand" href="/" aria-label="Solomon Rise and Care home"><img class="home-logo" src="/images/shave-ice-mark.png" width="54" height="54" alt=""><span>Solomon Rise &amp; Care<small>SOLOMON ISLANDS</small></span></a>
         <nav class="home-primary" aria-label="Primary"><a href="/"<%= pageMeta.path === "/" ? " aria-current=\"page\"" : "" %>>Home</a><a href="/about"<%= pageMeta.path === "/about" ? " aria-current=\"page\"" : "" %>>About</a><a href="/work"<%= pageMeta.path === "/work" ? " aria-current=\"page\"" : "" %>>Our Work</a><a href="/impact"<%= pageMeta.path === "/impact" ? " aria-current=\"page\"" : "" %>>Impact Map</a><a href="/businesses"<%= pageMeta.path === "/businesses" ? " aria-current=\"page\"" : "" %>>Our Businesses</a><a href="/accountability"<%= pageMeta.path === "/accountability" ? " aria-current=\"page\"" : "" %>>Accountability</a><a href="/get-involved"<%= pageMeta.path === "/get-involved" ? " aria-current=\"page\"" : "" %>>Get Involved</a><a href="/contact"<%= pageMeta.path === "/contact" ? " aria-current=\"page\"" : "" %>>Contact</a></nav>
         <div class="home-header-actions">
-            <details class="home-menu"><summary>Explore <span aria-hidden="true">+</span></summary><nav aria-label="More pages"><a href="/"<%= pageMeta.path === "/" ? " aria-current=\"page\"" : "" %>>Home</a><a href="/about"<%= pageMeta.path === "/about" ? " aria-current=\"page\"" : "" %>>About</a><a href="/work"<%= pageMeta.path === "/work" ? " aria-current=\"page\"" : "" %>>Our Work</a><a href="/impact"<%= pageMeta.path === "/impact" ? " aria-current=\"page\"" : "" %>>Impact Map</a><a href="/businesses"<%= pageMeta.path === "/businesses" ? " aria-current=\"page\"" : "" %>>Our Businesses</a><a href="/accountability"<%= pageMeta.path === "/accountability" ? " aria-current=\"page\"" : "" %>>Accountability</a><a href="/get-involved"<%= pageMeta.path === "/get-involved" ? " aria-current=\"page\"" : "" %>>Get Involved</a><a href="/contact"<%= pageMeta.path === "/contact" ? " aria-current=\"page\"" : "" %>>Contact</a></nav></details>
-            <a class="home-donate" href="/donate"<%= pageMeta.path === "/donate" ? " aria-current=\"page\"" : "" %>>Donate <span aria-hidden="true">↗</span></a>
+            <details class="home-menu"><summary>Explore</summary><nav aria-label="More pages"><a href="/"<%= pageMeta.path === "/" ? " aria-current=\"page\"" : "" %>>Home</a><a href="/about"<%= pageMeta.path === "/about" ? " aria-current=\"page\"" : "" %>>About</a><a href="/work"<%= pageMeta.path === "/work" ? " aria-current=\"page\"" : "" %>>Our Work</a><a href="/impact"<%= pageMeta.path === "/impact" ? " aria-current=\"page\"" : "" %>>Impact Map</a><a href="/businesses"<%= pageMeta.path === "/businesses" ? " aria-current=\"page\"" : "" %>>Our Businesses</a><a href="/accountability"<%= pageMeta.path === "/accountability" ? " aria-current=\"page\"" : "" %>>Accountability</a><a href="/get-involved"<%= pageMeta.path === "/get-involved" ? " aria-current=\"page\"" : "" %>>Get Involved</a><a href="/contact"<%= pageMeta.path === "/contact" ? " aria-current=\"page\"" : "" %>>Contact</a></nav></details>
+            <a class="home-donate" href="/donate"<%= pageMeta.path === "/donate" ? " aria-current=\"page\"" : "" %>>Donate</a>
         </div>
     </header>
 
