@@ -1,0 +1,337 @@
+{
+    "SecurityGroups": [
+        {
+            "GroupId": "sg-0c9f81986a2e5dd0f",
+            "IpPermissionsEgress": [
+                {
+                    "IpProtocol": "-1",
+                    "UserIdGroupPairs": [],
+                    "IpRanges": [
+                        {
+                            "CidrIp": "0.0.0.0/0"
+                        }
+                    ],
+                    "Ipv6Ranges": [],
+                    "PrefixListIds": []
+                }
+            ],
+            "VpcId": "vpc-0e54772f53d5d7724",
+            "SecurityGroupArn": "arn:aws:ec2:us-east-2:246504784148:security-group/sg-0c9f81986a2e5dd0f",
+            "OwnerId": "246504784148",
+            "GroupName": "default",
+            "Description": "default VPC security group",
+            "IpPermissions": [
+                {
+                    "IpProtocol": "-1",
+                    "UserIdGroupPairs": [
+                        {
+                            "UserId": "246504784148",
+                            "GroupId": "sg-0c9f81986a2e5dd0f"
+                        }
+                    ],
+                    "IpRanges": [],
+                    "Ipv6Ranges": [],
+                    "PrefixListIds": []
+                }
+            ]
+        },
+        {
+            "GroupId": "sg-0e780027e143c00eb",
+            "IpPermissionsEgress": [
+                {
+                    "IpProtocol": "tcp",
+                    "FromPort": 80,
+                    "ToPort": 80,
+                    "UserIdGroupPairs": [],
+                    "IpRanges": [
+                        {
+                            "CidrIp": "172.22.2.0/23"
+                        }
+                    ],
+                    "Ipv6Ranges": [],
+                    "PrefixListIds": []
+                }
+            ],
+            "Tags": [
+                {
+                    "Key": "aws:cloudformation:stack-id",
+                    "Value": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-foundation/45c90800-e826-11f1-995a-0affcb291073"
+                },
+                {
+                    "Key": "Project",
+                    "Value": "INTEX"
+                },
+                {
+                    "Key": "aws:cloudformation:logical-id",
+                    "Value": "LoadBalancerSecurityGroup"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-name",
+                    "Value": "intex-foundation"
+                },
+                {
+                    "Key": "Name",
+                    "Value": "intex-alb-sg"
+                }
+            ],
+            "VpcId": "vpc-0e54772f53d5d7724",
+            "SecurityGroupArn": "arn:aws:ec2:us-east-2:246504784148:security-group/sg-0e780027e143c00eb",
+            "OwnerId": "246504784148",
+            "GroupName": "intex-foundation-LoadBalancerSecurityGroup-gGhslO46ze8a",
+            "Description": "INTEX public web entry; HTTP until custom domain and TLS are added",
+            "IpPermissions": [
+                {
+                    "IpProtocol": "tcp",
+                    "FromPort": 80,
+                    "ToPort": 80,
+                    "UserIdGroupPairs": [],
+                    "IpRanges": [
+                        {
+                            "CidrIp": "0.0.0.0/0"
+                        }
+                    ],
+                    "Ipv6Ranges": [],
+                    "PrefixListIds": []
+                },
+                {
+                    "IpProtocol": "tcp",
+                    "FromPort": 443,
+                    "ToPort": 443,
+                    "UserIdGroupPairs": [],
+                    "IpRanges": [
+                        {
+                            "CidrIp": "0.0.0.0/0"
+                        }
+                    ],
+                    "Ipv6Ranges": [],
+                    "PrefixListIds": []
+                }
+            ]
+        },
+        {
+            "GroupId": "sg-02f13fb671c19232f",
+            "IpPermissionsEgress": [
+                {
+                    "IpProtocol": "-1",
+                    "UserIdGroupPairs": [],
+                    "IpRanges": [
+                        {
+                            "CidrIp": "0.0.0.0/0"
+                        }
+                    ],
+                    "Ipv6Ranges": [],
+                    "PrefixListIds": []
+                }
+            ],
+            "Tags": [
+                {
+                    "Key": "aws:cloudformation:stack-name",
+                    "Value": "intex-foundation"
+                },
+                {
+                    "Key": "Project",
+                    "Value": "INTEX"
+                },
+                {
+                    "Key": "Name",
+                    "Value": "intex-app-sg"
+                },
+                {
+                    "Key": "aws:cloudformation:logical-id",
+                    "Value": "ApplicationSecurityGroup"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-id",
+                    "Value": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-foundation/45c90800-e826-11f1-995a-0affcb291073"
+                }
+            ],
+            "VpcId": "vpc-0e54772f53d5d7724",
+            "SecurityGroupArn": "arn:aws:ec2:us-east-2:246504784148:security-group/sg-02f13fb671c19232f",
+            "OwnerId": "246504784148",
+            "GroupName": "intex-foundation-ApplicationSecurityGroup-aVhs2J871uJF",
+            "Description": "INTEX app accepts HTTP only from the load balancer; no SSH",
+            "IpPermissions": [
+                {
+                    "IpProtocol": "tcp",
+                    "FromPort": 80,
+                    "ToPort": 80,
+                    "UserIdGroupPairs": [
+                        {
+                            "UserId": "246504784148",
+                            "GroupId": "sg-0e780027e143c00eb"
+                        }
+                    ],
+                    "IpRanges": [],
+                    "Ipv6Ranges": [],
+                    "PrefixListIds": []
+                }
+            ]
+        },
+        {
+            "GroupId": "sg-04bb9fa18b65188b6",
+            "IpPermissionsEgress": [
+                {
+                    "IpProtocol": "-1",
+                    "UserIdGroupPairs": [],
+                    "IpRanges": [
+                        {
+                            "CidrIp": "0.0.0.0/0"
+                        }
+                    ],
+                    "Ipv6Ranges": [],
+                    "PrefixListIds": []
+                }
+            ],
+            "Tags": [
+                {
+                    "Key": "aws:cloudformation:stack-id",
+                    "Value": "arn:aws:cloudformation:us-east-2:246504784148:stack/awseb-e-px9qjcrhrq-stack/6838af70-e827-11f1-ba89-0a6384173865"
+                },
+                {
+                    "Key": "Name",
+                    "Value": "intex-web"
+                },
+                {
+                    "Key": "Project",
+                    "Value": "INTEX"
+                },
+                {
+                    "Key": "elasticbeanstalk:environment-id",
+                    "Value": "e-px9qjcrhrq"
+                },
+                {
+                    "Key": "elasticbeanstalk:environment-name",
+                    "Value": "intex-web"
+                },
+                {
+                    "Key": "aws:cloudformation:logical-id",
+                    "Value": "AWSEBSecurityGroup"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-name",
+                    "Value": "awseb-e-px9qjcrhrq-stack"
+                }
+            ],
+            "VpcId": "vpc-0e54772f53d5d7724",
+            "SecurityGroupArn": "arn:aws:ec2:us-east-2:246504784148:security-group/sg-04bb9fa18b65188b6",
+            "OwnerId": "246504784148",
+            "GroupName": "awseb-e-px9qjcrhrq-stack-AWSEBSecurityGroup-xNKUbHw8pVXW",
+            "Description": "VPC Security Group",
+            "IpPermissions": [
+                {
+                    "IpProtocol": "tcp",
+                    "FromPort": 80,
+                    "ToPort": 80,
+                    "UserIdGroupPairs": [
+                        {
+                            "UserId": "246504784148",
+                            "GroupId": "sg-0e780027e143c00eb"
+                        }
+                    ],
+                    "IpRanges": [],
+                    "Ipv6Ranges": [],
+                    "PrefixListIds": []
+                }
+            ]
+        },
+        {
+            "GroupId": "sg-037b8318b7263f9b5",
+            "IpPermissionsEgress": [
+                {
+                    "IpProtocol": "-1",
+                    "UserIdGroupPairs": [],
+                    "IpRanges": [
+                        {
+                            "CidrIp": "0.0.0.0/0"
+                        }
+                    ],
+                    "Ipv6Ranges": [],
+                    "PrefixListIds": []
+                }
+            ],
+            "Tags": [
+                {
+                    "Key": "aws:cloudformation:stack-id",
+                    "Value": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-database/871af2b0-edc0-11f1-9768-02f9f19d021f"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-name",
+                    "Value": "intex-database"
+                },
+                {
+                    "Key": "aws:cloudformation:logical-id",
+                    "Value": "DbSecurityGroup"
+                },
+                {
+                    "Key": "Project",
+                    "Value": "INTEX"
+                }
+            ],
+            "VpcId": "vpc-0e54772f53d5d7724",
+            "SecurityGroupArn": "arn:aws:ec2:us-east-2:246504784148:security-group/sg-037b8318b7263f9b5",
+            "OwnerId": "246504784148",
+            "GroupName": "intex-database-DbSecurityGroup-qDROMkcuj7mR",
+            "Description": "PostgreSQL only from INTEX application instances",
+            "IpPermissions": [
+                {
+                    "IpProtocol": "tcp",
+                    "FromPort": 5432,
+                    "ToPort": 5432,
+                    "UserIdGroupPairs": [
+                        {
+                            "UserId": "246504784148",
+                            "GroupId": "sg-02f13fb671c19232f"
+                        }
+                    ],
+                    "IpRanges": [],
+                    "Ipv6Ranges": [],
+                    "PrefixListIds": []
+                }
+            ]
+        },
+        {
+            "GroupId": "sg-0f5f9fb1045fa1315",
+            "IpPermissionsEgress": [
+                {
+                    "IpProtocol": "-1",
+                    "UserIdGroupPairs": [],
+                    "IpRanges": [
+                        {
+                            "CidrIp": "0.0.0.0/0"
+                        }
+                    ],
+                    "Ipv6Ranges": [],
+                    "PrefixListIds": []
+                }
+            ],
+            "Tags": [
+                {
+                    "Key": "aws:cloudformation:logical-id",
+                    "Value": "DatabaseSecurityGroup"
+                },
+                {
+                    "Key": "Name",
+                    "Value": "intex-data-sg"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-name",
+                    "Value": "intex-foundation"
+                },
+                {
+                    "Key": "Project",
+                    "Value": "INTEX"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-id",
+                    "Value": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-foundation/45c90800-e826-11f1-995a-0affcb291073"
+                }
+            ],
+            "VpcId": "vpc-0e54772f53d5d7724",
+            "SecurityGroupArn": "arn:aws:ec2:us-east-2:246504784148:security-group/sg-0f5f9fb1045fa1315",
+            "OwnerId": "246504784148",
+            "GroupName": "intex-foundation-DatabaseSecurityGroup-DJFzLOXTPaxh",
+            "Description": "Reserved INTEX database group; no database or inbound access provisioned",
+            "IpPermissions": []
+        }
+    ]
+}

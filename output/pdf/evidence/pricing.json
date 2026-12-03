@@ -1,0 +1,70 @@
+{
+  "EC2 t3.micro": [
+    {
+      "description": "$0.0104 per On Demand Linux t3.micro Instance Hour",
+      "unit": "Hrs",
+      "USD": "0.0104000000",
+      "sku": "J8F5Q9BVHKTDD4YC"
+    }
+  ],
+  "RDS db.t4g.micro": [
+    {
+      "description": "$ 0.016 per RDS db.t4g.micro Single-AZ unused capacity reservation hour (or partial hour) for PostgreSQL",
+      "unit": "Hrs",
+      "USD": "0.0160000000",
+      "sku": "3KUW2UUSKDEF9J25"
+    },
+    {
+      "description": "$ 0.016 per RDS db.t4g.micro Single-AZ instance hour (or partial hour) running PostgreSQL",
+      "unit": "Hrs",
+      "USD": "0.0160000000",
+      "sku": "GGD6FE59WWUNDKDC"
+    }
+  ],
+  "EBS gp3": [
+    {
+      "description": "$0.0800 per provisioned MiBps-month of gp3 with multi-az-1 configuration - US East (Ohio)",
+      "unit": "GiBps-mo",
+      "USD": "81.9200000000",
+      "sku": "2BR5CP2PT6ENCV89"
+    },
+    {
+      "description": "$0.0100 per provisioned IOPS-month of gp3 with multi-az-1 configuration - US East (Ohio)",
+      "unit": "IOPS-Mo",
+      "USD": "0.0100000000",
+      "sku": "HY6WF64RRN8PZC7N"
+    },
+    {
+      "description": "$0.1600 per GB-month of General Purpose (gp3) with multi-az-1 configuration provisioned storage - US East (Ohio)",
+      "unit": "GB-Mo",
+      "USD": "0.1600000000",
+      "sku": "KBTWDT8JM7DHRR6G"
+    },
+    {
+      "description": "$0.04 per provisioned MiBps-month of gp3 - US East (Ohio)",
+      "unit": "GiBps-mo",
+      "USD": "40.9600000000",
+      "sku": "KZJJ34U6VU5DJ9CM"
+    },
+    {
+      "description": "$0.08 per GB-month of General Purpose (gp3) provisioned storage - US East (Ohio)",
+      "unit": "GB-Mo",
+      "USD": "0.0800000000",
+      "sku": "M6UGCCQ3CDJQAA37"
+    },
+    {
+      "description": "$0.005 per provisioned IOPS-month of gp3 - US East (Ohio)",
+      "unit": "IOPS-Mo",
+      "USD": "0.0050000000",
+      "sku": "M7SNV383JPWT8MVX"
+    }
+  ],
+  "RDS gp3": [
+    {
+      "description": "$0.115 per GB-month of provisioned GP3 storage running PostgreSQL",
+      "unit": "GB-Mo",
+      "USD": "0.1150000000",
+      "sku": "JQQGK6D789TWJF8B"
+    }
+  ]
+}

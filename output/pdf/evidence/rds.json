@@ -1,0 +1,130 @@
+{
+    "DBInstances": [
+        {
+            "DBInstanceIdentifier": "intex-postgres",
+            "DBInstanceClass": "db.t4g.micro",
+            "Engine": "postgres",
+            "DBInstanceStatus": "available",
+            "MasterUsername": "intex_admin",
+            "DBName": "intex",
+            "Endpoint": {
+                "Address": "intex-postgres.cpqsqyamci7a.us-east-2.rds.amazonaws.com",
+                "Port": 5432,
+                "HostedZoneId": "Z2XHWR1WZ565X2"
+            },
+            "AllocatedStorage": 20,
+            "InstanceCreateTime": "2026-12-01T19:55:06.858000+00:00",
+            "PreferredBackupWindow": "08:17-08:47",
+            "BackupRetentionPeriod": 7,
+            "DBSecurityGroups": [],
+            "VpcSecurityGroups": [
+                {
+                    "VpcSecurityGroupId": "sg-037b8318b7263f9b5",
+                    "Status": "active"
+                }
+            ],
+            "DBParameterGroups": [
+                {
+                    "DBParameterGroupName": "intex-database-parameters-tenfgl0vfozu",
+                    "ParameterApplyStatus": "in-sync"
+                }
+            ],
+            "AvailabilityZone": "us-east-2b",
+            "DBSubnetGroup": {
+                "DBSubnetGroupName": "intex-database-dbsubnets-ipt9wmurvcgo",
+                "DBSubnetGroupDescription": "INTEX isolated data subnets in two AZs",
+                "VpcId": "vpc-0e54772f53d5d7724",
+                "SubnetGroupStatus": "Complete",
+                "Subnets": [
+                    {
+                        "SubnetIdentifier": "subnet-0bdc8c389d4b764d1",
+                        "SubnetAvailabilityZone": {
+                            "Name": "us-east-2a"
+                        },
+                        "SubnetOutpost": {},
+                        "SubnetStatus": "Active"
+                    },
+                    {
+                        "SubnetIdentifier": "subnet-044c0ccc187181575",
+                        "SubnetAvailabilityZone": {
+                            "Name": "us-east-2b"
+                        },
+                        "SubnetOutpost": {},
+                        "SubnetStatus": "Active"
+                    }
+                ]
+            },
+            "PreferredMaintenanceWindow": "thu:04:10-thu:04:40",
+            "UpgradeRolloutOrder": "second",
+            "PendingModifiedValues": {},
+            "LatestRestorableTime": "2026-12-02T03:47:50+00:00",
+            "MultiAZ": false,
+            "EngineVersion": "18.3",
+            "AutoMinorVersionUpgrade": true,
+            "ReadReplicaDBInstanceIdentifiers": [],
+            "LicenseModel": "postgresql-license",
+            "Iops": 3000,
+            "StorageThroughput": 125,
+            "OptionGroupMemberships": [
+                {
+                    "OptionGroupName": "default:postgres-18",
+                    "Status": "in-sync"
+                }
+            ],
+            "PubliclyAccessible": false,
+            "StorageType": "gp3",
+            "DbInstancePort": 0,
+            "StorageEncrypted": true,
+            "KmsKeyId": "arn:aws:kms:us-east-2:246504784148:key/421597f4-2594-4981-9c63-ba248ffdc8e2",
+            "DbiResourceId": "db-5AM7JWDCJTJXK37DEGWZJEQOHI",
+            "CACertificateIdentifier": "rds-ca-rsa2048-g1",
+            "DomainMemberships": [],
+            "CopyTagsToSnapshot": true,
+            "MonitoringInterval": 0,
+            "DBInstanceArn": "arn:aws:rds:us-east-2:246504784148:db:intex-postgres",
+            "IAMDatabaseAuthenticationEnabled": false,
+            "DatabaseInsightsMode": "standard",
+            "PerformanceInsightsEnabled": false,
+            "EnabledCloudwatchLogsExports": [
+                "postgresql"
+            ],
+            "DeletionProtection": true,
+            "AssociatedRoles": [],
+            "TagList": [
+                {
+                    "Key": "Project",
+                    "Value": "INTEX"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-name",
+                    "Value": "intex-database"
+                },
+                {
+                    "Key": "aws:cloudformation:logical-id",
+                    "Value": "Database"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-id",
+                    "Value": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-database/871af2b0-edc0-11f1-9768-02f9f19d021f"
+                }
+            ],
+            "CustomerOwnedIpEnabled": false,
+            "NetworkType": "IPV4",
+            "ActivityStreamStatus": "stopped",
+            "BackupTarget": "region",
+            "CertificateDetails": {
+                "CAIdentifier": "rds-ca-rsa2048-g1",
+                "ValidTill": "2027-12-01T19:53:17+00:00"
+            },
+            "MasterUserSecret": {
+                "SecretArn": "arn:aws:secretsmanager:us-east-2:246504784148:secret:rds!db-e9c30f7e-62ad-4148-af1e-5e370f7bf166-Vp8O9T",
+                "SecretStatus": "active",
+                "KmsKeyId": "arn:aws:kms:us-east-2:246504784148:key/f067172f-4a2e-4759-9328-e1698657587e"
+            },
+            "DedicatedLogVolume": false,
+            "IsStorageConfigUpgradeAvailable": false,
+            "EngineLifecycleSupport": "open-source-rds-extended-support",
+            "VPCNetworkingEnabled": true
+        }
+    ]
+}

@@ -1,0 +1,4 @@
+{
+    "Parameters": [],
+    "Description": "Portable INTEX VPC: six subnets, two available AZs, isolated data tier, no paid NAT. Deploy in a region with at least two AZs."
+}

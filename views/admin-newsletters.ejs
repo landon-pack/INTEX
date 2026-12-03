@@ -93,7 +93,7 @@
 
                     <aside class="newsletter-list-column">
                         <section class="sf-panel newsletter-draft-list">
-                            <h2>Drafts</h2>
+                            <h2>Sent Newsletters</h2>
                             <% if (unsentNewsletterCount) { %><p class="newsletter-ready"><span aria-hidden="true">&#128276;</span> <%= unsentNewsletterCount %> newsletter draft<%= unsentNewsletterCount === 1 ? "" : "s" %> ready for review</p><% } %>
                             <% if (!drafts.length) { %><p>No newsletters yet. The weekly draft will appear here when generated.</p><% } %>
                             <% if (drafts.length) { %>

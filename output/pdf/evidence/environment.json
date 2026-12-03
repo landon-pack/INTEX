@@ -1,0 +1,27 @@
+{
+    "Environments": [
+        {
+            "EnvironmentName": "intex-web",
+            "EnvironmentId": "e-px9qjcrhrq",
+            "ApplicationName": "INTEX",
+            "VersionLabel": "git-7d7631ee45e6-46804946983-1",
+            "SolutionStackName": "64bit Amazon Linux 2023 v6.12.4 running Node.js 24",
+            "PlatformArn": "arn:aws:elasticbeanstalk:us-east-2::platform/Node.js 24 running on 64bit Amazon Linux 2023/6.12.4",
+            "EndpointURL": "awseb--AWSEB-Hsidkzn6X0Qr-89324856.us-east-2.elb.amazonaws.com",
+            "CNAME": "intex-web.eba-vpcjiskp.us-east-2.elasticbeanstalk.com",
+            "DateCreated": "2026-11-24T16:52:12.411000+00:00",
+            "DateUpdated": "2026-12-02T03:46:48.670000+00:00",
+            "Status": "Ready",
+            "AbortableOperationInProgress": false,
+            "Health": "Green",
+            "HealthStatus": "Ok",
+            "Tier": {
+                "Name": "WebServer",
+                "Type": "Standard",
+                "Version": "1.0"
+            },
+            "EnvironmentLinks": [],
+            "EnvironmentArn": "arn:aws:elasticbeanstalk:us-east-2:246504784148:environment/INTEX/intex-web"
+        }
+    ]
+}

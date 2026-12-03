@@ -1,0 +1,347 @@
+{
+    "RouteTables": [
+        {
+            "Associations": [
+                {
+                    "Main": false,
+                    "RouteTableAssociationId": "rtbassoc-049ba5fd6880f717f",
+                    "RouteTableId": "rtb-00fca5beda7215dc4",
+                    "SubnetId": "subnet-044c0ccc187181575",
+                    "AssociationState": {
+                        "State": "associated"
+                    }
+                }
+            ],
+            "PropagatingVgws": [],
+            "RouteTableId": "rtb-00fca5beda7215dc4",
+            "Routes": [
+                {
+                    "DestinationCidrBlock": "172.22.0.0/20",
+                    "GatewayId": "local",
+                    "Origin": "CreateRouteTable",
+                    "State": "active"
+                }
+            ],
+            "Tags": [
+                {
+                    "Key": "aws:cloudformation:logical-id",
+                    "Value": "DataBRoutes"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-name",
+                    "Value": "intex-foundation"
+                },
+                {
+                    "Key": "Project",
+                    "Value": "INTEX"
+                },
+                {
+                    "Key": "Name",
+                    "Value": "intex-data-b-rt"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-id",
+                    "Value": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-foundation/45c90800-e826-11f1-995a-0affcb291073"
+                }
+            ],
+            "VpcId": "vpc-0e54772f53d5d7724",
+            "OwnerId": "246504784148"
+        },
+        {
+            "Associations": [
+                {
+                    "Main": false,
+                    "RouteTableAssociationId": "rtbassoc-05e30b9891f21dd86",
+                    "RouteTableId": "rtb-0bc3681c321d35549",
+                    "SubnetId": "subnet-091f0ea011bf9219e",
+                    "AssociationState": {
+                        "State": "associated"
+                    }
+                }
+            ],
+            "PropagatingVgws": [],
+            "RouteTableId": "rtb-0bc3681c321d35549",
+            "Routes": [
+                {
+                    "DestinationCidrBlock": "172.22.0.0/20",
+                    "GatewayId": "local",
+                    "Origin": "CreateRouteTable",
+                    "State": "active"
+                },
+                {
+                    "DestinationCidrBlock": "0.0.0.0/0",
+                    "GatewayId": "igw-0236046fa55999eb1",
+                    "Origin": "CreateRoute",
+                    "State": "active"
+                }
+            ],
+            "Tags": [
+                {
+                    "Key": "Name",
+                    "Value": "intex-edge-b-rt"
+                },
+                {
+                    "Key": "Project",
+                    "Value": "INTEX"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-name",
+                    "Value": "intex-foundation"
+                },
+                {
+                    "Key": "aws:cloudformation:logical-id",
+                    "Value": "EdgeBRoutes"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-id",
+                    "Value": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-foundation/45c90800-e826-11f1-995a-0affcb291073"
+                }
+            ],
+            "VpcId": "vpc-0e54772f53d5d7724",
+            "OwnerId": "246504784148"
+        },
+        {
+            "Associations": [
+                {
+                    "Main": false,
+                    "RouteTableAssociationId": "rtbassoc-0b2b34e0e194a4053",
+                    "RouteTableId": "rtb-06016760e7923d8d5",
+                    "SubnetId": "subnet-0bdc8c389d4b764d1",
+                    "AssociationState": {
+                        "State": "associated"
+                    }
+                }
+            ],
+            "PropagatingVgws": [],
+            "RouteTableId": "rtb-06016760e7923d8d5",
+            "Routes": [
+                {
+                    "DestinationCidrBlock": "172.22.0.0/20",
+                    "GatewayId": "local",
+                    "Origin": "CreateRouteTable",
+                    "State": "active"
+                }
+            ],
+            "Tags": [
+                {
+                    "Key": "aws:cloudformation:logical-id",
+                    "Value": "DataARoutes"
+                },
+                {
+                    "Key": "Name",
+                    "Value": "intex-data-a-rt"
+                },
+                {
+                    "Key": "Project",
+                    "Value": "INTEX"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-name",
+                    "Value": "intex-foundation"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-id",
+                    "Value": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-foundation/45c90800-e826-11f1-995a-0affcb291073"
+                }
+            ],
+            "VpcId": "vpc-0e54772f53d5d7724",
+            "OwnerId": "246504784148"
+        },
+        {
+            "Associations": [
+                {
+                    "Main": false,
+                    "RouteTableAssociationId": "rtbassoc-02aee88e80aa18a01",
+                    "RouteTableId": "rtb-077ffaa4d4f9605e3",
+                    "SubnetId": "subnet-010920db44e168d88",
+                    "AssociationState": {
+                        "State": "associated"
+                    }
+                }
+            ],
+            "PropagatingVgws": [],
+            "RouteTableId": "rtb-077ffaa4d4f9605e3",
+            "Routes": [
+                {
+                    "DestinationCidrBlock": "172.22.0.0/20",
+                    "GatewayId": "local",
+                    "Origin": "CreateRouteTable",
+                    "State": "active"
+                },
+                {
+                    "DestinationCidrBlock": "0.0.0.0/0",
+                    "GatewayId": "igw-0236046fa55999eb1",
+                    "Origin": "CreateRoute",
+                    "State": "active"
+                },
+                {
+                    "DestinationPrefixListId": "pl-7ba54012",
+                    "GatewayId": "vpce-0c4bfc44e07579223",
+                    "Origin": "CreateRoute",
+                    "State": "active"
+                }
+            ],
+            "Tags": [
+                {
+                    "Key": "aws:cloudformation:logical-id",
+                    "Value": "AppBRoutes"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-name",
+                    "Value": "intex-foundation"
+                },
+                {
+                    "Key": "Project",
+                    "Value": "INTEX"
+                },
+                {
+                    "Key": "Name",
+                    "Value": "intex-app-b-rt"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-id",
+                    "Value": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-foundation/45c90800-e826-11f1-995a-0affcb291073"
+                }
+            ],
+            "VpcId": "vpc-0e54772f53d5d7724",
+            "OwnerId": "246504784148"
+        },
+        {
+            "Associations": [
+                {
+                    "Main": false,
+                    "RouteTableAssociationId": "rtbassoc-0b04583d588a569f0",
+                    "RouteTableId": "rtb-053fe55ccd0bf6d55",
+                    "SubnetId": "subnet-04330016046b824a8",
+                    "AssociationState": {
+                        "State": "associated"
+                    }
+                }
+            ],
+            "PropagatingVgws": [],
+            "RouteTableId": "rtb-053fe55ccd0bf6d55",
+            "Routes": [
+                {
+                    "DestinationCidrBlock": "172.22.0.0/20",
+                    "GatewayId": "local",
+                    "Origin": "CreateRouteTable",
+                    "State": "active"
+                },
+                {
+                    "DestinationCidrBlock": "0.0.0.0/0",
+                    "GatewayId": "igw-0236046fa55999eb1",
+                    "Origin": "CreateRoute",
+                    "State": "active"
+                }
+            ],
+            "Tags": [
+                {
+                    "Key": "aws:cloudformation:stack-id",
+                    "Value": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-foundation/45c90800-e826-11f1-995a-0affcb291073"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-name",
+                    "Value": "intex-foundation"
+                },
+                {
+                    "Key": "aws:cloudformation:logical-id",
+                    "Value": "EdgeARoutes"
+                },
+                {
+                    "Key": "Name",
+                    "Value": "intex-edge-a-rt"
+                },
+                {
+                    "Key": "Project",
+                    "Value": "INTEX"
+                }
+            ],
+            "VpcId": "vpc-0e54772f53d5d7724",
+            "OwnerId": "246504784148"
+        },
+        {
+            "Associations": [
+                {
+                    "Main": true,
+                    "RouteTableAssociationId": "rtbassoc-0f7dad2a0032a313d",
+                    "RouteTableId": "rtb-00bc5a63f20f20796",
+                    "AssociationState": {
+                        "State": "associated"
+                    }
+                }
+            ],
+            "PropagatingVgws": [],
+            "RouteTableId": "rtb-00bc5a63f20f20796",
+            "Routes": [
+                {
+                    "DestinationCidrBlock": "172.22.0.0/20",
+                    "GatewayId": "local",
+                    "Origin": "CreateRouteTable",
+                    "State": "active"
+                }
+            ],
+            "Tags": [],
+            "VpcId": "vpc-0e54772f53d5d7724",
+            "OwnerId": "246504784148"
+        },
+        {
+            "Associations": [
+                {
+                    "Main": false,
+                    "RouteTableAssociationId": "rtbassoc-0958cd67a2a4fbf1d",
+                    "RouteTableId": "rtb-0fdb16d7745ce674a",
+                    "SubnetId": "subnet-02a7e5f8dd16ae107",
+                    "AssociationState": {
+                        "State": "associated"
+                    }
+                }
+            ],
+            "PropagatingVgws": [],
+            "RouteTableId": "rtb-0fdb16d7745ce674a",
+            "Routes": [
+                {
+                    "DestinationCidrBlock": "172.22.0.0/20",
+                    "GatewayId": "local",
+                    "Origin": "CreateRouteTable",
+                    "State": "active"
+                },
+                {
+                    "DestinationCidrBlock": "0.0.0.0/0",
+                    "GatewayId": "igw-0236046fa55999eb1",
+                    "Origin": "CreateRoute",
+                    "State": "active"
+                },
+                {
+                    "DestinationPrefixListId": "pl-7ba54012",
+                    "GatewayId": "vpce-0c4bfc44e07579223",
+                    "Origin": "CreateRoute",
+                    "State": "active"
+                }
+            ],
+            "Tags": [
+                {
+                    "Key": "Project",
+                    "Value": "INTEX"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-id",
+                    "Value": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-foundation/45c90800-e826-11f1-995a-0affcb291073"
+                },
+                {
+                    "Key": "aws:cloudformation:logical-id",
+                    "Value": "AppARoutes"
+                },
+                {
+                    "Key": "Name",
+                    "Value": "intex-app-a-rt"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-name",
+                    "Value": "intex-foundation"
+                }
+            ],
+            "VpcId": "vpc-0e54772f53d5d7724",
+            "OwnerId": "246504784148"
+        }
+    ]
+}

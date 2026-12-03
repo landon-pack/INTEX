@@ -1,0 +1,352 @@
+{
+    "StackResources": [
+        {
+            "StackName": "intex-vpc-validation-20261201",
+            "StackId": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-vpc-validation-20261201/4c0127a0-ee04-11f1-98fc-02ffcd2ed6df",
+            "LogicalResourceId": "AppAAssociation",
+            "PhysicalResourceId": "rtbassoc-00af1846cbfb86c83",
+            "ResourceType": "AWS::EC2::SubnetRouteTableAssociation",
+            "Timestamp": "2026-12-02T03:56:30.423000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "StackName": "intex-vpc-validation-20261201",
+            "StackId": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-vpc-validation-20261201/4c0127a0-ee04-11f1-98fc-02ffcd2ed6df",
+            "LogicalResourceId": "AppAInternetRoute",
+            "PhysicalResourceId": "rtb-04185a23b16fad57b|0.0.0.0/0",
+            "ResourceType": "AWS::EC2::Route",
+            "Timestamp": "2026-12-02T03:56:35.083000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "StackName": "intex-vpc-validation-20261201",
+            "StackId": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-vpc-validation-20261201/4c0127a0-ee04-11f1-98fc-02ffcd2ed6df",
+            "LogicalResourceId": "AppARoutes",
+            "PhysicalResourceId": "rtb-04185a23b16fad57b",
+            "ResourceType": "AWS::EC2::RouteTable",
+            "Timestamp": "2026-12-02T03:56:33.357000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "StackName": "intex-vpc-validation-20261201",
+            "StackId": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-vpc-validation-20261201/4c0127a0-ee04-11f1-98fc-02ffcd2ed6df",
+            "LogicalResourceId": "AppASubnet",
+            "PhysicalResourceId": "subnet-0e0de6f87c4912282",
+            "ResourceType": "AWS::EC2::Subnet",
+            "Timestamp": "2026-12-02T03:56:28.513000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "StackName": "intex-vpc-validation-20261201",
+            "StackId": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-vpc-validation-20261201/4c0127a0-ee04-11f1-98fc-02ffcd2ed6df",
+            "LogicalResourceId": "AppBAssociation",
+            "PhysicalResourceId": "rtbassoc-0bb46d1d762c8721e",
+            "ResourceType": "AWS::EC2::SubnetRouteTableAssociation",
+            "Timestamp": "2026-12-02T03:56:27.987000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "StackName": "intex-vpc-validation-20261201",
+            "StackId": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-vpc-validation-20261201/4c0127a0-ee04-11f1-98fc-02ffcd2ed6df",
+            "LogicalResourceId": "AppBInternetRoute",
+            "PhysicalResourceId": "rtb-01555d52792cd887f|0.0.0.0/0",
+            "ResourceType": "AWS::EC2::Route",
+            "Timestamp": "2026-12-02T03:56:35.392000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "StackName": "intex-vpc-validation-20261201",
+            "StackId": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-vpc-validation-20261201/4c0127a0-ee04-11f1-98fc-02ffcd2ed6df",
+            "LogicalResourceId": "AppBRoutes",
+            "PhysicalResourceId": "rtb-01555d52792cd887f",
+            "ResourceType": "AWS::EC2::RouteTable",
+            "Timestamp": "2026-12-02T03:56:33.371000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "StackName": "intex-vpc-validation-20261201",
+            "StackId": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-vpc-validation-20261201/4c0127a0-ee04-11f1-98fc-02ffcd2ed6df",
+            "LogicalResourceId": "AppBSubnet",
+            "PhysicalResourceId": "subnet-02f00bc4f96b2cb59",
+            "ResourceType": "AWS::EC2::Subnet",
+            "Timestamp": "2026-12-02T03:56:26.109000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "StackName": "intex-vpc-validation-20261201",
+            "StackId": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-vpc-validation-20261201/4c0127a0-ee04-11f1-98fc-02ffcd2ed6df",
+            "LogicalResourceId": "ApplicationSecurityGroup",
+            "PhysicalResourceId": "sg-02e30f12808e47270",
+            "ResourceType": "AWS::EC2::SecurityGroup",
+            "Timestamp": "2026-12-02T03:56:39.981000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "StackName": "intex-vpc-validation-20261201",
+            "StackId": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-vpc-validation-20261201/4c0127a0-ee04-11f1-98fc-02ffcd2ed6df",
+            "LogicalResourceId": "DataAAssociation",
+            "PhysicalResourceId": "rtbassoc-003e7c721c29e798d",
+            "ResourceType": "AWS::EC2::SubnetRouteTableAssociation",
+            "Timestamp": "2026-12-02T03:56:30.346000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "StackName": "intex-vpc-validation-20261201",
+            "StackId": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-vpc-validation-20261201/4c0127a0-ee04-11f1-98fc-02ffcd2ed6df",
+            "LogicalResourceId": "DataARoutes",
+            "PhysicalResourceId": "rtb-003fa0afb53872fe7",
+            "ResourceType": "AWS::EC2::RouteTable",
+            "Timestamp": "2026-12-02T03:56:33.370000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "StackName": "intex-vpc-validation-20261201",
+            "StackId": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-vpc-validation-20261201/4c0127a0-ee04-11f1-98fc-02ffcd2ed6df",
+            "LogicalResourceId": "DataASubnet",
+            "PhysicalResourceId": "subnet-0a247b9c911dc315e",
+            "ResourceType": "AWS::EC2::Subnet",
+            "Timestamp": "2026-12-02T03:56:28.491000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "StackName": "intex-vpc-validation-20261201",
+            "StackId": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-vpc-validation-20261201/4c0127a0-ee04-11f1-98fc-02ffcd2ed6df",
+            "LogicalResourceId": "DataBAssociation",
+            "PhysicalResourceId": "rtbassoc-0742b96d5395a4d06",
+            "ResourceType": "AWS::EC2::SubnetRouteTableAssociation",
+            "Timestamp": "2026-12-02T03:56:30.316000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "StackName": "intex-vpc-validation-20261201",
+            "StackId": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-vpc-validation-20261201/4c0127a0-ee04-11f1-98fc-02ffcd2ed6df",
+            "LogicalResourceId": "DataBRoutes",
+            "PhysicalResourceId": "rtb-05409e885c884d84c",
+            "ResourceType": "AWS::EC2::RouteTable",
+            "Timestamp": "2026-12-02T03:56:33.288000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "StackName": "intex-vpc-validation-20261201",
+            "StackId": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-vpc-validation-20261201/4c0127a0-ee04-11f1-98fc-02ffcd2ed6df",
+            "LogicalResourceId": "DataBSubnet",
+            "PhysicalResourceId": "subnet-04997a9350c2de26b",
+            "ResourceType": "AWS::EC2::Subnet",
+            "Timestamp": "2026-12-02T03:56:28.508000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "StackName": "intex-vpc-validation-20261201",
+            "StackId": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-vpc-validation-20261201/4c0127a0-ee04-11f1-98fc-02ffcd2ed6df",
+            "LogicalResourceId": "DatabaseSecurityGroup",
+            "PhysicalResourceId": "sg-01698d53cd40a91e3",
+            "ResourceType": "AWS::EC2::SecurityGroup",
+            "Timestamp": "2026-12-02T03:56:48.676000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "StackName": "intex-vpc-validation-20261201",
+            "StackId": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-vpc-validation-20261201/4c0127a0-ee04-11f1-98fc-02ffcd2ed6df",
+            "LogicalResourceId": "EdgeAAssociation",
+            "PhysicalResourceId": "rtbassoc-0ee54c73e32def9dc",
+            "ResourceType": "AWS::EC2::SubnetRouteTableAssociation",
+            "Timestamp": "2026-12-02T03:56:28.007000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "StackName": "intex-vpc-validation-20261201",
+            "StackId": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-vpc-validation-20261201/4c0127a0-ee04-11f1-98fc-02ffcd2ed6df",
+            "LogicalResourceId": "EdgeAInternetRoute",
+            "PhysicalResourceId": "rtb-0edadf0f13e57a57f|0.0.0.0/0",
+            "ResourceType": "AWS::EC2::Route",
+            "Timestamp": "2026-12-02T03:56:34.979000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "StackName": "intex-vpc-validation-20261201",
+            "StackId": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-vpc-validation-20261201/4c0127a0-ee04-11f1-98fc-02ffcd2ed6df",
+            "LogicalResourceId": "EdgeARoutes",
+            "PhysicalResourceId": "rtb-0edadf0f13e57a57f",
+            "ResourceType": "AWS::EC2::RouteTable",
+            "Timestamp": "2026-12-02T03:56:33.295000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "StackName": "intex-vpc-validation-20261201",
+            "StackId": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-vpc-validation-20261201/4c0127a0-ee04-11f1-98fc-02ffcd2ed6df",
+            "LogicalResourceId": "EdgeASubnet",
+            "PhysicalResourceId": "subnet-0ad52908c4d523767",
+            "ResourceType": "AWS::EC2::Subnet",
+            "Timestamp": "2026-12-02T03:56:26.055000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "StackName": "intex-vpc-validation-20261201",
+            "StackId": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-vpc-validation-20261201/4c0127a0-ee04-11f1-98fc-02ffcd2ed6df",
+            "LogicalResourceId": "EdgeBAssociation",
+            "PhysicalResourceId": "rtbassoc-024f9abc8e73349e4",
+            "ResourceType": "AWS::EC2::SubnetRouteTableAssociation",
+            "Timestamp": "2026-12-02T03:56:28.126000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "StackName": "intex-vpc-validation-20261201",
+            "StackId": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-vpc-validation-20261201/4c0127a0-ee04-11f1-98fc-02ffcd2ed6df",
+            "LogicalResourceId": "EdgeBInternetRoute",
+            "PhysicalResourceId": "rtb-060a716e2e1854994|0.0.0.0/0",
+            "ResourceType": "AWS::EC2::Route",
+            "Timestamp": "2026-12-02T03:56:35.138000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "StackName": "intex-vpc-validation-20261201",
+            "StackId": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-vpc-validation-20261201/4c0127a0-ee04-11f1-98fc-02ffcd2ed6df",
+            "LogicalResourceId": "EdgeBRoutes",
+            "PhysicalResourceId": "rtb-060a716e2e1854994",
+            "ResourceType": "AWS::EC2::RouteTable",
+            "Timestamp": "2026-12-02T03:56:33.209000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "StackName": "intex-vpc-validation-20261201",
+            "StackId": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-vpc-validation-20261201/4c0127a0-ee04-11f1-98fc-02ffcd2ed6df",
+            "LogicalResourceId": "EdgeBSubnet",
+            "PhysicalResourceId": "subnet-0d37b2eb89ff4263c",
+            "ResourceType": "AWS::EC2::Subnet",
+            "Timestamp": "2026-12-02T03:56:26.262000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "StackName": "intex-vpc-validation-20261201",
+            "StackId": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-vpc-validation-20261201/4c0127a0-ee04-11f1-98fc-02ffcd2ed6df",
+            "LogicalResourceId": "GatewayAttachment",
+            "PhysicalResourceId": "IGW|vpc-05c372a8fab67cb9c",
+            "ResourceType": "AWS::EC2::VPCGatewayAttachment",
+            "Timestamp": "2026-12-02T03:56:24.285000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "StackName": "intex-vpc-validation-20261201",
+            "StackId": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-vpc-validation-20261201/4c0127a0-ee04-11f1-98fc-02ffcd2ed6df",
+            "LogicalResourceId": "InternetGateway",
+            "PhysicalResourceId": "igw-09b894f0321b703c9",
+            "ResourceType": "AWS::EC2::InternetGateway",
+            "Timestamp": "2026-12-02T03:56:24.875000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "StackName": "intex-vpc-validation-20261201",
+            "StackId": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-vpc-validation-20261201/4c0127a0-ee04-11f1-98fc-02ffcd2ed6df",
+            "LogicalResourceId": "LoadBalancerSecurityGroup",
+            "PhysicalResourceId": "sg-0c2ec48594830f885",
+            "ResourceType": "AWS::EC2::SecurityGroup",
+            "Timestamp": "2026-12-02T03:56:31.245000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "StackName": "intex-vpc-validation-20261201",
+            "StackId": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-vpc-validation-20261201/4c0127a0-ee04-11f1-98fc-02ffcd2ed6df",
+            "LogicalResourceId": "S3Endpoint",
+            "PhysicalResourceId": "vpce-0bf70d6ea21492e65",
+            "ResourceType": "AWS::EC2::VPCEndpoint",
+            "Timestamp": "2026-12-02T03:56:26.809000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "StackName": "intex-vpc-validation-20261201",
+            "StackId": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-vpc-validation-20261201/4c0127a0-ee04-11f1-98fc-02ffcd2ed6df",
+            "LogicalResourceId": "Vpc",
+            "PhysicalResourceId": "vpc-05c372a8fab67cb9c",
+            "ResourceType": "AWS::EC2::VPC",
+            "Timestamp": "2026-12-02T03:56:21.524000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        }
+    ]
+}

@@ -1,0 +1,125 @@
+{
+    "AutoScalingGroups": [
+        {
+            "AutoScalingGroupName": "awseb-e-px9qjcrhrq-stack-AWSEBAutoScalingGroup-cDp1F28xaSYh",
+            "AutoScalingGroupARN": "arn:aws:autoscaling:us-east-2:246504784148:autoScalingGroup:75dee922-e95f-4c5f-b3d9-988db9df7314:autoScalingGroupName/awseb-e-px9qjcrhrq-stack-AWSEBAutoScalingGroup-cDp1F28xaSYh",
+            "LaunchTemplate": {
+                "LaunchTemplateId": "lt-0310224435d222e77",
+                "LaunchTemplateName": "AWSEBEC2LaunchTemplate_iYJVqxtgzGaa",
+                "Version": "1"
+            },
+            "MinSize": 1,
+            "MaxSize": 2,
+            "DesiredCapacity": 1,
+            "DefaultCooldown": 360,
+            "AvailabilityZones": [
+                "us-east-2a",
+                "us-east-2b"
+            ],
+            "AvailabilityZoneIds": [
+                "use2-az1",
+                "use2-az2"
+            ],
+            "LoadBalancerNames": [],
+            "TargetGroupARNs": [
+                "arn:aws:elasticloadbalancing:us-east-2:246504784148:targetgroup/awseb-AWSEB-XKNUJC13T42U/93c54d493448fd3a"
+            ],
+            "HealthCheckType": "EC2",
+            "HealthCheckGracePeriod": 0,
+            "Instances": [
+                {
+                    "InstanceId": "i-0bf102c01cb261a2c",
+                    "InstanceType": "t3.micro",
+                    "AvailabilityZone": "us-east-2b",
+                    "AvailabilityZoneId": "use2-az2",
+                    "LifecycleState": "InService",
+                    "HealthStatus": "Healthy",
+                    "LaunchTemplate": {
+                        "LaunchTemplateId": "lt-0310224435d222e77",
+                        "LaunchTemplateName": "AWSEBEC2LaunchTemplate_iYJVqxtgzGaa",
+                        "Version": "1"
+                    },
+                    "ProtectedFromScaleIn": false
+                }
+            ],
+            "CreatedTime": "2026-11-24T16:52:43.792000+00:00",
+            "SuspendedProcesses": [],
+            "VPCZoneIdentifier": "subnet-02a7e5f8dd16ae107,subnet-010920db44e168d88",
+            "EnabledMetrics": [],
+            "Tags": [
+                {
+                    "ResourceId": "awseb-e-px9qjcrhrq-stack-AWSEBAutoScalingGroup-cDp1F28xaSYh",
+                    "ResourceType": "auto-scaling-group",
+                    "Key": "Name",
+                    "Value": "intex-web",
+                    "PropagateAtLaunch": true
+                },
+                {
+                    "ResourceId": "awseb-e-px9qjcrhrq-stack-AWSEBAutoScalingGroup-cDp1F28xaSYh",
+                    "ResourceType": "auto-scaling-group",
+                    "Key": "Project",
+                    "Value": "INTEX",
+                    "PropagateAtLaunch": true
+                },
+                {
+                    "ResourceId": "awseb-e-px9qjcrhrq-stack-AWSEBAutoScalingGroup-cDp1F28xaSYh",
+                    "ResourceType": "auto-scaling-group",
+                    "Key": "aws:cloudformation:logical-id",
+                    "Value": "AWSEBAutoScalingGroup",
+                    "PropagateAtLaunch": true
+                },
+                {
+                    "ResourceId": "awseb-e-px9qjcrhrq-stack-AWSEBAutoScalingGroup-cDp1F28xaSYh",
+                    "ResourceType": "auto-scaling-group",
+                    "Key": "aws:cloudformation:stack-id",
+                    "Value": "arn:aws:cloudformation:us-east-2:246504784148:stack/awseb-e-px9qjcrhrq-stack/6838af70-e827-11f1-ba89-0a6384173865",
+                    "PropagateAtLaunch": true
+                },
+                {
+                    "ResourceId": "awseb-e-px9qjcrhrq-stack-AWSEBAutoScalingGroup-cDp1F28xaSYh",
+                    "ResourceType": "auto-scaling-group",
+                    "Key": "aws:cloudformation:stack-name",
+                    "Value": "awseb-e-px9qjcrhrq-stack",
+                    "PropagateAtLaunch": true
+                },
+                {
+                    "ResourceId": "awseb-e-px9qjcrhrq-stack-AWSEBAutoScalingGroup-cDp1F28xaSYh",
+                    "ResourceType": "auto-scaling-group",
+                    "Key": "elasticbeanstalk:environment-id",
+                    "Value": "e-px9qjcrhrq",
+                    "PropagateAtLaunch": true
+                },
+                {
+                    "ResourceId": "awseb-e-px9qjcrhrq-stack-AWSEBAutoScalingGroup-cDp1F28xaSYh",
+                    "ResourceType": "auto-scaling-group",
+                    "Key": "elasticbeanstalk:environment-name",
+                    "Value": "intex-web",
+                    "PropagateAtLaunch": true
+                }
+            ],
+            "TerminationPolicies": [
+                "Default"
+            ],
+            "NewInstancesProtectedFromScaleIn": false,
+            "ServiceLinkedRoleARN": "arn:aws:iam::246504784148:role/aws-service-role/autoscaling.amazonaws.com/AWSServiceRoleForAutoScaling",
+            "CapacityRebalance": false,
+            "TrafficSources": [
+                {
+                    "Identifier": "arn:aws:elasticloadbalancing:us-east-2:246504784148:targetgroup/awseb-AWSEB-XKNUJC13T42U/93c54d493448fd3a",
+                    "Type": "elbv2"
+                }
+            ],
+            "AvailabilityZoneDistribution": {
+                "CapacityDistributionStrategy": "balanced-best-effort"
+            },
+            "CapacityReservationSpecification": {
+                "CapacityReservationPreference": "default"
+            },
+            "InstanceLifecyclePolicy": {
+                "RetentionTriggers": {
+                    "TerminateHookAbandon": "terminate"
+                }
+            }
+        }
+    ]
+}

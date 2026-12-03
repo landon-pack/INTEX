@@ -1,0 +1,757 @@
+{
+  "roles": [
+    {
+      "rolname": "intex_admin",
+      "rolsuper": false,
+      "rolinherit": true,
+      "rolcreaterole": true,
+      "rolcreatedb": true,
+      "rolcanlogin": true,
+      "rolreplication": false,
+      "rolbypassrls": false
+    },
+    {
+      "rolname": "intex_app",
+      "rolsuper": false,
+      "rolinherit": true,
+      "rolcreaterole": false,
+      "rolcreatedb": false,
+      "rolcanlogin": true,
+      "rolreplication": false,
+      "rolbypassrls": false
+    },
+    {
+      "rolname": "pg_checkpoint",
+      "rolsuper": false,
+      "rolinherit": true,
+      "rolcreaterole": false,
+      "rolcreatedb": false,
+      "rolcanlogin": false,
+      "rolreplication": false,
+      "rolbypassrls": false
+    },
+    {
+      "rolname": "pg_create_subscription",
+      "rolsuper": false,
+      "rolinherit": true,
+      "rolcreaterole": false,
+      "rolcreatedb": false,
+      "rolcanlogin": false,
+      "rolreplication": false,
+      "rolbypassrls": false
+    },
+    {
+      "rolname": "pg_database_owner",
+      "rolsuper": false,
+      "rolinherit": true,
+      "rolcreaterole": false,
+      "rolcreatedb": false,
+      "rolcanlogin": false,
+      "rolreplication": false,
+      "rolbypassrls": false
+    },
+    {
+      "rolname": "pg_execute_server_program",
+      "rolsuper": false,
+      "rolinherit": true,
+      "rolcreaterole": false,
+      "rolcreatedb": false,
+      "rolcanlogin": false,
+      "rolreplication": false,
+      "rolbypassrls": false
+    },
+    {
+      "rolname": "pg_maintain",
+      "rolsuper": false,
+      "rolinherit": true,
+      "rolcreaterole": false,
+      "rolcreatedb": false,
+      "rolcanlogin": false,
+      "rolreplication": false,
+      "rolbypassrls": false
+    },
+    {
+      "rolname": "pg_monitor",
+      "rolsuper": false,
+      "rolinherit": true,
+      "rolcreaterole": false,
+      "rolcreatedb": false,
+      "rolcanlogin": false,
+      "rolreplication": false,
+      "rolbypassrls": false
+    },
+    {
+      "rolname": "pg_read_all_data",
+      "rolsuper": false,
+      "rolinherit": true,
+      "rolcreaterole": false,
+      "rolcreatedb": false,
+      "rolcanlogin": false,
+      "rolreplication": false,
+      "rolbypassrls": false
+    },
+    {
+      "rolname": "pg_read_all_settings",
+      "rolsuper": false,
+      "rolinherit": true,
+      "rolcreaterole": false,
+      "rolcreatedb": false,
+      "rolcanlogin": false,
+      "rolreplication": false,
+      "rolbypassrls": false
+    },
+    {
+      "rolname": "pg_read_all_stats",
+      "rolsuper": false,
+      "rolinherit": true,
+      "rolcreaterole": false,
+      "rolcreatedb": false,
+      "rolcanlogin": false,
+      "rolreplication": false,
+      "rolbypassrls": false
+    },
+    {
+      "rolname": "pg_read_server_files",
+      "rolsuper": false,
+      "rolinherit": true,
+      "rolcreaterole": false,
+      "rolcreatedb": false,
+      "rolcanlogin": false,
+      "rolreplication": false,
+      "rolbypassrls": false
+    },
+    {
+      "rolname": "pg_signal_autovacuum_worker",
+      "rolsuper": false,
+      "rolinherit": true,
+      "rolcreaterole": false,
+      "rolcreatedb": false,
+      "rolcanlogin": false,
+      "rolreplication": false,
+      "rolbypassrls": false
+    },
+    {
+      "rolname": "pg_signal_backend",
+      "rolsuper": false,
+      "rolinherit": true,
+      "rolcreaterole": false,
+      "rolcreatedb": false,
+      "rolcanlogin": false,
+      "rolreplication": false,
+      "rolbypassrls": false
+    },
+    {
+      "rolname": "pg_stat_scan_tables",
+      "rolsuper": false,
+      "rolinherit": true,
+      "rolcreaterole": false,
+      "rolcreatedb": false,
+      "rolcanlogin": false,
+      "rolreplication": false,
+      "rolbypassrls": false
+    },
+    {
+      "rolname": "pg_use_reserved_connections",
+      "rolsuper": false,
+      "rolinherit": true,
+      "rolcreaterole": false,
+      "rolcreatedb": false,
+      "rolcanlogin": false,
+      "rolreplication": false,
+      "rolbypassrls": false
+    },
+    {
+      "rolname": "pg_write_all_data",
+      "rolsuper": false,
+      "rolinherit": true,
+      "rolcreaterole": false,
+      "rolcreatedb": false,
+      "rolcanlogin": false,
+      "rolreplication": false,
+      "rolbypassrls": false
+    },
+    {
+      "rolname": "pg_write_server_files",
+      "rolsuper": false,
+      "rolinherit": true,
+      "rolcreaterole": false,
+      "rolcreatedb": false,
+      "rolcanlogin": false,
+      "rolreplication": false,
+      "rolbypassrls": false
+    },
+    {
+      "rolname": "rds_ad",
+      "rolsuper": false,
+      "rolinherit": true,
+      "rolcreaterole": false,
+      "rolcreatedb": false,
+      "rolcanlogin": false,
+      "rolreplication": false,
+      "rolbypassrls": false
+    },
+    {
+      "rolname": "rds_extension",
+      "rolsuper": false,
+      "rolinherit": false,
+      "rolcreaterole": false,
+      "rolcreatedb": false,
+      "rolcanlogin": false,
+      "rolreplication": false,
+      "rolbypassrls": false
+    },
+    {
+      "rolname": "rds_iam",
+      "rolsuper": false,
+      "rolinherit": true,
+      "rolcreaterole": false,
+      "rolcreatedb": false,
+      "rolcanlogin": false,
+      "rolreplication": false,
+      "rolbypassrls": false
+    },
+    {
+      "rolname": "rds_password",
+      "rolsuper": false,
+      "rolinherit": true,
+      "rolcreaterole": false,
+      "rolcreatedb": false,
+      "rolcanlogin": false,
+      "rolreplication": false,
+      "rolbypassrls": false
+    },
+    {
+      "rolname": "rds_replication",
+      "rolsuper": false,
+      "rolinherit": true,
+      "rolcreaterole": false,
+      "rolcreatedb": false,
+      "rolcanlogin": false,
+      "rolreplication": false,
+      "rolbypassrls": false
+    },
+    {
+      "rolname": "rds_reserved",
+      "rolsuper": false,
+      "rolinherit": false,
+      "rolcreaterole": false,
+      "rolcreatedb": false,
+      "rolcanlogin": false,
+      "rolreplication": false,
+      "rolbypassrls": false
+    },
+    {
+      "rolname": "rds_superuser",
+      "rolsuper": false,
+      "rolinherit": true,
+      "rolcreaterole": false,
+      "rolcreatedb": false,
+      "rolcanlogin": false,
+      "rolreplication": false,
+      "rolbypassrls": false
+    },
+    {
+      "rolname": "rdsadmin",
+      "rolsuper": true,
+      "rolinherit": true,
+      "rolcreaterole": true,
+      "rolcreatedb": true,
+      "rolcanlogin": true,
+      "rolreplication": true,
+      "rolbypassrls": true
+    }
+  ],
+  "memberships": [
+    {
+      "granted_role": "pg_checkpoint",
+      "member": "rds_superuser",
+      "grantor": "rdsadmin",
+      "admin_option": true,
+      "inherit_option": true,
+      "set_option": true
+    },
+    {
+      "granted_role": "pg_create_subscription",
+      "member": "rds_superuser",
+      "grantor": "rdsadmin",
+      "admin_option": true,
+      "inherit_option": true,
+      "set_option": true
+    },
+    {
+      "granted_role": "pg_maintain",
+      "member": "rds_superuser",
+      "grantor": "rdsadmin",
+      "admin_option": true,
+      "inherit_option": true,
+      "set_option": true
+    },
+    {
+      "granted_role": "pg_monitor",
+      "member": "rds_superuser",
+      "grantor": "rdsadmin",
+      "admin_option": true,
+      "inherit_option": true,
+      "set_option": true
+    },
+    {
+      "granted_role": "pg_read_all_data",
+      "member": "rds_superuser",
+      "grantor": "rdsadmin",
+      "admin_option": true,
+      "inherit_option": true,
+      "set_option": true
+    },
+    {
+      "granted_role": "pg_read_all_settings",
+      "member": "pg_monitor",
+      "grantor": "rdsadmin",
+      "admin_option": false,
+      "inherit_option": true,
+      "set_option": true
+    },
+    {
+      "granted_role": "pg_read_all_stats",
+      "member": "pg_monitor",
+      "grantor": "rdsadmin",
+      "admin_option": false,
+      "inherit_option": true,
+      "set_option": true
+    },
+    {
+      "granted_role": "pg_signal_backend",
+      "member": "rds_superuser",
+      "grantor": "rdsadmin",
+      "admin_option": true,
+      "inherit_option": true,
+      "set_option": true
+    },
+    {
+      "granted_role": "pg_stat_scan_tables",
+      "member": "pg_monitor",
+      "grantor": "rdsadmin",
+      "admin_option": false,
+      "inherit_option": true,
+      "set_option": true
+    },
+    {
+      "granted_role": "pg_use_reserved_connections",
+      "member": "rds_superuser",
+      "grantor": "rdsadmin",
+      "admin_option": true,
+      "inherit_option": true,
+      "set_option": true
+    },
+    {
+      "granted_role": "pg_write_all_data",
+      "member": "rds_superuser",
+      "grantor": "rdsadmin",
+      "admin_option": true,
+      "inherit_option": true,
+      "set_option": true
+    },
+    {
+      "granted_role": "rds_password",
+      "member": "rds_superuser",
+      "grantor": "rdsadmin",
+      "admin_option": true,
+      "inherit_option": true,
+      "set_option": true
+    },
+    {
+      "granted_role": "rds_replication",
+      "member": "rds_superuser",
+      "grantor": "rdsadmin",
+      "admin_option": true,
+      "inherit_option": true,
+      "set_option": true
+    },
+    {
+      "granted_role": "rds_superuser",
+      "member": "intex_admin",
+      "grantor": "rdsadmin",
+      "admin_option": false,
+      "inherit_option": true,
+      "set_option": true
+    }
+  ],
+  "database": [
+    {
+      "datname": "intex",
+      "owner": "intex_admin",
+      "datacl": "{intex_admin=CTc/intex_admin,intex_app=Tc/intex_admin}"
+    }
+  ],
+  "schemas": [
+    {
+      "nspname": "app",
+      "owner": "intex_app",
+      "nspacl": null
+    },
+    {
+      "nspname": "public",
+      "owner": "pg_database_owner",
+      "nspacl": "{pg_database_owner=UC/pg_database_owner,=U/pg_database_owner}"
+    }
+  ],
+  "relations": [
+    {
+      "nspname": "app",
+      "relname": "audit_log",
+      "relkind": "r",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "audit_log_audit_log_id_seq",
+      "relkind": "S",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "block",
+      "relkind": "r",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "block_block_id_seq",
+      "relkind": "S",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "community",
+      "relkind": "r",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "community_community_id_seq",
+      "relkind": "S",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "contact",
+      "relkind": "r",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "contact_contact_id_seq",
+      "relkind": "S",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "contact_organization",
+      "relkind": "r",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "crm_status",
+      "relkind": "r",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "crm_status_crm_status_id_seq",
+      "relkind": "S",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "entry_photo",
+      "relkind": "r",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "entry_photo_photo_id_seq",
+      "relkind": "S",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "field_conflict",
+      "relkind": "r",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "field_conflict_conflict_id_seq",
+      "relkind": "S",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "field_entry",
+      "relkind": "r",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "field_entry_entry_id_seq",
+      "relkind": "S",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "inquiry",
+      "relkind": "r",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "inquiry_inquiry_id_seq",
+      "relkind": "S",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "login_attempt",
+      "relkind": "r",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "login_attempt_login_id_seq",
+      "relkind": "S",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "organization",
+      "relkind": "r",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "organization_organization_id_seq",
+      "relkind": "S",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "page",
+      "relkind": "r",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "page_page_id_seq",
+      "relkind": "S",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "page_version",
+      "relkind": "r",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "page_version_page_version_id_seq",
+      "relkind": "S",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "photo_consent",
+      "relkind": "r",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "photo_consent_photo_consent_id_seq",
+      "relkind": "S",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "pillar",
+      "relkind": "r",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "pillar_pillar_id_seq",
+      "relkind": "S",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "project",
+      "relkind": "r",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "project_community",
+      "relkind": "r",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "project_project_id_seq",
+      "relkind": "S",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "prospect",
+      "relkind": "r",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "prospect_note",
+      "relkind": "r",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "prospect_note_note_id_seq",
+      "relkind": "S",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "prospect_pillar",
+      "relkind": "r",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "prospect_prospect_id_seq",
+      "relkind": "S",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "prospect_support",
+      "relkind": "r",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "staff",
+      "relkind": "r",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "staff_pay_week",
+      "relkind": "r",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "staff_pay_week_pay_week_id_seq",
+      "relkind": "S",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "staff_staff_id_seq",
+      "relkind": "S",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "status_change",
+      "relkind": "r",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "status_change_status_change_id_seq",
+      "relkind": "S",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "story_consent",
+      "relkind": "r",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "story_consent_story_consent_id_seq",
+      "relkind": "S",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "support_type",
+      "relkind": "r",
+      "owner": "intex_app",
+      "relacl": null
+    },
+    {
+      "nspname": "app",
+      "relname": "support_type_support_type_id_seq",
+      "relkind": "S",
+      "owner": "intex_app",
+      "relacl": null
+    }
+  ],
+  "default_acls": [],
+  "ssl": [
+    {
+      "ssl": true,
+      "version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384"
+    }
+  ]
+}

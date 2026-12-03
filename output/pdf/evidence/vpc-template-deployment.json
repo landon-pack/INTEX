@@ -1,0 +1,76 @@
+{
+  "Stacks": [
+    {
+      "StackId": "arn:aws:cloudformation:us-east-2:246504784148:stack/intex-vpc-validation-20261201/4c0127a0-ee04-11f1-98fc-02ffcd2ed6df",
+      "StackName": "intex-vpc-validation-20261201",
+      "Description": "Portable INTEX VPC: six subnets, two available AZs, isolated data tier, no paid NAT. Deploy in a region with at least two AZs.",
+      "CreationTime": "2026-12-02T03:56:04.805000+00:00",
+      "RollbackConfiguration": {},
+      "StackStatus": "CREATE_COMPLETE",
+      "DisableRollback": false,
+      "DeploymentConfig": {
+        "Mode": "STANDARD",
+        "DisableRollback": false
+      },
+      "NotificationARNs": [],
+      "Outputs": [
+        {
+          "OutputKey": "LoadBalancerSecurityGroup",
+          "OutputValue": "sg-0c2ec48594830f885"
+        },
+        {
+          "OutputKey": "DataBSubnet",
+          "OutputValue": "subnet-04997a9350c2de26b"
+        },
+        {
+          "OutputKey": "EdgeBSubnet",
+          "OutputValue": "subnet-0d37b2eb89ff4263c"
+        },
+        {
+          "OutputKey": "ApplicationSecurityGroup",
+          "OutputValue": "sg-02e30f12808e47270"
+        },
+        {
+          "OutputKey": "VpcId",
+          "OutputValue": "vpc-05c372a8fab67cb9c"
+        },
+        {
+          "OutputKey": "EdgeASubnet",
+          "OutputValue": "subnet-0ad52908c4d523767"
+        },
+        {
+          "OutputKey": "AppBSubnet",
+          "OutputValue": "subnet-02f00bc4f96b2cb59"
+        },
+        {
+          "OutputKey": "DataASubnet",
+          "OutputValue": "subnet-0a247b9c911dc315e"
+        },
+        {
+          "OutputKey": "DatabaseSecurityGroup",
+          "OutputValue": "sg-01698d53cd40a91e3"
+        },
+        {
+          "OutputKey": "AppASubnet",
+          "OutputValue": "subnet-0e0de6f87c4912282"
+        }
+      ],
+      "Tags": [
+        {
+          "Key": "Purpose",
+          "Value": "IS404-template-validation"
+        }
+      ],
+      "EnableTerminationProtection": false,
+      "DriftInformation": {
+        "StackDriftStatus": "NOT_CHECKED"
+      },
+      "LastOperations": [
+        {
+          "OperationType": "CREATE_STACK",
+          "OperationId": "4c021200-ee04-11f1-98fc-02ffcd2ed6df"
+        }
+      ]
+    }
+  ]
+}

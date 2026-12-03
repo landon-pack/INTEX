@@ -1,0 +1,34 @@
+{
+    "LoadBalancers": [
+        {
+            "LoadBalancerArn": "arn:aws:elasticloadbalancing:us-east-2:246504784148:loadbalancer/app/awseb--AWSEB-Hsidkzn6X0Qr/c7cb14935e8ecba0",
+            "DNSName": "awseb--AWSEB-Hsidkzn6X0Qr-89324856.us-east-2.elb.amazonaws.com",
+            "CanonicalHostedZoneId": "Z3AADJGX6KTTL2",
+            "CreatedTime": "2026-11-24T16:52:24.805000+00:00",
+            "LoadBalancerName": "awseb--AWSEB-Hsidkzn6X0Qr",
+            "Scheme": "internet-facing",
+            "VpcId": "vpc-0e54772f53d5d7724",
+            "State": {
+                "Code": "active"
+            },
+            "Type": "application",
+            "AvailabilityZones": [
+                {
+                    "ZoneName": "us-east-2a",
+                    "SubnetId": "subnet-04330016046b824a8",
+                    "LoadBalancerAddresses": []
+                },
+                {
+                    "ZoneName": "us-east-2b",
+                    "SubnetId": "subnet-091f0ea011bf9219e",
+                    "LoadBalancerAddresses": []
+                }
+            ],
+            "SecurityGroups": [
+                "sg-0e780027e143c00eb"
+            ],
+            "IpAddressType": "ipv4",
+            "EnablePrefixForIpv6SourceNat": "off"
+        }
+    ]
+}

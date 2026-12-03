@@ -1,0 +1,9 @@
+{
+  "url": "https://github.com/landon-pack/INTEX/pull/8",
+  "title": "Connect Express to private RDS PostgreSQL",
+  "merged": true,
+  "source_branch": "codex/connect-rds",
+  "target_branch": "main",
+  "merged_at": "2026-12-01T19:53:07Z",
+  "merge_commit": "b90c0447a2d0259b4a9d896b8d6af26ca46e7a48"
+}

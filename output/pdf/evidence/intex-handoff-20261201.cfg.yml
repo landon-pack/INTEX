@@ -1,0 +1,67 @@
+EnvironmentConfigurationMetadata:
+  Description: IS404 handoff snapshot including HTTPS and Secrets Manager database
+    settings
+  DateCreated: '1796183733000'
+  DateModified: '1796183733000'
+Platform:
+  PlatformArn: arn:aws:elasticbeanstalk:us-east-2::platform/Node.js 24 running on
+    64bit Amazon Linux 2023/6.12.4
+OptionSettings:
+  aws:elasticbeanstalk:command:
+    DeploymentPolicy: AllAtOnce
+  aws:elasticbeanstalk:application:environment:
+    DB_PORT: '5432'
+    NODE_ENV: production
+    DB_NAME: intex
+    DB_HOST: intex-postgres.cpqsqyamci7a.us-east-2.rds.amazonaws.com
+  aws:ec2:vpc:
+    Subnets: subnet-02a7e5f8dd16ae107,subnet-010920db44e168d88
+    VPCId: vpc-0e54772f53d5d7724
+    ELBSubnets: subnet-04330016046b824a8,subnet-091f0ea011bf9219e
+    ELBScheme: public
+    AssociatePublicIpAddress: true
+  aws:elbv2:loadbalancer:
+    ManagedSecurityGroup: sg-0e780027e143c00eb
+    SecurityGroups: sg-0e780027e143c00eb
+  aws:elbv2:listener:443:
+    ListenerEnabled: true
+    SSLPolicy: ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09
+    SSLCertificateArns: arn:aws:acm:us-east-2:246504784148:certificate/c5d52d9e-25ed-4697-96c6-54f25ad594bc
+    DefaultProcess: default
+    Protocol: HTTPS
+  aws:elasticbeanstalk:application:environmentsecrets:
+    DB_USER: arn:aws:secretsmanager:us-east-2:246504784148:secret:intex/database/app-IGg7I5:username
+    DB_PASSWORD: arn:aws:secretsmanager:us-east-2:246504784148:secret:intex/database/app-IGg7I5:password
+  aws:elasticbeanstalk:environment:process:default:
+    DeregistrationDelay: '20'
+    MatcherHTTPCode: '200'
+    HealthCheckPath: /health/live
+  aws:autoscaling:asg:
+    MinSize: '1'
+    MaxSize: '2'
+  aws:elasticbeanstalk:managedactions:
+    ManagedActionsEnabled: false
+  aws:ec2:instances:
+    InstanceTypes: t3.micro
+  aws:elasticbeanstalk:cloudwatch:logs:
+    RetentionInDays: '7'
+    DeleteOnTerminate: true
+    StreamLogs: true
+  aws:elasticbeanstalk:environment:
+    ServiceRole: arn:aws:iam::246504784148:role/intex-beanstalk-service
+    EnvironmentType: LoadBalanced
+    LoadBalancerType: application
+  aws:elasticbeanstalk:healthreporting:system:
+    SystemType: enhanced
+  aws:autoscaling:launchconfiguration:
+    SecurityGroups: sg-02f13fb671c19232f
+    RootVolumeSize: '10'
+    DisableIMDSv1: true
+    IamInstanceProfile: intex-beanstalk-instance
+    RootVolumeType: gp3
+EnvironmentTier:
+  Type: Standard
+  Name: WebServer
+AWSConfigurationTemplateVersion: 1.1.0.0
+Tags:
+  Project: INTEX

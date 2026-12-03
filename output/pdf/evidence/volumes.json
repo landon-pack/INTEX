@@ -1,0 +1,39 @@
+{
+  "Volumes": [
+    {
+      "AvailabilityZoneId": "use2-az2",
+      "Iops": 3000,
+      "VolumeType": "gp3",
+      "MultiAttachEnabled": false,
+      "Throughput": 125,
+      "Operator": {
+        "Managed": false,
+        "HiddenByDefault": false
+      },
+      "VolumeArn": "arn:aws:ec2:us-east-2:246504784148:volume/vol-0a30a9e846ea8dd4e",
+      "OwnerId": "246504784148",
+      "TrimOnAttach": "disabled",
+      "VolumeId": "vol-0a30a9e846ea8dd4e",
+      "Size": 10,
+      "SnapshotId": "snap-0c40e61ee5381a06c",
+      "AvailabilityZone": "us-east-2b",
+      "State": "in-use",
+      "CreateTime": "2026-11-24T16:52:56.695000+00:00",
+      "Attachments": [
+        {
+          "DeleteOnTermination": true,
+          "EbsCardIndex": 0,
+          "AvailabilityZone": "us-east-2b",
+          "AvailabilityZoneId": "use2-az2",
+          "TrimState": "disabled",
+          "VolumeId": "vol-0a30a9e846ea8dd4e",
+          "InstanceId": "i-0bf102c01cb261a2c",
+          "Device": "/dev/xvda",
+          "State": "attached",
+          "AttachTime": "2026-11-24T16:52:56+00:00"
+        }
+      ],
+      "Encrypted": false
+    }
+  ]
+}
