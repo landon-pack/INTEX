@@ -283,6 +283,7 @@
                     photo_order: p.photo_order,
                     mime: p.mime,
                     consent_ok: p.consent_ok,
+                    consent_date: p.consent_date,
                     is_child: p.is_child,
                     person_first_name: p.person_first_name,
                     guardian_first_name: p.guardian_first_name
@@ -762,6 +763,8 @@
         var guardLabel = document.createElement("label");
         var guardInput = document.createElement("input");
         var order = nextPhotoOrder();
+        var consentDateLabel = document.createElement("label");
+        var consentDateInput = document.createElement("input");
         var consentName;
         var childName;
         var preview;
@@ -779,17 +782,25 @@
         nameLabel.setAttribute("for", "person_" + order);
         nameInput.id = "person_" + order;
         nameInput.type = "text";
-        nameInput.autocomplete = "given-name";
+        nameInput.autocomplete = "name";
+        nameInput.maxLength = 80;
+        consentDateLabel.textContent = "Date consent was given";
+        consentDateLabel.htmlFor = "consent_date_" + order;
+        consentDateInput.id = consentDateLabel.htmlFor;
+        consentDateInput.type = "date";
         guardWrap.hidden = true;
-        guardLabel.textContent = "Guardian name";
+        guardLabel.textContent = "Name of guardian who gave consent";
         guardLabel.setAttribute("for", "guard_" + order);
         guardInput.id = "guard_" + order;
         guardInput.type = "text";
+        guardInput.maxLength = 80;
 
         card.appendChild(img);
         card.appendChild(nameLabel);
         card.appendChild(nameInput);
-        card.appendChild(radioGroup(consentName, "OK to use photo?"));
+        card.appendChild(radioGroup(consentName, "Did the person or their guardian agree to public use?"));
+        card.appendChild(consentDateLabel);
+        card.appendChild(consentDateInput);
         card.appendChild(radioGroup(childName, "Is this person a child?"));
         guardWrap.appendChild(guardLabel);
         guardWrap.appendChild(guardInput);
@@ -806,6 +817,7 @@
 
         if (saved) {
             nameInput.value = saved.person_first_name || "";
+            consentDateInput.value = saved.consent_date || "";
             if (saved.consent_ok) {
                 setRadio(consentName, "yes");
             }
@@ -826,6 +838,7 @@
             nameInput: nameInput,
             guardInput: guardInput,
             consentName: consentName,
+            consentDateInput: consentDateInput,
             childName: childName
         });
     }
@@ -927,7 +940,7 @@
                 if (consent !== "yes") {
                     return;
                 }
-                if (!name || radioValue(item.childName) === "" || (child && !guardian)) {
+                if (!name || !item.consentDateInput.value || radioValue(item.childName) === "" || (child && !guardian)) {
                     blocked = true;
                     return;
                 }
@@ -936,13 +949,14 @@
                     blob: item.blob,
                     mime: item.mime,
                     consent_ok: true,
+                    consent_date: item.consentDateInput.value,
                     is_child: child,
                     person_first_name: name,
                     guardian_first_name: guardian
                 });
             });
             if (blocked) {
-                window.alert("For each photo, add a name. If the person is a child, add a guardian name.");
+                window.alert("For each photo, enter the name and consent date. If the person is a child, enter the name of the guardian who consented.");
                 return;
             }
             var projectName = form.project_name.value.trim();

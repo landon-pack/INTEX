@@ -374,30 +374,18 @@ async function publicImpactEntries(db) {
         let storyRecords = storyConsents.filter(function (consent) {
             return String(consent.entry_id) === String(entry.entry_id);
         });
-        entry.public_story_text = storyRecords.length > 0 && storyRecords.every(function (consent) {
-            return !consent.consent_withdrawn_at;
-        }) ? entry.story_text : null;
+        let storyAllowed = hasActiveConsent(storyRecords);
+        entry.public_story_text = storyAllowed ? entry.story_text : null;
+        entry.public_highlight = storyAllowed ? entry.public_highlight : null;
         delete entry.story_text;
 
-        let entryPhotos = photos.filter(function (photo) {
-            return String(photo.entry_id) === String(entry.entry_id);
-        });
-        let safePhoto = entryPhotos.find(function (photo) {
-            let records = consents.filter(function (consent) {
+        let safePhoto = photos.find(function (photo) {
+            if (String(photo.entry_id) !== String(entry.entry_id)) return false;
+            return hasActiveConsent(consents.filter(function (consent) {
                 return String(consent.photo_id) === String(photo.photo_id);
-            });
-            return records.length > 0 && records.every(function (consent) {
-                return !consent.consent_withdrawn_at;
-            });
+            }));
         });
-        let photoPath = safePhoto ? String(safePhoto.photo_file_key || "") : "";
-        if (photoPath.indexOf("s3://") === 0 && safePhoto) {
-            entry.photo_url = "/impact/photo/" + safePhoto.photo_id;
-        } else {
-            entry.photo_url = photoPath.indexOf("/uploads/field/") === 0 && !photoPath.includes("..")
-                ? photoPath
-                : null;
-        }
+        entry.photo_url = safePhoto ? "/impact/photo/" + safePhoto.photo_id : null;
         entry.photo_caption = safePhoto ? safePhoto.caption : null;
         let pin = mapCoordsForEntry(entry);
         if (pin) {
@@ -473,7 +461,15 @@ function thisWeekHours(weeks) {
     return { hours: 0, owed: 0, revenue: 0 };
 }
 
+function hasActiveConsent(records) {
+    return records.length > 0 && records.every(function (record) {
+        return !record.consent_withdrawn_at && String(record.person_first_name || "").trim()
+            && record.consent_date && (!record.is_child || String(record.guardian_first_name || "").trim());
+    });
+}
+
 module.exports = {
+    hasActiveConsent,
     asNumber,
     asDate,
     coordsForName,
