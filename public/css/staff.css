@@ -1180,3 +1180,55 @@ body:has(.sf-notice[open])::before {
     cursor: pointer;
     font-weight: 700;
 }
+
+details.sf-history {
+    margin: 1rem 0;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid var(--sf-line);
+    background: var(--sf-white);
+}
+
+details.sf-history summary {
+    cursor: pointer;
+    font-weight: 700;
+}
+
+.sf-history-list {
+    list-style: none;
+    margin: 0.65rem 0 0;
+    padding: 0;
+}
+
+.sf-history-list li {
+    margin: 0 0 0.65rem;
+    padding: 0 0 0.65rem;
+    border-bottom: 1px solid var(--sf-line);
+}
+
+.sf-history-list li:last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.sf-version-list {
+    list-style: none;
+    margin: 0.5rem 0 0;
+    padding: 0;
+}
+
+.sf-version-list li {
+    margin: 0 0 0.85rem;
+    padding: 0 0 0.85rem;
+    border-bottom: 1px solid var(--sf-line);
+}
+
+.sf-version-list li:last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.sf-version-list form {
+    display: inline;
+}

@@ -30,6 +30,7 @@
         <% if (staff.role === "admin") { %>
         <a href="/admin/staff">Staff</a>
         <a href="/admin/partners" aria-current="page">Potential partners</a>
+        <a href="/admin/audit">Audit log</a>
         <% } %>
     </nav>
     <main class="sf-workspace">
@@ -96,6 +97,21 @@
             <% if (row.contact_hint) { %><p class="sf-meta">Public contact: <%= row.contact_hint %></p><% } %>
         </article>
         <% }); %>
+        <details class="sf-history">
+            <summary>History</summary>
+            <% if (!auditHistory || !auditHistory.length) { %>
+            <p class="sf-meta">No recorded changes yet.</p>
+            <% } else { %>
+            <ul class="sf-history-list">
+                <% auditHistory.forEach(function (row) { %>
+                <li>
+                    <p><%= row.action_name %><% if (row.staff_name) { %> · <%= row.staff_name %><% } %></p>
+                    <p class="sf-meta"><%= row.occurred_at_label || "—" %><% if (row.details) { %> · <%= row.details %><% } %></p>
+                </li>
+                <% }); %>
+            </ul>
+            <% } %>
+        </details>
             </div>
         </div>
     </main>

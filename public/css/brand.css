@@ -1324,7 +1324,7 @@ img {
     font-size: 0.9rem;
     line-height: 1.35;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
+    -webkit-line-clamp: 6;
 }
 
 .impact-project-result {

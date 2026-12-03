@@ -48,6 +48,7 @@
         <% if (staff.role === "admin") { %>
         <a href="/admin/staff">Staff</a>
         <a href="/admin/partners">Potential partners</a>
+        <a href="/admin/audit">Audit log</a>
         <% } %>
     </nav>
     <main class="sf-workspace">
@@ -104,6 +105,9 @@
             <p class="sf-meta">Matched to this email on <%= sameEmailCount %> records.</p>
             <% } %>
             <% if (canEdit) { %>
+            <% if (typeof triageSaved !== "undefined" && triageSaved) { %>
+            <p class="sf-flash">Triage saved.</p>
+            <% } %>
             <form class="sf-form" action="/admin/prospects/<%= prospect.prospect_id %>/owner" method="post">
                 <label for="owner_staff_id">Change owner</label>
                 <select id="owner_staff_id" name="owner_staff_id">
@@ -123,6 +127,8 @@
                 <div class="sf-fields">
                     <div><span class="sf-field-label">Kind</span><%= prospect.prospect_kind || "—" %></div>
                     <div><span class="sf-field-label">Inquiry type</span><%= prospect.inquiry_type || "—" %></div>
+                    <div><span class="sf-field-label">Likely value</span><%= prospect.likely_value || "—" %></div>
+                    <div><span class="sf-field-label">Spam</span><%= prospect.is_spam ? "Yes" : "No" %></div>
                     <div><span class="sf-field-label">Email</span><%= prospect.email %></div>
                     <div><span class="sf-field-label">Phone</span><%= prospect.phone || "—" %></div>
                     <div><span class="sf-field-label">Contact</span><%= prospect.contact_name || "—" %></div>
@@ -173,6 +179,74 @@
                     <% } %>
                 </section>
                 <section class="sf-panel" style="margin-top: 0.75rem;">
+                    <h2>Triage</h2>
+                    <% if (typeof accuracy !== "undefined" && accuracy) { %>
+                    <p class="sf-meta">Accuracy across inquiries:
+                        type <%= accuracy.inquiry_type.matches %>/<%= accuracy.inquiry_type.total %>,
+                        pillar <%= accuracy.pillar.matches %>/<%= accuracy.pillar.total %>,
+                        value <%= accuracy.likely_value.matches %>/<%= accuracy.likely_value.total %>,
+                        spam <%= accuracy.is_spam.matches %>/<%= accuracy.is_spam.total %>,
+                        owner <%= accuracy.owner.matches %>/<%= accuracy.owner.total %>
+                    </p>
+                    <% } %>
+                    <% if (!triage) { %>
+                    <p>No classification yet.</p>
+                    <% } else { %>
+                    <div class="sf-fields">
+                        <div><span class="sf-field-label">Predicted type</span><%= triage.predicted_inquiry_type %></div>
+                        <div><span class="sf-field-label">Predicted pillar</span><%= triage.predicted_pillar_name || "—" %></div>
+                        <div><span class="sf-field-label">Predicted value</span><%= triage.predicted_likely_value %></div>
+                        <div><span class="sf-field-label">Predicted spam</span><%= triage.predicted_is_spam ? "Yes" : "No" %></div>
+                        <div><span class="sf-field-label">Suggested owner</span><%
+                            let suggested = owners.filter(function (owner) { return String(owner.staff_id) === String(triage.predicted_owner_staff_id); })[0];
+                        %><%= suggested ? suggested.name : "Unassigned" %></div>
+                        <div><span class="sf-field-label">Model</span><%= triage.model_name %></div>
+                    </div>
+                    <p><span class="sf-field-label">Reason</span><%= triage.reason || "—" %></p>
+                    <p class="sf-meta">Applied <%= triage.applied_at || "—" %></p>
+                    <% } %>
+                    <% if (canEdit && prospect.inquiry_id) { %>
+                    <form class="sf-form" action="/admin/prospects/<%= prospect.prospect_id %>/triage" method="post">
+                        <label for="inquiry_type">Type</label>
+                        <select id="inquiry_type" name="inquiry_type">
+                            <% inquiryTypes.forEach(function (type) { %>
+                            <option value="<%= type %>" <%= prospect.inquiry_type === type ? "selected" : "" %>><%= type %></option>
+                            <% }); %>
+                        </select>
+                        <label for="pillar">Pillar</label>
+                        <select id="pillar" name="pillar">
+                            <% allPillars.forEach(function (pillarName) { %>
+                            <option value="<%= pillarName %>" <%= (pillars[0] && pillars[0].pillar) === pillarName ? "selected" : "" %>><%= pillarName %></option>
+                            <% }); %>
+                        </select>
+                        <label for="likely_value">Likely value</label>
+                        <select id="likely_value" name="likely_value">
+                            <% valueLevels.forEach(function (level) { %>
+                            <option value="<%= level %>" <%= prospect.likely_value === level ? "selected" : "" %>><%= level %></option>
+                            <% }); %>
+                        </select>
+                        <p><label><input class="check" type="checkbox" name="is_spam" value="yes" <%= prospect.is_spam ? "checked" : "" %>> Flag as spam</label></p>
+                        <label for="triage_owner_staff_id">Owner</label>
+                        <select id="triage_owner_staff_id" name="owner_staff_id">
+                            <option value="">Unassigned</option>
+                            <% owners.forEach(function (owner) { %>
+                            <option value="<%= owner.staff_id %>" <%= String(prospect.owner_staff_id) === String(owner.staff_id) ? "selected" : "" %>><%= owner.name %></option>
+                            <% }); %>
+                        </select>
+                        <button class="sf-btn sf-btn-brand" type="submit">Save triage</button>
+                    </form>
+                    <% } %>
+                    <% if (triageOverrides && triageOverrides.length) { %>
+                    <details>
+                        <summary>Override log (<%= triageOverrides.length %>)</summary>
+                        <% triageOverrides.forEach(function (row) { %>
+                        <p><strong><%= row.field_name %></strong> · <%= row.changer_name || "Staff" %> · <%= row.overridden_at %><br>
+                        predicted <%= row.predicted_value || "—" %> → <%= row.actual_value || "—" %></p>
+                        <% }); %>
+                    </details>
+                    <% } %>
+                </section>
+                <section class="sf-panel" style="margin-top: 0.75rem;">
                     <h2>Activity</h2>
                     <% if (canEdit) { %>
                     <form class="sf-form" action="/admin/prospects/<%= prospect.prospect_id %>/notes" method="post">
@@ -196,6 +270,21 @@
                     <p><%= row.status_name %> · <%= row.status_at %></p>
                     <% }); %>
                 </section>
+                <details class="sf-history">
+                    <summary>History</summary>
+                    <% if (!auditHistory || !auditHistory.length) { %>
+                    <p class="sf-meta">No recorded changes yet.</p>
+                    <% } else { %>
+                    <ul class="sf-history-list">
+                        <% auditHistory.forEach(function (row) { %>
+                        <li>
+                            <p><%= row.action_name %><% if (row.staff_name) { %> · <%= row.staff_name %><% } %></p>
+                            <p class="sf-meta"><%= row.occurred_at_label || "—" %><% if (row.details) { %> · <%= row.details %><% } %></p>
+                        </li>
+                        <% }); %>
+                    </ul>
+                    <% } %>
+                </details>
             </div>
         </div>
             </div>

@@ -109,7 +109,7 @@ entries.forEach(function (entry, index) {
                         data-kind="<%= entry.project_kind === "business" ? "Local business" : "Community project" %>"
                         data-location="<%= [entry.community_name || entry.reported_place, entry.province].filter(Boolean).join(", ") || "Solomon Islands" %>"
                         data-description="<%= entry.project_description || "" %>"
-                        data-story="<%= entry.public_story_text || "" %>"
+                        data-story="<%= entry.public_highlight || entry.public_story_text || "" %>"
                         data-photo-url="<%= entry.photo_url || "" %>"
                         data-photo-caption="<%= entry.photo_caption || "" %>"
                         data-card-id="<%= entry.highlight_card_id %>"></span>
@@ -130,11 +130,15 @@ entries.forEach(function (entry, index) {
                                 <p class="impact-kind"><%= entry.project_kind === "business" ? "Local business" : "Community project" %></p>
                                 <h3><%= entry.project_name %></h3>
                                 <p class="impact-project-location"><%= [entry.community_name || entry.reported_place, entry.province].filter(Boolean).join(", ") || "Solomon Islands" %></p>
-                                <% if (entry.public_story_text || entry.project_description) { %>
-                                    <p class="impact-project-description"><%= entry.public_story_text || entry.project_description %></p>
+                                <% if (entry.public_highlight || entry.public_story_text || entry.project_description) { %>
+                                    <p class="impact-project-description"><%= entry.public_highlight || entry.public_story_text || entry.project_description %></p>
                                 <% } %>
-                                <% if (entry.people_served != null) { %>
-                                    <p class="impact-project-result"><span><strong><%= entry.people_served %></strong> people served</span></p>
+                                <% if (entry.people_served != null || entry.employees != null || entry.hours_worked != null) { %>
+                                    <p class="impact-project-result">
+                                        <% if (entry.people_served != null) { %><span><strong><%= entry.people_served %></strong> people served</span><% } %>
+                                        <% if (entry.employees != null) { %><span><strong><%= entry.employees %></strong> local employees</span><% } %>
+                                        <% if (entry.hours_worked != null) { %><span><strong><%= entry.hours_worked %></strong> hours worked</span><% } %>
+                                    </p>
                                 <% } %>
                             </div>
                         </article>
