@@ -728,10 +728,13 @@ function applyProspectFilters(db, query, reqQuery) {
                 .where("pillar.pillar_name", reqQuery.pillar);
         });
     }
-    if (reqQuery.spam !== "1") {
+    if (reqQuery.spam === "hide") {
         query = query.where(function () {
             this.where("inquiry.is_spam", false).orWhereNull("inquiry.is_spam");
         });
+    }
+    if (reqQuery.spam === "only") {
+        query = query.where("inquiry.is_spam", true);
     }
     let extra = (reqQuery.extra_value || "").trim().toLowerCase();
     if (extra && reqQuery.extra_field === "email") {
@@ -2775,7 +2778,6 @@ app.get("/admin/prospects", requireStaff, async (req, res) => {
             statuses: PROSPECT_STATUSES,
             kinds: PROSPECT_KINDS,
             pillars: PILLARS,
-            accuracy: await triageAccuracy(),
             canExport: req.staff.role === "admin",
             canEdit: canEditCrm(req.staff)
         });
@@ -2950,7 +2952,6 @@ app.get("/admin/prospects/:id", requireStaff, async (req, res) => {
             allPillars: PILLARS,
             triage: triage,
             triageOverrides: triageOverrides,
-            accuracy: await triageAccuracy(),
             canEdit: canEditCrm(req.staff),
             sameEmailCount: Number(sameEmail.total || 1),
             celebrate: req.query.celebrate === "1" && (prospect.current_status || "") === "Closed",

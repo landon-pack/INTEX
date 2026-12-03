@@ -2158,11 +2158,13 @@ test('contact POST applies triage and staff overrides are logged', async (t) => 
   const list = await fetch(`${base}/admin/prospects`, { headers: { cookie: admin.cookie } });
   const listHtml = await list.text();
   assert.match(listHtml, /Triage Clean/);
-  assert.match(listHtml, /Triage accuracy/);
-  assert.doesNotMatch(listHtml, /Triage Spam/);
+  assert.match(listHtml, /Triage Spam/);
+  assert.doesNotMatch(listHtml, /Triage accuracy/);
 
-  const withSpam = await fetch(`${base}/admin/prospects?spam=1`, { headers: { cookie: admin.cookie } });
-  assert.match(await withSpam.text(), /Triage Spam/);
+  const hideSpam = await fetch(`${base}/admin/prospects?spam=hide`, { headers: { cookie: admin.cookie } });
+  const hideHtml = await hideSpam.text();
+  assert.match(hideHtml, /Triage Clean/);
+  assert.doesNotMatch(hideHtml, /Triage Spam/);
 
   const detail = await fetch(`${base}/admin/prospects/${prospect.prospect_id}`, { headers: { cookie: admin.cookie } });
   const detailHtml = await detail.text();

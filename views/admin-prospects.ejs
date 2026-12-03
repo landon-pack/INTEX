@@ -57,15 +57,6 @@
                         <% } %>
                     </div>
                     <p class="sf-meta"><%= total %> records</p>
-                    <% if (typeof accuracy !== "undefined" && accuracy) { %>
-                    <p class="sf-meta">Triage accuracy:
-                        type <%= accuracy.inquiry_type.matches %>/<%= accuracy.inquiry_type.total %>,
-                        pillar <%= accuracy.pillar.matches %>/<%= accuracy.pillar.total %>,
-                        value <%= accuracy.likely_value.matches %>/<%= accuracy.likely_value.total %>,
-                        spam <%= accuracy.is_spam.matches %>/<%= accuracy.is_spam.total %>,
-                        owner <%= accuracy.owner.matches %>/<%= accuracy.owner.total %>
-                    </p>
-                    <% } %>
                 </div>
                 <form class="filter-bar" action="/admin/prospects" method="get">
                     <% if (query.owner === "me") { %><input type="hidden" name="owner" value="me"><% } %>
@@ -109,8 +100,9 @@
                     <p>
                         <label for="spam">Spam</label>
                         <select id="spam" name="spam">
-                            <option value="" <%= query.spam === "1" ? "" : "selected" %>>Hidden</option>
-                            <option value="1" <%= query.spam === "1" ? "selected" : "" %>>Include spam</option>
+                            <option value="" <%= !query.spam ? "selected" : "" %>>All</option>
+                            <option value="hide" <%= query.spam === "hide" ? "selected" : "" %>>Hide spam</option>
+                            <option value="only" <%= query.spam === "only" ? "selected" : "" %>>Spam only</option>
                         </select>
                     </p>
                     <p>

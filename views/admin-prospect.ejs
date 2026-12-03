@@ -180,15 +180,6 @@
                 </section>
                 <section class="sf-panel" style="margin-top: 0.75rem;">
                     <h2>Triage</h2>
-                    <% if (typeof accuracy !== "undefined" && accuracy) { %>
-                    <p class="sf-meta">Accuracy across inquiries:
-                        type <%= accuracy.inquiry_type.matches %>/<%= accuracy.inquiry_type.total %>,
-                        pillar <%= accuracy.pillar.matches %>/<%= accuracy.pillar.total %>,
-                        value <%= accuracy.likely_value.matches %>/<%= accuracy.likely_value.total %>,
-                        spam <%= accuracy.is_spam.matches %>/<%= accuracy.is_spam.total %>,
-                        owner <%= accuracy.owner.matches %>/<%= accuracy.owner.total %>
-                    </p>
-                    <% } %>
                     <% if (!triage) { %>
                     <p>No classification yet.</p>
                     <% } else { %>
