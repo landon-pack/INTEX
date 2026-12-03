@@ -143,6 +143,7 @@
         <% if (photos && photos.length) { %>
         <section class="sf-panel">
             <h2>Photos</h2>
+            <a class="sf-btn" href="/admin/records/entries/<%= entry.entry_id %>/edit#photo-crops">Edit photo crops</a>
             <ul class="sf-photo-list">
                 <% photos.forEach(function (photo) { %>
                 <li>
