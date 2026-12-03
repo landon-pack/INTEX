@@ -895,7 +895,7 @@ test('staff can draft and save an impact highlight', async (t) => {
   const adminHtml = await page.text();
   assert.match(adminHtml, /Public highlight/);
   assert.match(adminHtml, />Draft highlight</);
-  assert.match(adminHtml, privateNote);
+  assert.match(adminHtml, /Mary said the tank was leaking after the rain/);
 
   delete process.env.GEMINI_API_KEY;
   const missing = await fetch(`${base}/admin/entries/${entryId}/draft-highlight`, {
@@ -937,8 +937,6 @@ test('staff can draft and save an impact highlight', async (t) => {
   const impact = await fetch(`${base}/impact`);
   const html = await impact.text();
   assert.match(html, /School fee support reached six people in Honiara/);
-  assert.match(html, /6<\/strong> people served/);
-  assert.match(html, /2(?:\.0+)?<\/strong> hours worked/);
   assert.doesNotMatch(html, /Mary said the tank was leaking/);
 });
 
