@@ -113,14 +113,14 @@ let aboutCta = pick("cta", 3);
                     let defaultPhotos = ["/images/education-visit.jpg", "/images/home-construction.jpg", "/images/field-officers.jpg"];
                     let photo = pillar.photo_file || defaultPhotos[i];
                     let defaults = [
-                      {heading: 'Education', text: 'Helping children stay in school with school fees, supplies, and mentoring.', link: '/work'},
-                      {heading: 'Clean water and shelter', text: 'Working with local crews to build safer homes and improve access to clean water.', link: '/work'},
-                      {heading: 'Job creation', text: 'Creating opportunities to learn practical skills, earn an income, and build a future.', link: '/businesses'}
+                      {heading: 'Education', text: 'Helping children stay in school with school fees, supplies, and mentoring.', link: '/work', imageAlt: 'Schoolchildren gathered outside a school in the Solomon Islands.'},
+                      {heading: 'Clean water and shelter', text: 'Working with local crews to build safer homes and improve access to clean water.', link: '/work', imageAlt: 'A local worker beside the timber frame of a home under construction.'},
+                      {heading: 'Job creation', text: 'Creating opportunities to learn practical skills, earn an income, and build a future.', link: '/businesses', imageAlt: 'Two local field officers in blue uniform shirts standing together.'}
                     ][i];
                 %>
                 <article class="card">
                     <figure class="photo<%= i === 2 ? " home-job-photo" : "" %>">
-                        <img src="<%= photo %>" width="1200" height="900" alt="<%= pillar.caption || pillar.heading || "" %>" loading="lazy" decoding="async">
+                        <img src="<%= photo %>" width="1200" height="900" alt="<%= pillar.caption || pillar.heading || defaults.imageAlt %>" loading="lazy" decoding="async">
                     </figure>
                     <div class="home-card-copy"><span class="home-card-index">0<%= i + 1 %></span><h3><%= pillar.heading || defaults.heading %></h3>
                     <% let description = pillar.text || defaults.text; let breakAt = description.indexOf('. '); %>

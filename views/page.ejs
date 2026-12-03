@@ -28,7 +28,7 @@ let groups = typeof groupPageBlocks === "function" ? groupPageBlocks(rows) : [];
         <% function renderPhoto(block, layout) { %>
             <% if (block.photo_file) { %>
             <figure class="photo<%= layout ? " page-photo" : "" %>"<% if (layout) { %> data-align="<%= layout.align %>" data-position="<%= layout.position %>" style="--page-photo-width: <%= layout.width %>%"<% } %>>
-                <img src="<%= block.photo_file %>" alt="<%= block.caption || block.heading || "" %>"<% if (block.block_type === "hero") { %> width="800" height="450"<% } %>>
+                <img src="<%= block.photo_file %>" alt="<%= block.caption || block.heading || block.text || "Photo illustrating this Solomon Rise & Care page section." %>"<% if (block.block_type === "hero") { %> width="800" height="450"<% } %>>
                 <% if (block.caption) { %><figcaption class="caption"><%= block.caption %></figcaption><% } %>
             </figure>
             <% } %>

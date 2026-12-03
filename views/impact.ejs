@@ -130,7 +130,7 @@ entries.forEach(function (entry, index) {
                         <article class="impact-project-card" id="<%= entry.highlight_card_id %>">
                             <% if (entry.photo_url) { %>
                                 <div class="field-photo-frame" style="--crop-x:<%= entry.crop_x ?? 50 %>%; --crop-y:<%= entry.crop_y ?? 50 %>%; --crop-scale:<%= (entry.crop_zoom ?? 100) / 100 %>">
-                                    <img src="<%= entry.photo_url %>" alt="<%= entry.photo_caption || ("Approved field photo for " + entry.project_name) %>" loading="lazy" decoding="async">
+                                    <img src="<%= entry.photo_url %>" alt="<%= entry.photo_caption || ("Photo from " + (entry.project_name || "a Solomon Rise & Care project")) %>" loading="lazy" decoding="async">
                                 </div>
                             <% } %>
                             <div class="impact-project-copy">
