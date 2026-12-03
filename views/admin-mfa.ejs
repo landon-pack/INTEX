@@ -15,13 +15,21 @@
     <div class="sf-login-layout">
     <main class="sf-login">
         <p class="sf-object">Staff</p>
-        <h1>Authenticator app</h1>
+        <h1><%= setupSecret ? 'Set up your authenticator' : 'Authenticator code' %></h1>
         <% if (setupSecret) { %>
-        <p>First time only: add this account in Google Authenticator, Authy, or another TOTP app. Type the key below, or open the link on your phone.</p>
-        <p><strong><%= setupSecret %></strong></p>
-        <% if (otpauth) { %>
-        <p><a href="<%= otpauth %>">Add to authenticator app</a></p>
-        <% } %>
+        <p>Authenticator setup is required before you can sign in. On iPhone, the add-to-app link may not open, so use the setup key below.</p>
+        <p><strong>Account</strong><br><%= staffEmail %></p>
+        <p><strong>Setup key</strong><br><code id="mfa-setup-key"><%= setupSecret %></code></p>
+        <p><button class="sf-btn sf-btn-brand" type="button" id="copy-mfa-key" data-secret="<%= setupSecret %>">Copy setup key</button></p>
+        <p id="mfa-copy-status" role="status" aria-live="polite"></p>
+        <h2>On your iPhone</h2>
+        <ol>
+            <li>Open Google Authenticator or your preferred authenticator app.</li>
+            <li>Choose to add an account, then choose to enter a setup key manually.</li>
+            <li>Name it <strong>Solomon Rise &amp; Care</strong>, paste the setup key, and choose a time-based code.</li>
+            <li>Return here and enter the current six-digit code to finish setup.</li>
+        </ol>
+        <p>Keep this page open until the code is accepted. If Copy does not work, press and hold the setup key above to copy it.</p>
         <% } else { %>
         <p>Open your authenticator app and enter the six-digit code.</p>
         <% } %>
@@ -38,8 +46,9 @@
             </p>
             <p><button class="sf-btn sf-btn-brand" type="submit">Sign in</button></p>
         </form>
-        <p><a href="/admin">Back to email and password</a></p>
+        <% if (!setupSecret) { %><p><a href="/admin">Back to email and password</a></p><% } %>
     </main>
     </div>
+    <% if (setupSecret) { %><script src="/js/mfa-setup.js?v=copy-key-1"></script><% } %>
 </body>
 </html>

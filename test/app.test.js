@@ -163,17 +163,39 @@ function sidCookie(res) {
 async function loginField(base, email, password, remember) {
   const body = { email, password };
   if (remember) body.remember = 'yes';
-  const res = await fetch(`${base}/field/login`, {
+  const login = await fetch(`${base}/field/login`, {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams(body),
     redirect: 'manual'
   });
+  const initialCookie = cookieHeader(login);
+  const mfaPath = login.headers.get('location');
+  if (login.status === 302 && ['/admin/mfa', '/field/mfa'].includes(mfaPath)) {
+    const page = await fetch(`${base}${mfaPath}`, { headers: { cookie: initialCookie } });
+    const html = await page.text();
+    const codeMatch = html.match(/Test login code \(this computer only\): <strong>(\d{6})<\/strong>/);
+    if (codeMatch) {
+      const completed = await fetch(`${base}${mfaPath}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: initialCookie },
+        body: new URLSearchParams({ code: codeMatch[1] }),
+        redirect: 'manual'
+      });
+      const setCookie = sidCookie(completed);
+      return {
+        status: completed.status,
+        location: completed.headers.get('location'),
+        cookie: [initialCookie, cookieHeader(completed)].filter(Boolean).join('; '),
+        setCookie: setCookie || sidCookie(login)
+      };
+    }
+  }
   return {
-    status: res.status,
-    location: res.headers.get('location'),
-    cookie: cookieHeader(res),
-    setCookie: sidCookie(res)
+    status: login.status,
+    location: mfaPath,
+    cookie: initialCookie,
+    setCookie: sidCookie(login)
   };
 }
 
