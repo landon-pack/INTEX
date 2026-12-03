@@ -298,6 +298,10 @@ textarea {
     position: absolute;
     width: 1px;
     height: 1px;
+    min-height: 0;
+    padding: 0;
+    margin: 0;
+    border: 0;
     overflow: hidden;
     clip: rect(0, 0, 0, 0);
 }
@@ -437,7 +441,8 @@ textarea {
     html,
     body {
         height: 100%;
-        overflow: hidden;
+        /* Focus returning from the photo picker must not scroll the page. */
+        overflow: clip;
     }
 
     body {
@@ -451,6 +456,7 @@ textarea {
     .fl-phone {
         display: flex;
         flex-direction: column;
+        flex: 0 0 auto;
         width: 23.5rem;
         height: 50.5rem;
         max-height: calc(100vh - 2.5rem);
@@ -492,7 +498,11 @@ textarea {
 
     .fl-wrap,
     .fl-box {
+        /* Keep the hidden photo input inside the phone's scroll container. */
+        position: relative;
         flex: 1 1 auto;
+        min-height: 0;
+        min-width: 0;
         overflow: auto;
         max-width: none;
         margin: 0;
