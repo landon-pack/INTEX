@@ -2143,6 +2143,13 @@ async function fieldLists() {
     let db = getDb();
     let projects = await db("project").orderBy("project_name");
     let communities = await db("community").orderBy("community_name");
+    communities.forEach(function (community) {
+        let known = fieldWork.coordsForName(community.community_name);
+        if (known && (community.latitude == null || community.longitude == null)) {
+            community.latitude = known.latitude;
+            community.longitude = known.longitude;
+        }
+    });
     return { projects: projects, communities: communities };
 }
 
@@ -2321,17 +2328,32 @@ app.post("/field/api/photos", requireFieldStaff, function (req, res, next) {
         let meta = metas.find(function (row) {
             return Number(row.photo_order) === order;
         }) || metas[order - 1] || {};
-        let consentDate = meta.consent_date;
-        let personName = String(meta.person_first_name || "").trim();
-        let guardianName = String(meta.guardian_first_name || "").trim();
-        if (meta.consent_ok !== true || typeof meta.is_child !== "boolean" || !personName
-            || personName.length > 80 || guardianName.length > 80 || !validConsentDate(consentDate)) {
+        let consentRecords = Array.isArray(meta.consent_records) ? meta.consent_records : [];
+        if (!consentRecords.length && meta.person_first_name) {
+            consentRecords = [{
+                person_first_name: meta.person_first_name,
+                consent_date: meta.consent_date,
+                is_child: meta.is_child,
+                guardian_first_name: meta.guardian_first_name
+            }];
+        }
+        consentRecords = consentRecords.map(function (record) {
+            return {
+                person_first_name: String(record && record.person_first_name || "").trim(),
+                consent_date: record && record.consent_date,
+                is_child: record && record.is_child,
+                guardian_first_name: String(record && record.guardian_first_name || "").trim()
+            };
+        });
+        let consentRecorded = meta.consent_recorded === true || meta.consent_ok === true;
+        if (!consentRecorded || !consentRecords.length || consentRecords.some(function (record) {
+            return !record.person_first_name || record.person_first_name.length > 80
+                || typeof record.is_child !== "boolean" || record.guardian_first_name.length > 80
+                || !validConsentDate(record.consent_date)
+                || (record.is_child && !record.guardian_first_name);
+        })) {
             fs.unlink(req.file.path, function () {});
             return res.status(400).json({ error: "need consent" });
-        }
-        if (meta.is_child && !guardianName) {
-            fs.unlink(req.file.path, function () {});
-            return res.status(400).json({ error: "need guardian" });
         }
         let priorPhoto = await getDb()("entry_photo").where({ entry_id: entry.entry_id, photo_order: order }).first();
         if (priorPhoto) {
@@ -2362,13 +2384,15 @@ app.post("/field/api/photos", requireFieldStaff, function (req, res, next) {
                 photo_order: order,
                 photo_file_key: photoKey
             }).returning("photo_id");
-            await trx("photo_consent").insert({
-                photo_id: photo.photo_id,
-                person_first_name: personName,
-                consent_date: consentDate,
-                is_child: meta.is_child,
-                guardian_first_name: guardianName || null
-            });
+            await trx("photo_consent").insert(consentRecords.map(function (record) {
+                return {
+                    photo_id: photo.photo_id,
+                    person_first_name: record.person_first_name,
+                    consent_date: record.consent_date,
+                    is_child: record.is_child,
+                    guardian_first_name: record.is_child ? record.guardian_first_name : null
+                };
+            }));
             return photo.photo_id;
         });
         res.json({ ok: true, photo_id: photoId });

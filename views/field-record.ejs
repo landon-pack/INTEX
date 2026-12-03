@@ -7,7 +7,7 @@
     <title>Record</title>
     <link rel="manifest" href="/manifest-field.json">
     <link rel="apple-touch-icon" href="/icons/field-180.png">
-    <link rel="stylesheet" href="/css/field.css?v=shave-ice">
+    <link rel="stylesheet" href="/css/field.css?v=place-consent-flow-1">
     <link rel="icon" type="image/png" href="/images/shave-ice-mark.png">
 </head>
 <body>
@@ -22,7 +22,7 @@
         <p class="fl-kicker">New visit</p>
         <h1>Record</h1>
         <form id="record-form">
-            <p class="fl-combo">
+            <div class="fl-combo">
                 <label for="project_name">Project</label>
                 <span class="fl-hint">Tap the box, then pick a name or keep typing.</span>
                 <input id="project_name" name="project_name" required autocomplete="off" autocorrect="off" spellcheck="false">
@@ -32,18 +32,22 @@
                     <li data-id="<%= row.project_id %>"><%= row.project_name %></li>
                     <% }); %>
                 </ul>
-            </p>
-            <p class="fl-combo">
+            </div>
+            <div class="fl-combo">
                 <label for="place_name">Place</label>
-                <span class="fl-hint">Village or town. Tap to see names.</span>
+                <span class="fl-hint">Choose or type a place name, or use your location to find a nearby place and map pin.</span>
                 <input id="place_name" name="place_name" required autocomplete="off" autocorrect="off" spellcheck="false">
+                <div class="fl-place-tools">
+                    <button type="button" id="use-location">Use my location</button>
+                    <span id="location-status" role="status">Location is optional.</span>
+                </div>
                 <ul id="place-suggest" class="fl-suggest" hidden></ul>
                 <ul id="place-catalog" hidden>
                     <% (typeof communities !== "undefined" && communities ? communities : []).forEach(function (row) { %>
-                    <li data-id="<%= row.community_id %>"><%= row.community_name %></li>
+                    <li data-id="<%= row.community_id %>" data-latitude="<%= row.latitude == null ? "" : row.latitude %>" data-longitude="<%= row.longitude == null ? "" : row.longitude %>"><%= row.community_name %></li>
                     <% }); %>
                 </ul>
-            </p>
+            </div>
             <p>
                 <label for="entry_date">Date</label>
                 <span class="fl-hint">The day you were there. Change this if you are reporting late.</span>
@@ -72,14 +76,6 @@
                     <input type="number" id="monthly_revenue" name="monthly_revenue" min="0" step="0.01" inputmode="decimal">
                 </p>
             </div>
-            <div class="fl-loc">
-                <div>
-                    <span class="fl-label">Location</span>
-                    <span class="fl-hint">Only if the phone can share it</span>
-                    <p id="location-status">No location yet.</p>
-                </div>
-                <button type="button" id="use-location">Use my current location</button>
-            </div>
             <p>
                 <label for="note">Note</label>
                 <span class="fl-hint">Anything else about this visit</span>
@@ -96,6 +92,6 @@
         <p><a class="fl-btn fl-btn-back" href="/field">Back</a></p>
     </main>
     </div>
-    <script src="/js/field.js?v=consent-date"></script>
+    <script src="/js/field.js?v=place-consent-flow-1"></script>
 </body>
 </html>

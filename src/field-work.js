@@ -26,17 +26,17 @@ function coordsForName(name) {
 }
 
 function mapCoordsForEntry(entry) {
+    let lat = asNumber(entry && entry.latitude);
+    let lng = asNumber(entry && entry.longitude);
+    if (lat != null && lng != null) {
+        return { latitude: lat, longitude: lng };
+    }
     let named = coordsForName(entry && entry.community_name) || coordsForName(entry && entry.reported_place);
     if (named) return { latitude: named.latitude, longitude: named.longitude };
     let communityLat = asNumber(entry && entry.community_latitude);
     let communityLng = asNumber(entry && entry.community_longitude);
     if (communityLat != null && communityLng != null) {
         return { latitude: communityLat, longitude: communityLng };
-    }
-    let lat = asNumber(entry && entry.latitude);
-    let lng = asNumber(entry && entry.longitude);
-    if (lat != null && lng != null) {
-        return { latitude: lat, longitude: lng };
     }
     return null;
 }

@@ -4,6 +4,8 @@
     var photosDraft = [];
     var keptPhotos = [];
     var geo = { latitude: null, longitude: null };
+    var geoSelected = false;
+    var gpsPlaceName = null;
     var syncing = false;
     var editingId = "";
     var formLocked = false;
@@ -124,7 +126,9 @@
         for (i = 0; i < rows.length; i += 1) {
             items.push({
                 id: numOrNull(rows[i].getAttribute("data-id")),
-                name: String(rows[i].textContent || "").trim()
+                name: String(rows[i].textContent || "").trim(),
+                latitude: numOrNull(rows[i].getAttribute("data-latitude")),
+                longitude: numOrNull(rows[i].getAttribute("data-longitude"))
             });
         }
         return items;
@@ -142,6 +146,34 @@
             }
         }
         return null;
+    }
+
+    function nearestPlace(items, latitude, longitude) {
+        var best = null;
+        var bestDistance = Infinity;
+        var latRadians = latitude * Math.PI / 180;
+        var i;
+        var dLat;
+        var dLng;
+        var a;
+        var distance;
+        for (i = 0; i < items.length; i += 1) {
+            if (items[i].latitude == null || items[i].longitude == null) {
+                continue;
+            }
+            dLat = (items[i].latitude - latitude) * Math.PI / 180;
+            dLng = (items[i].longitude - longitude) * Math.PI / 180;
+            a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                + Math.cos(latRadians) * Math.cos(items[i].latitude * Math.PI / 180)
+                * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+            a = Math.min(1, Math.max(0, a));
+            distance = 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            if (distance < bestDistance) {
+                best = items[i];
+                bestDistance = distance;
+            }
+        }
+        return bestDistance <= 30 ? best : null;
     }
 
     function rankMatch(name, query) {
@@ -205,6 +237,7 @@
                     return function (event) {
                         event.preventDefault();
                         input.value = picked;
+                        input.dispatchEvent(new Event("input", { bubbles: true }));
                         hide();
                     };
                 }(item.name));
@@ -282,6 +315,13 @@
                 return {
                     photo_order: p.photo_order,
                     mime: p.mime,
+                    consent_recorded: p.consent_recorded === true || p.consent_ok === true,
+                    consent_records: Array.isArray(p.consent_records) ? p.consent_records : (p.consent_ok && p.person_first_name ? [{
+                        person_first_name: p.person_first_name,
+                        consent_date: p.consent_date,
+                        is_child: p.is_child === true,
+                        guardian_first_name: p.guardian_first_name || ""
+                    }] : []),
                     consent_ok: p.consent_ok,
                     consent_date: p.consent_date,
                     is_child: p.is_child,
@@ -339,7 +379,7 @@
         var chain = Promise.resolve();
         list.forEach(function (photo) {
             chain = chain.then(function () {
-                if (!photo.blob || !photo.consent_ok) {
+                if (!photo.blob || !(photo.consent_recorded === true || photo.consent_ok === true)) {
                     return;
                 }
                 var body = new FormData();
@@ -615,23 +655,6 @@
         img.src = url;
     }
 
-    function radioGroup(name, legend) {
-        var wrap = document.createElement("div");
-        var title = document.createElement("p");
-        var row = document.createElement("div");
-        var yesId = name + "-yes";
-        var noId = name + "-no";
-        title.className = "fl-label";
-        title.textContent = legend;
-        row.className = "fl-yesno";
-        row.innerHTML =
-            "<label for=\"" + yesId + "\"><input type=\"radio\" id=\"" + yesId + "\" name=\"" + name + "\" value=\"yes\"> Yes</label>" +
-            "<label for=\"" + noId + "\"><input type=\"radio\" id=\"" + noId + "\" name=\"" + name + "\" value=\"no\"> No</label>";
-        wrap.appendChild(title);
-        wrap.appendChild(row);
-        return wrap;
-    }
-
     function queryValue(name) {
         var params = new URLSearchParams(window.location.search);
         return params.get(name) || "";
@@ -649,13 +672,6 @@
 
     function hasCoord(value) {
         return value !== null && value !== undefined && value !== "" && !isNaN(Number(value));
-    }
-
-    function setRadio(name, value) {
-        var el = document.querySelector("input[name=\"" + name + "\"][value=\"" + value + "\"]");
-        if (el) {
-            el.checked = true;
-        }
     }
 
     function nextPhotoOrder() {
@@ -724,8 +740,10 @@
         if (hasCoord(row.latitude) && hasCoord(row.longitude)) {
             geo.latitude = Number(row.latitude);
             geo.longitude = Number(row.longitude);
+            geoSelected = true;
+            gpsPlaceName = String(row.place_name || "").trim() || null;
             if (locStatus) {
-                locStatus.textContent = "Got it. " + geo.latitude.toFixed(4) + ", " + geo.longitude.toFixed(4);
+                locStatus.textContent = "Location saved for this visit.";
             }
         }
         photos = row.photos || [];
@@ -757,101 +775,243 @@
         var list = document.getElementById("photo-list");
         var card = document.createElement("div");
         var img = document.createElement("img");
-        var nameLabel = document.createElement("label");
-        var nameInput = document.createElement("input");
+        var consentWrap = document.createElement("p");
+        var consentLabel = document.createElement("label");
+        var consentRecordedInput = document.createElement("input");
+        var recordsBox = document.createElement("div");
+        var recordsList = document.createElement("ul");
+        var addConsentButton = document.createElement("button");
+        var removePhotoButton = document.createElement("button");
+        var dialog = document.createElement("dialog");
+        var dialogHeading = document.createElement("h2");
+        var dialogHint = document.createElement("p");
+        var personLabel = document.createElement("label");
+        var personInput = document.createElement("input");
+        var minorLabel = document.createElement("label");
+        var minorInput = document.createElement("input");
         var guardWrap = document.createElement("div");
         var guardLabel = document.createElement("label");
         var guardInput = document.createElement("input");
         var order = nextPhotoOrder();
         var consentDateLabel = document.createElement("label");
         var consentDateInput = document.createElement("input");
-        var consentName;
-        var childName;
+        var error = document.createElement("p");
+        var dialogActions = document.createElement("div");
+        var saveConsentButton = document.createElement("button");
+        var cancelConsentButton = document.createElement("button");
+        var consentRecords = [];
         var preview;
+        var photoItem;
+        var i;
         if (saved && saved.photo_order !== null && saved.photo_order !== undefined && saved.photo_order !== "") {
             order = Number(saved.photo_order);
         }
-        consentName = "consent_" + order;
-        childName = "child_" + order;
         preview = URL.createObjectURL(blob);
 
         card.className = "fl-photo";
         img.src = preview;
         img.alt = "Photo";
-        nameLabel.textContent = "Name";
-        nameLabel.setAttribute("for", "person_" + order);
-        nameInput.id = "person_" + order;
-        nameInput.type = "text";
-        nameInput.autocomplete = "name";
-        nameInput.maxLength = 80;
+        consentWrap.className = "fl-check fl-consent-check";
+        consentLabel.htmlFor = "consent-recorded-" + order;
+        consentRecordedInput.id = consentLabel.htmlFor;
+        consentRecordedInput.type = "checkbox";
+        consentRecordedInput.checked = !!(saved && (saved.consent_recorded === true || saved.consent_ok === true));
+        consentLabel.appendChild(consentRecordedInput);
+        consentLabel.appendChild(document.createTextNode("Consent recorded for all people in the photo?"));
+        consentWrap.appendChild(consentLabel);
+        recordsBox.className = "fl-consent-records";
+        recordsBox.setAttribute("aria-live", "polite");
+        addConsentButton.type = "button";
+        addConsentButton.className = "fl-btn fl-btn-consent";
+        addConsentButton.textContent = "Add a new consent form";
+        removePhotoButton.type = "button";
+        removePhotoButton.className = "fl-btn fl-btn-remove-photo";
+        removePhotoButton.textContent = "Remove photo";
+
+        dialog.className = "fl-consent-dialog";
+        dialog.setAttribute("aria-labelledby", "photo-consent-title-" + order);
+        dialogHeading.id = "photo-consent-title-" + order;
+        dialogHeading.textContent = "Photo consent form";
+        dialogHint.className = "fl-hint";
+        dialogHint.textContent = "Record one form for each person shown in this photo.";
+        personLabel.htmlFor = "person-name-" + order;
+        personLabel.textContent = "Name of person in the photo";
+        personInput.id = personLabel.htmlFor;
+        personInput.type = "text";
+        personInput.autocomplete = "name";
+        personInput.maxLength = 80;
+        minorLabel.className = "fl-minor-check";
+        minorInput.id = "person-minor-" + order;
+        minorInput.type = "checkbox";
+        minorLabel.htmlFor = minorInput.id;
+        minorLabel.appendChild(minorInput);
+        minorLabel.appendChild(document.createTextNode("This person is a minor"));
         consentDateLabel.textContent = "Date consent was given";
-        consentDateLabel.htmlFor = "consent_date_" + order;
+        consentDateLabel.htmlFor = "consent-date-" + order;
         consentDateInput.id = consentDateLabel.htmlFor;
         consentDateInput.type = "date";
+        consentDateInput.max = todayStr();
+        consentDateInput.value = todayStr();
         guardWrap.hidden = true;
-        guardLabel.textContent = "Name of guardian who gave consent";
-        guardLabel.setAttribute("for", "guard_" + order);
-        guardInput.id = "guard_" + order;
+        guardLabel.textContent = "Name of parent or guardian";
+        guardLabel.htmlFor = "guardian-name-" + order;
+        guardInput.id = guardLabel.htmlFor;
         guardInput.type = "text";
+        guardInput.autocomplete = "name";
         guardInput.maxLength = 80;
+        error.className = "fl-err";
+        error.setAttribute("role", "alert");
+        error.hidden = true;
+        dialogActions.className = "fl-consent-actions";
+        saveConsentButton.type = "button";
+        saveConsentButton.className = "fl-btn fl-btn-main";
+        saveConsentButton.textContent = "Save consent form";
+        cancelConsentButton.type = "button";
+        cancelConsentButton.className = "fl-btn";
+        cancelConsentButton.textContent = "Cancel";
 
         card.appendChild(img);
-        card.appendChild(nameLabel);
-        card.appendChild(nameInput);
-        card.appendChild(radioGroup(consentName, "Did the person or their guardian agree to public use?"));
-        card.appendChild(consentDateLabel);
-        card.appendChild(consentDateInput);
-        card.appendChild(radioGroup(childName, "Is this person a child?"));
+        card.appendChild(consentWrap);
+        card.appendChild(recordsBox);
+        card.appendChild(addConsentButton);
+        card.appendChild(removePhotoButton);
         guardWrap.appendChild(guardLabel);
         guardWrap.appendChild(guardInput);
-        card.appendChild(guardWrap);
+        dialog.appendChild(dialogHeading);
+        dialog.appendChild(dialogHint);
+        dialog.appendChild(personLabel);
+        dialog.appendChild(personInput);
+        dialog.appendChild(minorLabel);
+        dialog.appendChild(guardWrap);
+        dialog.appendChild(consentDateLabel);
+        dialog.appendChild(consentDateInput);
+        dialog.appendChild(error);
+        dialogActions.appendChild(saveConsentButton);
+        dialogActions.appendChild(cancelConsentButton);
+        dialog.appendChild(dialogActions);
+        card.appendChild(dialog);
         list.appendChild(card);
+        dialog.addEventListener("keydown", function (event) {
+            if (event.key === "Enter" && [personInput, guardInput, consentDateInput].indexOf(event.target) !== -1) {
+                event.preventDefault();
+                saveConsentButton.click();
+            }
+        });
 
-        var childInputs = card.querySelectorAll("input[name=\"" + childName + "\"]");
-        var i;
-        for (i = 0; i < childInputs.length; i += 1) {
-            childInputs[i].addEventListener("change", function () {
-                guardWrap.hidden = this.value !== "yes";
+        if (saved && Array.isArray(saved.consent_records)) {
+            consentRecords = saved.consent_records.map(function (record) {
+                return {
+                    person_first_name: String(record.person_first_name || "").trim(),
+                    consent_date: record.consent_date || "",
+                    is_child: record.is_child === true,
+                    guardian_first_name: String(record.guardian_first_name || "").trim()
+                };
+            });
+        } else if (saved && saved.consent_ok && saved.person_first_name) {
+            consentRecords.push({
+                person_first_name: String(saved.person_first_name).trim(),
+                consent_date: saved.consent_date || "",
+                is_child: saved.is_child === true,
+                guardian_first_name: String(saved.guardian_first_name || "").trim()
             });
         }
 
-        if (saved) {
-            nameInput.value = saved.person_first_name || "";
-            consentDateInput.value = saved.consent_date || "";
-            if (saved.consent_ok) {
-                setRadio(consentName, "yes");
+        function renderConsentRecords() {
+            recordsBox.innerHTML = "";
+            if (!consentRecords.length) {
+                recordsBox.textContent = "No consent forms added yet.";
+                return;
             }
-            if (saved.is_child) {
-                setRadio(childName, "yes");
-                guardWrap.hidden = false;
-                guardInput.value = saved.guardian_first_name || "";
-            } else {
-                setRadio(childName, "no");
+            recordsList.innerHTML = "";
+            consentRecords.forEach(function (record, index) {
+                var row = document.createElement("li");
+                var summary = document.createElement("span");
+                var removeRecordButton = document.createElement("button");
+                summary.textContent = record.person_first_name + (record.is_child ? " (minor; guardian: " + record.guardian_first_name + ")" : "") + " · consent " + record.consent_date;
+                removeRecordButton.type = "button";
+                removeRecordButton.textContent = "Remove";
+                removeRecordButton.setAttribute("aria-label", "Remove consent form for " + record.person_first_name);
+                removeRecordButton.addEventListener("click", function () {
+                    consentRecords.splice(index, 1);
+                    renderConsentRecords();
+                });
+                row.appendChild(summary);
+                row.appendChild(removeRecordButton);
+                recordsList.appendChild(row);
             }
+            recordsBox.appendChild(recordsList);
         }
 
-        photosDraft.push({
+        renderConsentRecords();
+        addConsentButton.addEventListener("click", function () {
+            error.hidden = true;
+            personInput.value = "";
+            minorInput.checked = false;
+            guardInput.value = "";
+            guardWrap.hidden = true;
+            consentDateInput.value = todayStr();
+            if (typeof dialog.showModal === "function") {
+                dialog.showModal();
+            } else {
+                dialog.setAttribute("open", "open");
+            }
+            personInput.focus();
+        });
+        minorInput.addEventListener("change", function () {
+            guardWrap.hidden = !minorInput.checked;
+        });
+        cancelConsentButton.addEventListener("click", function () {
+            if (typeof dialog.close === "function") dialog.close();
+            else dialog.removeAttribute("open");
+        });
+        saveConsentButton.addEventListener("click", function () {
+            var personName = personInput.value.trim();
+            var guardianName = guardInput.value.trim();
+            if (!personName || personName.length > 80 || !consentDateInput.value || consentDateInput.value > todayStr()) {
+                error.textContent = "Enter the person's name and the date consent was given.";
+                error.hidden = false;
+                return;
+            }
+            if (minorInput.checked && (!guardianName || guardianName.length > 80)) {
+                error.textContent = "Enter the name of the parent or guardian who gave consent.";
+                error.hidden = false;
+                return;
+            }
+            consentRecords.push({
+                person_first_name: personName,
+                consent_date: consentDateInput.value,
+                is_child: minorInput.checked,
+                guardian_first_name: minorInput.checked ? guardianName : ""
+            });
+            renderConsentRecords();
+            if (typeof dialog.close === "function") dialog.close();
+            else dialog.removeAttribute("open");
+        });
+
+        photoItem = {
             photo_order: order,
             blob: blob,
             mime: "image/jpeg",
             card: card,
-            nameInput: nameInput,
-            guardInput: guardInput,
-            consentName: consentName,
-            consentDateInput: consentDateInput,
-            childName: childName
+            consentRecordedInput: consentRecordedInput,
+            consentRecords: consentRecords
+        };
+        photosDraft.push(photoItem);
+        removePhotoButton.addEventListener("click", function () {
+            var photoIndex = photosDraft.indexOf(photoItem);
+            if (photoIndex !== -1) photosDraft.splice(photoIndex, 1);
+            URL.revokeObjectURL(preview);
+            card.remove();
         });
-    }
-
-    function radioValue(name) {
-        var el = document.querySelector("input[name=\"" + name + "\"]:checked");
-        return el ? el.value : "";
     }
 
     function setupRecord() {
         var form = document.getElementById("record-form");
         var dateField = document.getElementById("entry_date");
         var add = document.getElementById("add-photo");
+        var placeInput = document.getElementById("place_name");
+        var locBtn = document.getElementById("use-location");
+        var locStatus = document.getElementById("location-status");
         var projects;
         var places;
         if (!form) {
@@ -859,6 +1019,19 @@
         }
         projects = setupCombo("project_name", "project-catalog", "project-suggest");
         places = setupCombo("place_name", "place-catalog", "place-suggest");
+        if (placeInput) {
+            placeInput.addEventListener("input", function () {
+                if (geoSelected && !sameLabel(placeInput.value, gpsPlaceName)) {
+                    geo.latitude = null;
+                    geo.longitude = null;
+                    geoSelected = false;
+                    gpsPlaceName = null;
+                    if (locStatus) locStatus.textContent = "Map pin will use the selected place.";
+                } else if (!geoSelected && placeInput.value.trim() && locStatus) {
+                    locStatus.textContent = "Map pin will use this place's saved location, when available.";
+                }
+            });
+        }
         editingId = queryValue("id");
         if (dateField) {
             if (!editingId && !dateField.value) {
@@ -877,26 +1050,34 @@
                 }
             });
         }
-        var locBtn = document.getElementById("use-location");
-        var locStatus = document.getElementById("location-status");
         if (locBtn) {
             locBtn.addEventListener("click", function () {
                 if (!navigator.geolocation) {
                     if (locStatus) {
-                        locStatus.textContent = "Could not get location. Try again.";
+                        locStatus.textContent = "Location is unavailable on this device. Choose a place from the list.";
                     }
                     return;
                 }
+                locBtn.disabled = true;
+                if (locStatus) locStatus.textContent = "Finding your location…";
                 navigator.geolocation.getCurrentPosition(function (pos) {
                     geo.latitude = pos.coords.latitude;
                     geo.longitude = pos.coords.longitude;
+                    geoSelected = true;
+                    var nearby = nearestPlace(places, geo.latitude, geo.longitude);
+                    gpsPlaceName = nearby ? nearby.name : null;
+                    if (nearby && placeInput) placeInput.value = nearby.name;
                     if (locStatus) {
-                        locStatus.textContent = "Got it. " + pos.coords.latitude.toFixed(4) + ", " + pos.coords.longitude.toFixed(4);
+                        locStatus.textContent = nearby
+                            ? "Nearby place set to " + nearby.name + ". Location pin saved."
+                            : "Location pin saved. No nearby listed place matched; choose or type the place.";
                     }
+                    locBtn.disabled = false;
                 }, function () {
                     if (locStatus) {
-                        locStatus.textContent = "Could not get location. Try again.";
+                        locStatus.textContent = "Could not get location. Choose a place from the list or try again.";
                     }
+                    locBtn.disabled = false;
                 }, {
                     enableHighAccuracy: false,
                     timeout: 8000,
@@ -931,16 +1112,9 @@
             for (i = 0; i < keptPhotos.length; i += 1) {
                 photos.push(keptPhotos[i]);
             }
-            // Only include newly staged photos with recorded consent and guardian details when needed.
+            // Keep a photo only after confirming consent and saving one form per person shown.
             photosDraft.forEach(function (item) {
-                var consent = radioValue(item.consentName);
-                var child = radioValue(item.childName) === "yes";
-                var name = item.nameInput.value.trim();
-                var guardian = child ? item.guardInput.value.trim() : "";
-                if (consent !== "yes") {
-                    return;
-                }
-                if (!name || !item.consentDateInput.value || radioValue(item.childName) === "" || (child && !guardian)) {
+                if (!item.consentRecordedInput.checked || !item.consentRecords.length) {
                     blocked = true;
                     return;
                 }
@@ -948,15 +1122,19 @@
                     photo_order: item.photo_order,
                     blob: item.blob,
                     mime: item.mime,
-                    consent_ok: true,
-                    consent_date: item.consentDateInput.value,
-                    is_child: child,
-                    person_first_name: name,
-                    guardian_first_name: guardian
+                    consent_recorded: true,
+                    consent_records: item.consentRecords.map(function (record) {
+                        return {
+                            person_first_name: record.person_first_name,
+                            consent_date: record.consent_date,
+                            is_child: record.is_child,
+                            guardian_first_name: record.guardian_first_name
+                        };
+                    })
                 });
             });
             if (blocked) {
-                window.alert("For each photo, enter the name and consent date. If the person is a child, enter the name of the guardian who consented.");
+                window.alert("For each photo, confirm consent is recorded for everyone shown and add a consent form for each person. A minor needs a parent or guardian name.");
                 return;
             }
             var projectName = form.project_name.value.trim();
