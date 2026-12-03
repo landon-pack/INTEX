@@ -246,6 +246,7 @@ async function createAppTables(db) {
         table.string("page_name").notNullable();
         table.string("page_kind").notNullable();
         table.integer("published_version_id");
+        table.boolean("in_menu").notNullable().defaultTo(false);
     });
 
     await createTable(db, "page_version", function (table) {
@@ -273,6 +274,16 @@ async function createAppTables(db) {
         table.string("button_link");
         table.integer("source_entry_id").references("entry_id").inTable("field_entry");
         table.unique(["page_version_id", "block_order"]);
+    });
+
+    await createTable(db, "site_media", function (table) {
+        table.increments("site_media_id");
+        table.text("file_key").notNullable().unique();
+        table.text("original_name").notNullable();
+        table.string("mime_type", 80).notNullable();
+        table.integer("byte_size").notNullable();
+        table.integer("uploaded_by").notNullable().references("staff_id").inTable("staff");
+        table.timestamp("uploaded_at").defaultTo(db.fn.now());
     });
 
     await createTable(db, "organization", function (table) {
@@ -330,6 +341,10 @@ async function createAppTables(db) {
         table.integer("owner_staff_id").references("staff_id").inTable("staff");
         table.integer("current_status_id").notNullable().references("crm_status_id").inTable("crm_status");
         table.timestamp("created_at").defaultTo(db.fn.now());
+        table.text("email_draft_subject");
+        table.text("email_draft_body");
+        table.timestamp("email_draft_at");
+        table.timestamp("email_sent_at");
     });
 
     await createTable(db, "prospect_pillar", function (table) {
@@ -370,6 +385,20 @@ async function createAppTables(db) {
         table.timestamp("occurred_at").notNullable().defaultTo(db.fn.now());
         table.text("details");
     });
+
+    await createTable(db, "partner_suggestion", function (table) {
+        table.increments("suggestion_id");
+        table.string("organization_name").notNullable();
+        table.string("website");
+        table.string("location");
+        table.text("mission_summary");
+        table.text("alignment_reason");
+        table.text("partnership_idea");
+        table.string("contact_hint");
+        table.string("search_focus");
+        table.integer("generated_by").references("staff_id").inTable("staff");
+        table.timestamp("generated_at").notNullable().defaultTo(db.fn.now());
+    });
 }
 
 async function addColumnIfMissing(db, tableName, column, build) {
@@ -402,6 +431,21 @@ async function migrateFieldColumns(db) {
     });
     await addColumnIfMissing(db, "community", "longitude", function (table) {
         table.decimal("longitude", 9, 6);
+    });
+    await addColumnIfMissing(db, "page", "in_menu", function (table) {
+        table.boolean("in_menu").notNullable().defaultTo(false);
+    });
+    await addColumnIfMissing(db, "prospect", "email_draft_subject", function (table) {
+        table.text("email_draft_subject");
+    });
+    await addColumnIfMissing(db, "prospect", "email_draft_body", function (table) {
+        table.text("email_draft_body");
+    });
+    await addColumnIfMissing(db, "prospect", "email_draft_at", function (table) {
+        table.timestamp("email_draft_at");
+    });
+    await addColumnIfMissing(db, "prospect", "email_sent_at", function (table) {
+        table.timestamp("email_sent_at");
     });
 }
 

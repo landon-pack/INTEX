@@ -8,6 +8,7 @@
     var editingId = "";
     var formLocked = false;
     var loadedEntry = null;
+    var MAX_PHOTO_BYTES = 3 * 1024 * 1024;
 
     // Assign the visit ID before going online so a retry can refer to the same visit.
     function newId() {
@@ -597,12 +598,12 @@
             ctx.drawImage(img, 0, 0, w, h);
             canvas.toBlob(function (blob) {
                 URL.revokeObjectURL(url);
-                if (blob && blob.size <= 1000000) {
+                if (blob && blob.size <= MAX_PHOTO_BYTES) {
                     done(blob);
                     return;
                 }
                 canvas.toBlob(function (small) {
-                    done(small && small.size <= 1000000 ? small : null);
+                    done(small && small.size <= MAX_PHOTO_BYTES ? small : null);
                 }, "image/jpeg", 0.5);
             }, "image/jpeg", 0.7);
         };
@@ -900,7 +901,9 @@
                 compressPhoto(file, function (blob) {
                     if (blob) {
                         addPhotoCard(blob);
+                        return;
                     }
+                    window.alert("That photo could not be added. Use a JPEG up to 3 MB.");
                 });
             });
         }

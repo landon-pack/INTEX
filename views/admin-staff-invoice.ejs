@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pay period invoice</title>
+    <link rel="stylesheet" href="/css/staff.css?v=shave-ice">
+</head>
+<body>
+    <header class="sf-global">
+        <a class="sf-mark" href="/admin/prospects"><img class="sf-badge" src="/images/shave-ice-mark.png" width="48" height="48" alt=""><span>Solomon Rise &amp; Care<small>STAFF</small></span></a>
+        <div class="sf-account">
+            <div class="sf-account-top">
+                <p class="sf-who"><%= staff.name %></p>
+                <a class="sf-launch" href="/field">Launch field app</a>
+            </div>
+            <a class="sf-logout" href="/admin/logout">Log out</a>
+            <a class="sf-home-link" href="/">Back to Home</a>
+        </div>
+    </header>
+    <nav class="sf-appnav" aria-label="Staff">
+        <a href="/admin/prospects">Inquiries</a>
+        <% if (staff.role === "admin") { %>
+        <a href="/admin/pages">Pages</a>
+        <% } %>
+        <% if (staff.role === "admin" || staff.role === "editor") { %>
+        <a href="/admin/entries">Entries</a>
+        <a href="/admin/conflicts">Conflicts</a>
+        <% } %>
+        <% if (staff.role === "admin") { %>
+        <a href="/admin/staff" aria-current="page">Staff</a>
+        <a href="/admin/partners">Potential partners</a>
+        <% } %>
+    </nav>
+    <main class="sf-workspace">
+        <div class="sf-page-layout">
+        <div class="sf-page-content">
+            <section class="sf-panel">
+                <p class="sf-object">Staff</p>
+                <h1>Invoice for pay period</h1>
+                <form class="sf-form" action="/admin/staff/invoice" method="get">
+                    <p>
+                        <label for="start">Start date</label><br>
+                        <input type="date" id="start" name="start" value="<%= start %>" required>
+                    </p>
+                    <p>
+                        <label for="end">End date</label><br>
+                        <input type="date" id="end" name="end" value="<%= end %>" required>
+                    </p>
+                    <p class="sf-toolbar">
+                        <button class="sf-btn sf-btn-brand" type="submit">Create invoice</button>
+                        <a class="sf-btn" href="/admin/staff">Back to staff</a>
+                    </p>
+                </form>
+                <% if (showResults && message) { %>
+                <p><%= message %></p>
+                <% } %>
+                <% if (showResults && rows.length) { %>
+                <div class="sf-table-wrap">
+                    <table class="sf-grid">
+                        <thead>
+                            <tr>
+                                <th>Staff</th>
+                                <th>Hours in period</th>
+                                <th>Hourly wage</th>
+                                <th>Amount owed</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% rows.forEach(function (row) { %>
+                            <tr>
+                                <td><%= row.name %></td>
+                                <td><%= row.hours %></td>
+                                <td><% if (row.wageMissing) { %>Wage is missing<% } else { %><%= row.wage %> <%= row.currency %><% } %></td>
+                                <td><% if (row.wageMissing) { %>Wage is missing<% } else { %><%= row.amount %> <%= row.currency %><% } %></td>
+                            </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                </div>
+                <% if (totals.length) { %>
+                <% totals.forEach(function (item) { %>
+                <p>Grand total: <%= item.amount %> <%= item.currency %></p>
+                <% }); %>
+                <% } else { %>
+                <p>Grand total: wage is missing</p>
+                <% } %>
+                <% } %>
+            </section>
+        </div>
+        </div>
+    </main>
+</body>
+</html>

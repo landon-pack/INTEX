@@ -33,6 +33,7 @@
                 <a class="sf-launch" href="/field">Launch field app</a>
             </div>
             <a class="sf-logout" href="/admin/logout">Log out</a>
+            <a class="sf-home-link" href="/">Back to Home</a>
         </div>
     </header>
     <nav class="sf-appnav" aria-label="Staff">
@@ -46,13 +47,11 @@
         <% } %>
         <% if (staff.role === "admin") { %>
         <a href="/admin/staff">Staff</a>
+        <a href="/admin/partners">Potential partners</a>
         <% } %>
     </nav>
     <main class="sf-workspace">
         <div class="sf-page-layout">
-            <div class="sf-page-side">
-                <a class="sf-home-link" href="/">&larr; Back to Home</a>
-            </div>
             <div class="sf-page-content">
         <section class="sf-highlight">
             <p class="sf-object">Inquiry</p>
@@ -140,6 +139,40 @@
 
             <div>
                 <section class="sf-panel">
+                    <h2>Drafted email</h2>
+                    <% if (draftSent) { %><p class="sf-flash">Email sent.</p><% } %>
+                    <% if (draftError === "nokey") { %><p class="sf-flash">Set GEMINI_API_KEY on the server, then try again.</p><% } %>
+                    <% if (draftError === "draft") { %><p class="sf-flash">Gemini could not draft this email. Try again.</p><% } %>
+                    <% if (draftError === "nosmtp") { %><p class="sf-flash">Email was not sent because mail is not configured, or sending failed.</p><% } %>
+                    <% if (draftError === "noconsent") { %><p class="sf-flash">This person did not consent to contact.</p><% } %>
+                    <% if (draftError === "noemail") { %><p class="sf-flash">This inquiry has no email address.</p><% } %>
+                    <% if (draftError === "empty") { %><p class="sf-flash">Write or draft a message before sending.</p><% } %>
+                    <p><span class="sf-field-label">To</span><%= prospect.email || "—" %></p>
+                    <% if (prospect.email_sent_at) { %>
+                    <p class="sf-meta">Last sent <%= prospect.email_sent_at %>.</p>
+                    <% } %>
+                    <% if (!hasGeminiKey) { %>
+                    <p class="sf-meta">This computer does not have a Gemini API key yet. Add GEMINI_API_KEY, restart the app, then draft an email.</p>
+                    <% } %>
+                    <% if (canEdit) { %>
+                    <form class="sf-form" action="/admin/prospects/<%= prospect.prospect_id %>/draft-email" method="post">
+                        <button class="sf-btn sf-btn-brand" type="submit"><%= prospect.email_draft_body ? "Draft again" : "Draft email" %></button>
+                    </form>
+                    <form class="sf-form" action="/admin/prospects/<%= prospect.prospect_id %>/send-email" method="post">
+                        <label for="email_subject">Subject</label>
+                        <input type="text" id="email_subject" name="subject" value="<%= prospect.email_draft_subject || "" %>">
+                        <label for="email_body">Message</label>
+                        <textarea id="email_body" name="body" rows="10"><%= prospect.email_draft_body || "" %></textarea>
+                        <button class="sf-btn sf-btn-brand" type="submit">Send</button>
+                    </form>
+                    <% } else if (prospect.email_draft_body) { %>
+                    <p><span class="sf-field-label">Subject</span><%= prospect.email_draft_subject || "—" %></p>
+                    <p><%= prospect.email_draft_body %></p>
+                    <% } else { %>
+                    <p>No draft yet.</p>
+                    <% } %>
+                </section>
+                <section class="sf-panel" style="margin-top: 0.75rem;">
                     <h2>Activity</h2>
                     <% if (canEdit) { %>
                     <form class="sf-form" action="/admin/prospects/<%= prospect.prospect_id %>/notes" method="post">

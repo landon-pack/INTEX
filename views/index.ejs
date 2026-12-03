@@ -66,8 +66,7 @@ let aboutCta = pick("cta", 3);
         let liveStats = live ? [
             { heading: String(impactTotals.people_served), text: "people served" },
             { heading: String(impactTotals.employees), text: "local employees" },
-            { heading: String(impactTotals.hours_worked), text: "hours worked" },
-            { heading: String(impactTotals.monthly_revenue), text: "monthly revenue recorded (SBD)" }
+            { heading: String(impactTotals.hours_worked), text: "hours worked" }
         ] : null;
         %>
         <h2><%= live ? ("Results as of " + impactTotals.as_of) : (resultsHeading.heading || "Results as of November 2026") %></h2>

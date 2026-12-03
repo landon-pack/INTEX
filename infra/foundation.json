@@ -570,6 +570,101 @@
         ]
       }
     },
+    "FieldPhotoBucket": {
+      "Type": "AWS::S3::Bucket",
+      "Properties": {
+        "BucketName": {
+          "Fn::Sub": "intex-field-photos-${AWS::AccountId}-${AWS::Region}"
+        },
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "IgnorePublicAcls": true,
+          "BlockPublicPolicy": true,
+          "RestrictPublicBuckets": true
+        },
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": {
+                "SSEAlgorithm": "AES256"
+              }
+            }
+          ]
+        },
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "intex-field-photos"
+          },
+          {
+            "Key": "Project",
+            "Value": "INTEX"
+          }
+        ]
+      },
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "FieldPhotoBucketPolicy": {
+      "Type": "AWS::S3::BucketPolicy",
+      "Properties": {
+        "Bucket": {
+          "Ref": "FieldPhotoBucket"
+        },
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Deny",
+              "Principal": "*",
+              "Action": "s3:*",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "FieldPhotoBucket",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Sub": "${FieldPhotoBucket.Arn}/*"
+                }
+              ],
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "FieldPhotoAccess": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyName": "intex-field-photo-access",
+        "Roles": [
+          {
+            "Ref": "InstanceRole"
+          }
+        ],
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Action": [
+                "s3:GetObject",
+                "s3:PutObject"
+              ],
+              "Resource": {
+                "Fn::Sub": "${FieldPhotoBucket.Arn}/uploads/field/*"
+              }
+            }
+          ]
+        }
+      }
+    },
     "ArtifactBucket": {
       "Type": "AWS::S3::Bucket",
       "Properties": {
@@ -1025,6 +1120,11 @@
     "ArtifactBucket": {
       "Value": {
         "Ref": "ArtifactBucket"
+      }
+    },
+    "FieldPhotoBucket": {
+      "Value": {
+        "Ref": "FieldPhotoBucket"
       }
     },
     "GitHubDeployRoleArn": {

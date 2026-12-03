@@ -403,7 +403,14 @@ h2 {
     gap: 1rem;
 }
 
+.page-cards {
+    display: grid;
+    align-items: stretch;
+    gap: 1rem;
+}
+
 .pillars > *,
+.page-cards > *,
 .card,
 .photo {
     min-width: 0;
@@ -1035,6 +1042,10 @@ img {
     .portrait {
         grid-template-columns: 16rem 1fr;
     }
+
+    .page-cards:not([data-count="1"]) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 @media (min-width: 640px) {
@@ -1046,6 +1057,10 @@ img {
 @media (min-width: 900px) {
     .stats,
     .pillars {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .page-cards[data-count="3"] {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }

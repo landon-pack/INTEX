@@ -15,6 +15,7 @@
                 <a class="sf-launch" href="/field">Launch field app</a>
             </div>
             <a class="sf-logout" href="/admin/logout">Log out</a>
+            <a class="sf-home-link" href="/">Back to Home</a>
         </div>
     </header>
     <nav class="sf-appnav" aria-label="Staff">
@@ -28,13 +29,11 @@
         <% } %>
         <% if (staff.role === "admin") { %>
         <a href="/admin/staff">Staff</a>
+        <a href="/admin/partners">Potential partners</a>
         <% } %>
     </nav>
     <main class="sf-workspace">
         <div class="sf-page-layout">
-            <div class="sf-page-side">
-                <a class="sf-home-link" href="/">&larr; Back to Home</a>
-            </div>
             <div class="sf-page-content">
         <section class="sf-list-head">
             <p class="sf-object">Field</p>

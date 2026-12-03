@@ -1,4 +1,3 @@
-// Class-style Express app: requires at the top, then helpers, then app.get / app.post.
 // Every database call goes through Knex (getDb). We do not use the pg client directly.
 let express = require("express");
 let app = express();
@@ -8,8 +7,11 @@ let session = require("express-session");
 let multer = require("multer");
 let fs = require("fs");
 let { createHash, randomBytes } = require("node:crypto");
+let os = require("os");
 let bcrypt = require("bcryptjs");
 let nodemailer = require("nodemailer");
+let { S3Client, PutObjectCommand, GetObjectCommand } = require("@aws-sdk/client-s3");
+let { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 // otplib builds the 6-digit codes that Google Authenticator / Authy show.
 let { generateSecret, generateURI, generate, verify } = require("otplib");
 
@@ -19,13 +21,39 @@ function isLocalDemo() {
 const { getDb, closeDb } = require("./src/db");
 const { resetLegacyAppTables, createAppTables, seedLookups, migrateFieldColumns, seedFieldCatalog } = require("./src/schema");
 const fieldWork = require("./src/field-work");
+const pageTemplates = require("./src/page-templates");
+const pageMedia = require("./src/page-media");
+const partners = require("./src/partners");
+const inquiryDraft = require("./src/inquiry-draft");
 
 let STAFF_ROLES = ["admin", "editor", "viewer", "field"];
 let FIELD_UPLOAD_DIR = path.join(__dirname, "public", "uploads", "field");
+let FIELD_TEMP_DIR = path.join(os.tmpdir(), "intex-field-photos");
+let FIELD_PHOTO_BUCKET = process.env.FIELD_PHOTO_BUCKET || "";
+let fieldPhotoS3 = FIELD_PHOTO_BUCKET
+    ? new S3Client({ region: process.env.AWS_REGION || "us-east-2" })
+    : null;
 fs.mkdirSync(FIELD_UPLOAD_DIR, { recursive: true });
+fs.mkdirSync(FIELD_TEMP_DIR, { recursive: true });
 let fieldPhotos = multer({
-    dest: FIELD_UPLOAD_DIR,
-    limits: { fileSize: 1 * 1024 * 1024 }
+    dest: FIELD_TEMP_DIR,
+    limits: { fileSize: 3 * 1024 * 1024 },
+    fileFilter: function (req, file, callback) {
+        callback(file.mimetype === "image/jpeg" ? null : new Error("Only JPEG photos are accepted."), file.mimetype === "image/jpeg");
+    }
+});
+let PAGE_UPLOAD_DIR = path.join(__dirname, "public", "uploads", "pages");
+fs.mkdirSync(PAGE_UPLOAD_DIR, { recursive: true });
+let pagePhotos = multer({
+    dest: PAGE_UPLOAD_DIR,
+    limits: { fileSize: pageMedia.MAX_FILE_BYTES },
+    fileFilter: function (_req, file, cb) {
+        if (!pageMedia.isAllowedMime(file.mimetype)) {
+            cb(new Error("bad type"));
+            return;
+        }
+        cb(null, true);
+    }
 });
 let PROSPECT_STATUSES = ["New", "Contacted", "In conversation", "Partner/Donor", "Closed"];
 let PROSPECT_KINDS = ["Person", "Organization"];
@@ -45,6 +73,7 @@ app.use(bodyParser.json());
 // EJS renders the page templates, and the views folder tells Express where to find them.
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
+app.locals.groupPageBlocks = pageTemplates.groupBlocks;
 
 // One local stylesheet. Cache it so a return visit does not download it again.
 app.use(express.static(path.join(__dirname, "public"), { maxAge: "7d" }));
@@ -60,6 +89,28 @@ app.use(session({
         secure: "auto"
     }
 }));
+
+app.use(async function publicChrome(req, res, next) {
+    res.locals.menuPages = [];
+    try {
+        res.locals.menuPages = await loadMenuPages();
+    } catch (err) {
+        res.locals.menuPages = [];
+    }
+    let originalSend = res.send.bind(res);
+    res.send = function (body) {
+        if (typeof body === "string" && body.indexOf("home-header") !== -1) {
+            body = pageTemplates.applyPublicChrome(
+                body,
+                res.locals.menuPages,
+                req.path === "/" ? "/" : req.path,
+                res.locals.previewSlug || null
+            );
+        }
+        return originalSend(body);
+    };
+    next();
+});
 
 // Checkboxes can arrive as one string or an array. Always treat them as an array.
 function asList(value) {
@@ -187,11 +238,12 @@ async function staffChoices() {
 }
 
 // Optional email for inquiry auto-replies and owner notices. MFA does not use email.
-async function sendMail(to, subject, text) {
-    if (!to) return;
+async function sendMail(to, subject, text, options) {
+    options = options || {};
+    if (!to) return false;
     if (!process.env.SMTP_HOST) {
-        console.log("MAIL (no SMTP_HOST):", to, subject, text);
-        return;
+        console.log("Email was not sent because SMTP_HOST is not configured.");
+        return false;
     }
     let transporter = nodemailer.createTransport({
         host: process.env.SMTP_HOST,
@@ -202,13 +254,17 @@ async function sendMail(to, subject, text) {
             pass: process.env.SMTP_PASSWORD
         } : undefined
     });
-    await transporter.sendMail({
+    let message = {
         from: process.env.MAIL_FROM || process.env.SMTP_USER,
         to: to,
         subject: subject,
         text: text
-    });
+    };
+    if (options.replyTo) message.replyTo = options.replyTo;
+    await transporter.sendMail(message);
+    return true;
 }
+app.sendMail = sendMail;
 
 // Create the ERD tables if they are missing. Safe to run on every start.
 async function ensureTables() {
@@ -221,6 +277,9 @@ async function ensureTables() {
     await seedFieldCatalog(db);
     if (!fs.existsSync(FIELD_UPLOAD_DIR)) {
         fs.mkdirSync(FIELD_UPLOAD_DIR, { recursive: true });
+    }
+    if (!fs.existsSync(PAGE_UPLOAD_DIR)) {
+        fs.mkdirSync(PAGE_UPLOAD_DIR, { recursive: true });
     }
 
     if (!(await db.schema.hasColumn("staff", "password_hash"))) {
@@ -406,6 +465,19 @@ function requireRole() {
     };
 }
 
+// S3 keeps shared field photos private. Only these routes create short-lived links to them.
+async function redirectToFieldPhoto(res, photoFileKey) {
+    let match = String(photoFileKey || "").match(/^s3:\/\/([^/]+)\/(.+)$/);
+    if (!match || !fieldPhotoS3 || match[1] !== FIELD_PHOTO_BUCKET) {
+        return res.sendStatus(404);
+    }
+    let url = await getSignedUrl(fieldPhotoS3, new GetObjectCommand({
+        Bucket: match[1],
+        Key: match[2]
+    }), { expiresIn: 300 });
+    res.redirect(302, url);
+}
+
 function canEditCrm(staff) {
     return staff && (staff.role === "admin" || staff.role === "editor");
 }
@@ -489,6 +561,13 @@ function givingRangeLabel(value) {
     return map[value] || emptyToNull(value);
 }
 
+function formatStamp(value) {
+    if (value == null || value === "") return "";
+    let date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return String(value);
+    return date.toISOString().replace("T", " ").slice(0, 16) + " UTC";
+}
+
 function decorateProspect(row) {
     if (!row) return row;
     row.first_name = row.first_name || row.contact_first_name;
@@ -498,6 +577,8 @@ function decorateProspect(row) {
     row.prospect_name = row.inquiry_id ? displayName(row) : (row.organization || displayName(row));
     row.owner_name = displayName({ first_name: row.owner_first_name, last_name: row.owner_last_name });
     row.contact_name = displayName({ first_name: row.contact_first_name, last_name: row.contact_last_name });
+    if (row.email_sent_at) row.email_sent_at = formatStamp(row.email_sent_at);
+    if (row.email_draft_at) row.email_draft_at = formatStamp(row.email_draft_at);
     return row;
 }
 
@@ -520,6 +601,10 @@ async function loadProspectRecord(id) {
             "prospect.organization_id",
             "prospect.owner_staff_id",
             "prospect.current_status_id",
+            "prospect.email_draft_subject",
+            "prospect.email_draft_body",
+            "prospect.email_draft_at",
+            "prospect.email_sent_at",
             "contact.contact_id",
             "contact.first_name as contact_first_name",
             "contact.last_name as contact_last_name",
@@ -548,6 +633,66 @@ async function loadProspectRecord(id) {
     row.source_page = row.source_page;
     row.university_program = row.university_program;
     return row;
+}
+
+function validInquiryEmail(value) {
+    let email = String(value || "").trim().toLowerCase();
+    if (!email || email.indexOf("@") === -1) return "";
+    return email;
+}
+
+async function loadInquiryDraftFacts(prospect) {
+    let db = getDb();
+    let pillars = await db("prospect_pillar")
+        .join("pillar", "pillar.pillar_id", "prospect_pillar.pillar_id")
+        .where("prospect_pillar.prospect_id", prospect.prospect_id)
+        .select("pillar.pillar_name as pillar");
+    let supports = await db("prospect_support")
+        .join("support_type", "support_type.support_type_id", "prospect_support.support_type_id")
+        .where("prospect_support.prospect_id", prospect.prospect_id)
+        .select("support_type.support_name as support_type");
+    let notes = await db("prospect_note")
+        .where("prospect_id", prospect.prospect_id)
+        .orderBy("note_at", "desc")
+        .limit(8)
+        .select("note_text");
+    let amount = "";
+    if (prospect.estimated_amount) {
+        amount = String(prospect.currency || "") + " " + String(prospect.estimated_amount);
+    }
+    return {
+        first_name: prospect.first_name || prospect.contact_first_name,
+        last_name: prospect.last_name || prospect.contact_last_name,
+        email: prospect.email,
+        country: prospect.country,
+        organization: prospect.organization,
+        inquiry_type: prospect.inquiry_type,
+        pillars: pillars.map(function (row) { return row.pillar; }).join(", "),
+        supports: supports.map(function (row) { return row.support_type; }).join(", "),
+        giving_range: prospect.giving_range,
+        amount: amount.trim(),
+        university_program: prospect.university_program,
+        source_page: prospect.source_page,
+        message: prospect.message,
+        notes: notes.map(function (row) { return row.note_text; })
+    };
+}
+
+async function markProspectContacted(prospectId, staffId) {
+    let db = getDb();
+    let previous = await db("prospect").where({ prospect_id: prospectId }).first();
+    if (!previous) return;
+    let current = await db("crm_status").where({ crm_status_id: previous.current_status_id }).first();
+    if (!current || current.status_name !== "New") return;
+    let toStatus = await statusId("Contacted");
+    if (!toStatus) return;
+    await db("prospect").where({ prospect_id: prospectId }).update({ current_status_id: toStatus });
+    await db("status_change").insert({
+        prospect_id: prospectId,
+        from_status_id: previous.current_status_id,
+        to_status_id: toStatus,
+        changed_by_staff_id: staffId
+    });
 }
 
 function applyProspectFilters(db, query, reqQuery) {
@@ -814,6 +959,38 @@ function managedPage(slug) {
     });
 }
 
+function pageInMenu(row) {
+    return !!(row && (row.in_menu === true || row.in_menu === 1 || row.in_menu === "1"));
+}
+
+async function uniquePageSlug(name) {
+    let base = pageTemplates.slugFromName(name);
+    let db = getDb();
+    let slug = base;
+    let n = 2;
+    while (n < 80) {
+        if (RESERVED_SLUGS.indexOf(slug) === -1 && !managedPage(slug)) {
+            let existing = await db("page").where({ page_slug: slug }).first();
+            if (!existing) return slug;
+        }
+        slug = base + "-" + n;
+        n += 1;
+    }
+    return base + "-" + Date.now();
+}
+
+async function loadMenuPages() {
+    let db = getDb();
+    if (!(await db.schema.hasTable("page"))) return [];
+    if (!(await db.schema.hasColumn("page", "in_menu"))) return [];
+    let rows = await db("page").whereNotNull("published_version_id").orderBy("page_name");
+    return rows.filter(function (row) {
+        return pageInMenu(row) && !managedPage(row.page_slug);
+    }).map(function (row) {
+        return { name: row.page_name, path: "/" + row.page_slug, slug: row.page_slug };
+    });
+}
+
 async function pageMeta(slug) {
     let builtin = managedPage(slug);
     if (builtin) return builtin;
@@ -976,6 +1153,101 @@ async function firstStaffId() {
     return row ? row.staff_id : null;
 }
 
+function jsonForScript(value) {
+    return JSON.stringify(value).replace(/</g, "\\u003c");
+}
+
+function builderBlock(block) {
+    let row = presentBlock(Object.assign({}, block));
+    return {
+        block_type: row.block_type,
+        heading: row.heading || "",
+        text: row.text || "",
+        photo_file: row.photo_file || "",
+        caption: row.caption || "",
+        button_label: row.button_label || "",
+        button_link: row.button_link || "",
+        extra_link: row.record_type || ""
+    };
+}
+
+function parseDraftBlocks(body) {
+    if (body.blocks_json != null && String(body.blocks_json).trim() !== "") {
+        let parsed;
+        try {
+            parsed = JSON.parse(body.blocks_json);
+        } catch {
+            return { error: "The draft could not be read." };
+        }
+        if (!Array.isArray(parsed)) return { error: "The draft could not be read." };
+        if (parsed.length > pageMedia.MAX_BLOCKS) return { error: "Too many components on this page." };
+        let blocks = [];
+        for (let i = 0; i < parsed.length; i += 1) {
+            let raw = parsed[i] || {};
+            if (!pageTemplates.isBlockType(raw.block_type)) {
+                return { error: "Unknown component." };
+            }
+            let photo = emptyToNull(raw.photo_file || raw.photo_file_key);
+            let extra = emptyToNull(raw.extra_link || raw.record_type);
+            if (photo && !pageMedia.isAllowedPhotoKey(photo)) {
+                return { error: "That photo cannot be used." };
+            }
+            if (extra && !pageMedia.isAllowedExtraLink(extra)) {
+                extra = null;
+            }
+            if (photo && extra) extra = null;
+            blocks.push({
+                block_type: raw.block_type,
+                heading: raw.heading,
+                text: raw.text || raw.body_text,
+                photo_file: photo,
+                caption: raw.caption,
+                button_label: raw.button_label,
+                button_link: raw.button_link,
+                record_type: extra
+            });
+        }
+        return { blocks: blocks };
+    }
+    let types = asList(body.block_type);
+    let headings = asList(body.heading);
+    let texts = asList(body.text);
+    let photos = asList(body.photo_file);
+    let captions = asList(body.caption);
+    let buttons = asList(body.button_label);
+    let links = asList(body.button_link);
+    let extras = asList(body.record_type);
+    let blocks = [];
+    for (let i = 0; i < types.length; i += 1) {
+        if (!pageTemplates.isBlockType(types[i])) continue;
+        let photo = emptyToNull(photos[i]);
+        if (photo && !pageMedia.isAllowedPhotoKey(photo)) photo = null;
+        blocks.push({
+            block_type: types[i],
+            heading: headings[i],
+            text: texts[i],
+            photo_file: photo,
+            caption: captions[i],
+            button_label: buttons[i],
+            button_link: links[i],
+            record_type: extras[i]
+        });
+    }
+    return { blocks: blocks };
+}
+
+function handlePagePhoto(req, res, next) {
+    pagePhotos.single("file")(req, res, function (err) {
+        if (err && err.code === "LIMIT_FILE_SIZE") {
+            return res.status(413).json({ error: "too large" });
+        }
+        if (err) {
+            return res.status(400).json({ error: "bad file" });
+        }
+        next();
+    });
+}
+
 function blockWriteFields(block, order, versionId) {
     let extra = block.record_type || null;
     let photo = block.photo_file || block.photo_file_key || null;
@@ -1126,6 +1398,29 @@ app.get("/about", async (req, res) => {
 
 app.get("/work", async (req, res) => {
     await renderManagedPage("work", res);
+});
+
+// Public links are issued only for approved photos with active consent records.
+app.get("/impact/photo/:photoId", async (req, res) => {
+    try {
+        let photo = await getDb()("entry_photo as p")
+            .join("field_entry as e", "e.entry_id", "p.entry_id")
+            .where("p.photo_id", req.params.photoId)
+            .andWhere("e.review_status", "approved")
+            .select("p.photo_file_key")
+            .first();
+        if (!photo || !String(photo.photo_file_key || "").startsWith("s3://")) {
+            return res.sendStatus(404);
+        }
+        let consents = await getDb()("photo_consent").where({ photo_id: req.params.photoId });
+        if (!consents.length || consents.some(function (consent) { return !!consent.consent_withdrawn_at; })) {
+            return res.sendStatus(404);
+        }
+        await redirectToFieldPhoto(res, photo.photo_file_key);
+    } catch (err) {
+        console.error(err);
+        res.sendStatus(503);
+    }
 });
 
 app.get("/impact", async (req, res) => {
@@ -1364,10 +1659,13 @@ app.get("/contact", async (req, res) => {
     let inquiryTypes = ["donor", "funder", "university", "business", "volunteer", "other"];
     let inquiryType = inquiryTypes.includes(req.query.type) ? req.query.type : "";
     let sent = req.session.contactSent === true;
+    let contactEmailSent = req.session.contactEmailSent === true;
     delete req.session.contactSent;
+    delete req.session.contactEmailSent;
     await renderManagedPage("contact", res, {
         inquiryType: inquiryType,
         sent: sent,
+        contactEmailSent: contactEmailSent,
         sourcePage: contactSourcePage(req)
     });
 });
@@ -1375,6 +1673,7 @@ app.get("/contact", async (req, res) => {
 app.post("/contact", async (req, res) => {
     if (req.body.company_url) {
         req.session.contactSent = true;
+        req.session.contactEmailSent = false;
         return res.redirect("/contact");
     }
     let ip = clientIp(req);
@@ -1413,13 +1712,18 @@ app.post("/contact", async (req, res) => {
             supports: asList(req.body.supportTypes)
         }, null);
 
-        await sendMail(
-            email,
-            "We received your message — Solomon Rise & Care",
-            "Thank you for contacting Solomon Rise & Care. A staff member will follow up."
-        );
-
+        let contactEmailSent = false;
+        try {
+            contactEmailSent = await sendMail(
+                email,
+                "We received your message",
+                "Thank you for contacting Solomon Rise & Care. We have received your message, and our team will review it and follow up using the contact details you provided.\n\nThis is an automatic confirmation. Please do not reply to this email.\n\nSolomon Rise & Care"
+            );
+        } catch (mailError) {
+            console.error("Contact confirmation email failed:", mailError.message);
+        }
         req.session.contactSent = true;
+        req.session.contactEmailSent = contactEmailSent;
         res.redirect("/contact");
     } catch (err) {
         console.error(err);
@@ -1573,7 +1877,17 @@ app.post("/field/api/sync", requireFieldStaff, async (req, res) => {
     }
 });
 
-app.post("/field/api/photos", requireFieldStaff, fieldPhotos.single("file"), async (req, res) => {
+app.post("/field/api/photos", requireFieldStaff, function (req, res, next) {
+    fieldPhotos.single("file")(req, res, function (err) {
+        if (err && err.code === "LIMIT_FILE_SIZE") {
+            return res.status(413).json({ error: "too large" });
+        }
+        if (err) {
+            return res.status(400).json({ error: "invalid photo" });
+        }
+        next();
+    });
+}, async (req, res) => {
     try {
         if (!req.file) {
             return res.status(400).json({ error: "missing file" });
@@ -1586,11 +1900,36 @@ app.post("/field/api/photos", requireFieldStaff, fieldPhotos.single("file"), asy
             fs.unlink(req.file.path, function () {});
             return res.status(404).json({ error: "missing entry" });
         }
+        let metas = fieldWork.parseJson(entry.photo_json, []);
+        let meta = metas.find(function (row) {
+            return Number(row.photo_order) === order;
+        }) || metas[order - 1] || {};
+        if (!meta.consent_ok || !meta.person_first_name) {
+            fs.unlink(req.file.path, function () {});
+            return res.status(400).json({ error: "need consent" });
+        }
+        if (meta.is_child && !meta.guardian_first_name) {
+            fs.unlink(req.file.path, function () {});
+            return res.status(400).json({ error: "need guardian" });
+        }
         let ext = ".jpg";
         let stored = entry.entry_id + "-" + order + ext;
         let dest = path.join(FIELD_UPLOAD_DIR, stored);
-        fs.renameSync(req.file.path, dest);
-        let photoKey = "/uploads/field/" + stored;
+        let photoKey;
+        if (fieldPhotoS3) {
+            let objectKey = "uploads/field/" + stored;
+            await fieldPhotoS3.send(new PutObjectCommand({
+                Bucket: FIELD_PHOTO_BUCKET,
+                Key: objectKey,
+                Body: fs.createReadStream(req.file.path),
+                ContentType: "image/jpeg"
+            }));
+            photoKey = "s3://" + FIELD_PHOTO_BUCKET + "/" + objectKey;
+            fs.unlink(req.file.path, function () {});
+        } else {
+            fs.renameSync(req.file.path, dest);
+            photoKey = "/uploads/field/" + stored;
+        }
         let existingPhoto = await getDb()("entry_photo").where({
             entry_id: entry.entry_id,
             photo_order: order
@@ -1605,24 +1944,6 @@ app.post("/field/api/photos", requireFieldStaff, fieldPhotos.single("file"), asy
                 photo_file_key: photoKey
             }, "photo_id");
         }
-        let metas = fieldWork.parseJson(entry.photo_json, []);
-        let meta = metas.find(function (row) {
-            return Number(row.photo_order) === order;
-        }) || metas[order - 1] || {};
-        if (!meta.consent_ok || !meta.person_first_name) {
-            fs.unlink(dest, function () {});
-            if (!existingPhoto) {
-                await getDb()("entry_photo").where({ photo_id: photoId }).del();
-            }
-            return res.status(400).json({ error: "need consent" });
-        }
-        if (meta.is_child && !meta.guardian_first_name) {
-            fs.unlink(dest, function () {});
-            if (!existingPhoto) {
-                await getDb()("entry_photo").where({ photo_id: photoId }).del();
-            }
-            return res.status(400).json({ error: "need guardian" });
-        }
         let already = await getDb()("photo_consent").where({ photo_id: photoId }).first();
         if (!already) {
             await getDb()("photo_consent").insert({
@@ -1635,6 +1956,9 @@ app.post("/field/api/photos", requireFieldStaff, fieldPhotos.single("file"), asy
         }
         res.json({ ok: true, photo_id: photoId });
     } catch (err) {
+        if (req.file && req.file.path && fs.existsSync(req.file.path)) {
+            fs.unlink(req.file.path, function () {});
+        }
         console.error(err);
         res.status(503).json({ error: "not saved" });
     }
@@ -1825,12 +2149,30 @@ app.get("/admin/entries/:id", requireStaff, requireRole("admin", "editor"), asyn
     let photos = await getDb()("entry_photo").where({ entry_id: entry.entry_id }).orderBy("photo_order");
     let consents = await getDb()("photo_consent").whereIn("photo_id", photos.map(function (row) { return row.photo_id; }).concat([0]));
     photos.forEach(function (photo) {
-        photo.url = photo.photo_file_key;
+        photo.url = String(photo.photo_file_key || "").startsWith("s3://")
+            ? "/admin/entries/" + entry.entry_id + "/photos/" + photo.photo_id
+            : photo.photo_file_key;
         let names = consents.filter(function (row) { return String(row.photo_id) === String(photo.photo_id); });
         photo.caption = names.map(function (row) { return row.person_first_name; }).join(", ") || photo.caption;
     });
     entry.consent_summary = consents.length ? (consents.length + " consent record(s)") : "";
     res.render("admin-entry", { staff: req.staff, entry: entry, photos: photos });
+});
+
+app.get("/admin/entries/:id/photos/:photoId", requireStaff, requireRole("admin", "editor"), async (req, res) => {
+    try {
+        let photo = await getDb()("entry_photo")
+            .where({ entry_id: req.params.id, photo_id: req.params.photoId })
+            .first();
+        if (!photo) return res.sendStatus(404);
+        if (String(photo.photo_file_key || "").startsWith("s3://")) {
+            return redirectToFieldPhoto(res, photo.photo_file_key);
+        }
+        res.redirect(photo.photo_file_key);
+    } catch (err) {
+        console.error(err);
+        res.sendStatus(503);
+    }
 });
 
 app.post("/admin/entries/:id/review", requireStaff, requireRole("admin", "editor"), async (req, res) => {
@@ -1936,11 +2278,45 @@ app.post("/admin/conflicts/:id/resolve", requireStaff, requireRole("admin", "edi
     res.redirect("/admin/entries/" + keepId);
 });
 
+app.post("/admin/media", requireStaff, requireRole("admin"), handlePagePhoto, async (req, res) => {
+    try {
+        if (!req.file) {
+            return res.status(400).json({ error: "missing file" });
+        }
+        if (!pageMedia.isAllowedMime(req.file.mimetype)) {
+            fs.unlink(req.file.path, function () {});
+            return res.status(400).json({ error: "bad file" });
+        }
+        let stored = pageMedia.storedName(req.file.mimetype);
+        if (!stored) {
+            fs.unlink(req.file.path, function () {});
+            return res.status(400).json({ error: "bad file" });
+        }
+        let dest = path.join(PAGE_UPLOAD_DIR, stored);
+        fs.renameSync(req.file.path, dest);
+        let fileKey = "/uploads/pages/" + stored;
+        await insertAndId("site_media", {
+            file_key: fileKey,
+            original_name: (req.file.originalname || stored).slice(0, 200),
+            mime_type: req.file.mimetype,
+            byte_size: req.file.size,
+            uploaded_by: req.staff.staff_id
+        }, "site_media_id");
+        res.json({ ok: true, file_key: fileKey, original_name: req.file.originalname || stored });
+    } catch (err) {
+        console.error(err);
+        if (req.file && req.file.path) fs.unlink(req.file.path, function () {});
+        res.status(503).json({ error: "not saved" });
+    }
+});
+
 app.get("/admin/pages", requireStaff, requireRole("admin"), async (req, res) => {
     try {
         let rows = await getDb()("page").orderBy("page_name");
         for (let i = 0; i < rows.length; i += 1) {
             rows[i] = await withPublishedNumber(rows[i]);
+            rows[i].in_menu = pageInMenu(rows[i]);
+            rows[i].canDelete = !managedPage(rows[i].page_slug);
         }
         res.render("admin-pages", {
             staff: req.staff,
@@ -1948,7 +2324,8 @@ app.get("/admin/pages", requireStaff, requireRole("admin"), async (req, res) => 
             canEdit: canEditPages(req.staff),
             saved: req.query.saved === "1",
             published: req.query.published === "1",
-            created: req.query.created === "1"
+            created: req.query.created === "1",
+            deleted: req.query.deleted === "1"
         });
     } catch (err) {
         console.error(err);
@@ -1961,37 +2338,36 @@ app.get("/admin/pages/new", requireStaff, requireRole("admin"), (req, res) => {
         staff: req.staff,
         error: "",
         name: "",
-        slug: ""
+        inMenu: false,
+        template: "blank",
+        templates: pageTemplates.TEMPLATES
     });
 });
 
 app.post("/admin/pages/new", requireStaff, requireRole("admin"), async (req, res) => {
     let name = (req.body.name || "").trim();
-    let slug = (req.body.slug || "").trim().toLowerCase();
+    let template = (req.body.template || "blank").trim();
+    let inMenu = req.body.in_menu === "yes";
     function show(error) {
         res.status(400).render("admin-page-new", {
             staff: req.staff,
             error: error,
             name: name,
-            slug: slug
+            inMenu: inMenu,
+            template: template,
+            templates: pageTemplates.TEMPLATES
         });
     }
     if (!name) return show("Enter a page name.");
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
-        return show("Use lowercase letters, numbers, and hyphens.");
-    }
-    if (RESERVED_SLUGS.indexOf(slug) !== -1) {
-        return show("That address is reserved.");
-    }
     try {
         let db = getDb();
-        let existing = await db("page").where({ page_slug: slug }).first();
-        if (existing) return show("A page with that slug already exists.");
+        let slug = await uniquePageSlug(name);
         let pageId = await insertAndId("page", {
             page_slug: slug,
             page_name: name,
             page_kind: "public",
-            published_version_id: null
+            published_version_id: null,
+            in_menu: inMenu
         }, "page_id");
         let versionId = await insertAndId("page_version", {
             page_id: pageId,
@@ -2001,8 +2377,10 @@ app.post("/admin/pages/new", requireStaff, requireRole("admin"), async (req, res
             published_at: new Date(),
             change_note: "New page"
         }, "page_version_id");
-        await db("block").insert(blockWriteFields({ block_type: "hero", heading: "New page", text: "" }, 1, versionId));
-        await db("block").insert(blockWriteFields({ block_type: "body", text: "" }, 2, versionId));
+        let starter = pageTemplates.blocksForTemplate(template, { name: name });
+        for (let i = 0; i < starter.length; i += 1) {
+            await db("block").insert(blockWriteFields(starter[i], i + 1, versionId));
+        }
         await db("page").where({ page_id: pageId }).update({ published_version_id: versionId });
         res.redirect("/admin/pages/" + slug);
     } catch (err) {
@@ -2020,6 +2398,7 @@ app.get("/admin/pages/:slug/preview", requireStaff, requireRole("admin"), async 
         if (!page) return res.status(404).send("Page not found.");
         let version = await versionFor(page);
         let blocks = await blocksForVersion(version);
+        res.locals.previewSlug = meta.slug;
         let locals = {
             blocks: blocks,
             previewNote: "Draft. Not live yet.",
@@ -2040,15 +2419,27 @@ app.get("/admin/pages/:slug", requireStaff, requireRole("admin"), async (req, re
     try {
         let page = await withPublishedNumber(await pageBySlug(meta.slug));
         if (!page) return res.status(404).send("Page not found.");
+        page.in_menu = pageInMenu(page);
         let version = await versionFor(page);
         let blocks = await blocksForVersion(version);
         let versions = await getDb()("page_version").where({ page_id: page.page_id }).orderBy("version_number", "desc");
+        let media = [];
+        if (await getDb().schema.hasTable("site_media")) {
+            media = await getDb()("site_media").orderBy("uploaded_at", "desc").limit(40);
+        }
         res.render("admin-page-edit", {
             staff: req.staff,
             meta: meta,
             page: page,
             blocks: blocks,
             versions: versions,
+            media: media,
+            builderData: jsonForScript(blocks.map(builderBlock)),
+            mediaData: jsonForScript(media.map(function (row) {
+                return { file_key: row.file_key, original_name: row.original_name };
+            })),
+            saved: req.query.saved === "1",
+            isManaged: !!managedPage(meta.slug),
             canEdit: canEditPages(req.staff)
         });
     } catch (err) {
@@ -2064,6 +2455,10 @@ app.post("/admin/pages/:slug", requireStaff, requireRole("admin"), async (req, r
         let db = getDb();
         let page = await pageBySlug(meta.slug);
         if (!page) return res.status(404).send("Page not found.");
+        let parsed = parseDraftBlocks(req.body);
+        if (parsed.error) {
+            return res.status(400).send(parsed.error);
+        }
         let latest = await versionFor(page);
         let nextNumber = latest ? latest.version_number + 1 : 1;
         let versionId = await insertAndId("page_version", {
@@ -2073,25 +2468,19 @@ app.post("/admin/pages/:slug", requireStaff, requireRole("admin"), async (req, r
             status: "draft",
             change_note: req.body.change_note || "Draft saved"
         }, "page_version_id");
-        let types = asList(req.body.block_type);
-        let headings = asList(req.body.heading);
-        let texts = asList(req.body.text);
-        let photos = asList(req.body.photo_file);
-        let captions = asList(req.body.caption);
-        let buttons = asList(req.body.button_label);
-        let links = asList(req.body.button_link);
-        let extras = asList(req.body.record_type);
-        for (let i = 0; i < types.length; i += 1) {
-            await db("block").insert(blockWriteFields({
-                block_type: types[i],
-                heading: headings[i],
-                text: texts[i],
-                photo_file: photos[i],
-                caption: captions[i],
-                button_label: buttons[i],
-                button_link: links[i],
-                record_type: extras[i]
-            }, i + 1, versionId));
+        for (let i = 0; i < parsed.blocks.length; i += 1) {
+            await db("block").insert(blockWriteFields(parsed.blocks[i], i + 1, versionId));
+        }
+        if (!managedPage(meta.slug)) {
+            let fields = {};
+            if (await db.schema.hasColumn("page", "in_menu")) {
+                fields.in_menu = req.body.in_menu === "yes";
+            }
+            let nextName = (req.body.page_name || "").trim();
+            if (nextName) fields.page_name = nextName;
+            if (Object.keys(fields).length) {
+                await db("page").where({ page_id: page.page_id }).update(fields);
+            }
         }
         res.redirect("/admin/pages/" + meta.slug + "?saved=1");
     } catch (err) {
@@ -2146,6 +2535,42 @@ app.post("/admin/pages/:slug/restore", requireStaff, requireRole("admin"), async
     } catch (err) {
         console.error(err);
         res.status(503).send("That version could not be restored.");
+    }
+});
+
+app.get("/admin/pages/:slug/delete", requireStaff, requireRole("admin"), async (req, res) => {
+    if (managedPage(req.params.slug)) {
+        return res.status(400).send("That page cannot be deleted.");
+    }
+    let meta = await pageMeta(req.params.slug);
+    if (!meta) return res.status(404).send("Page not found.");
+    res.render("admin-page-delete", { staff: req.staff, meta: meta });
+});
+
+app.post("/admin/pages/:slug/delete", requireStaff, requireRole("admin"), async (req, res) => {
+    if (managedPage(req.params.slug)) {
+        return res.status(400).send("That page cannot be deleted.");
+    }
+    let meta = await pageMeta(req.params.slug);
+    if (!meta) return res.status(404).send("Page not found.");
+    try {
+        let db = getDb();
+        let page = await pageBySlug(meta.slug);
+        if (!page) return res.status(404).send("Page not found.");
+        await db.transaction(async function (trx) {
+            let versions = await trx("page_version").where({ page_id: page.page_id }).select("page_version_id");
+            let ids = versions.map(function (row) { return row.page_version_id; });
+            if (ids.length) {
+                await trx("block").whereIn("page_version_id", ids).del();
+            }
+            await trx("page").where({ page_id: page.page_id }).update({ published_version_id: null });
+            await trx("page_version").where({ page_id: page.page_id }).del();
+            await trx("page").where({ page_id: page.page_id }).del();
+        });
+        res.redirect("/admin/pages?deleted=1");
+    } catch (err) {
+        console.error(err);
+        res.status(503).send("The page could not be deleted.");
     }
 });
 
@@ -2220,10 +2645,14 @@ app.get("/admin/prospects/new", requireStaff, requireRole("admin", "editor"), as
 app.post("/admin/prospects/new", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     try {
         let person = namesFromBody(req.body, "first_name", "last_name", "prospect_name");
+        let email = validInquiryEmail(req.body.email);
+        if (!email || !person.first_name) {
+            return res.status(400).send("Name and email are required.");
+        }
         let prospectId = await createInquiryProspect({
             first_name: person.first_name,
             last_name: person.last_name,
-            email: (req.body.email || "").trim().toLowerCase(),
+            email: email,
             phone: req.body.phone,
             country: req.body.country,
             organization: req.body.organization,
@@ -2300,7 +2729,10 @@ app.get("/admin/prospects/:id", requireStaff, async (req, res) => {
             statuses: PROSPECT_STATUSES,
             canEdit: canEditCrm(req.staff),
             sameEmailCount: Number(sameEmail.total || 1),
-            celebrate: req.query.celebrate === "1" && (prospect.current_status || "") === "Closed"
+            celebrate: req.query.celebrate === "1" && (prospect.current_status || "") === "Closed",
+            hasGeminiKey: Boolean(process.env.GEMINI_API_KEY),
+            draftError: req.query.error || "",
+            draftSent: req.query.sent === "1"
         });
     } catch (err) {
         console.error(err);
@@ -2342,11 +2774,15 @@ app.post("/admin/prospects/:id/edit", requireStaff, requireRole("admin", "editor
         let previous = await loadProspectRecord(req.params.id);
         if (!previous) return res.status(404).send("Inquiry not found.");
         let person = namesFromBody(req.body, "first_name", "last_name", "prospect_name");
+        let email = validInquiryEmail(req.body.email);
+        if (!email || !person.first_name) {
+            return res.status(400).send("Name and email are required.");
+        }
         if (previous.contact_id) {
             await db("contact").where({ contact_id: previous.contact_id }).update({
                 first_name: person.first_name,
                 last_name: person.last_name,
-                email: (req.body.email || "").trim().toLowerCase(),
+                email: email,
                 phone: emptyToNull(req.body.phone),
                 country: emptyToNull(req.body.country)
             });
@@ -2432,6 +2868,145 @@ app.post("/admin/prospects/:id/notes", requireStaff, requireRole("admin", "edito
     res.redirect("/admin/prospects/" + req.params.id);
 });
 
+app.post("/admin/prospects/:id/draft-email", requireStaff, requireRole("admin", "editor"), async (req, res) => {
+    let prospect = await loadProspectRecord(req.params.id);
+    if (!prospect) return res.status(404).send("Inquiry not found.");
+    if (!process.env.GEMINI_API_KEY) {
+        return res.redirect("/admin/prospects/" + req.params.id + "?error=nokey");
+    }
+    try {
+        let facts = await loadInquiryDraftFacts(prospect);
+        facts.staff_first_name = req.staff.first_name;
+        let drafted = await inquiryDraft.draftInquiryEmail({
+            apiKey: process.env.GEMINI_API_KEY,
+            model: process.env.GEMINI_MODEL,
+            inquiry: facts
+        });
+        await getDb()("prospect").where({ prospect_id: prospect.prospect_id }).update({
+            email_draft_subject: drafted.subject,
+            email_draft_body: drafted.body,
+            email_draft_at: new Date()
+        });
+        res.redirect("/admin/prospects/" + req.params.id);
+    } catch (err) {
+        console.error("Inquiry email draft failed", err && err.code, err && err.status, err && err.detail || err);
+        res.redirect("/admin/prospects/" + req.params.id + "?error=draft");
+    }
+});
+
+app.post("/admin/prospects/:id/send-email", requireStaff, requireRole("admin", "editor"), async (req, res) => {
+    let prospect = await loadProspectRecord(req.params.id);
+    if (!prospect) return res.status(404).send("Inquiry not found.");
+    let subject = String(req.body.subject || "").trim().slice(0, 200);
+    let body = String(req.body.body || "").trim().slice(0, 8000);
+    let email = validInquiryEmail(prospect.email);
+    if (!email) {
+        return res.redirect("/admin/prospects/" + req.params.id + "?error=noemail");
+    }
+    if (!prospect.consent_to_contact) {
+        return res.redirect("/admin/prospects/" + req.params.id + "?error=noconsent");
+    }
+    if (!body) {
+        return res.redirect("/admin/prospects/" + req.params.id + "?error=empty");
+    }
+    if (!subject) subject = "Following up from Solomon Rise & Care";
+    try {
+        let sent = await app.sendMail(email, subject, body, { replyTo: req.staff.email });
+        if (!sent) {
+            return res.redirect("/admin/prospects/" + req.params.id + "?error=nosmtp");
+        }
+        await getDb()("prospect").where({ prospect_id: prospect.prospect_id }).update({
+            email_draft_subject: subject,
+            email_draft_body: body,
+            email_sent_at: new Date()
+        });
+        await getDb()("prospect_note").insert({
+            prospect_id: prospect.prospect_id,
+            author_staff_id: req.staff.staff_id,
+            note_text: "Sent email: " + subject + "\n\n" + body
+        });
+        await markProspectContacted(prospect.prospect_id, req.staff.staff_id);
+        res.redirect("/admin/prospects/" + req.params.id + "?sent=1");
+    } catch (err) {
+        console.error(err);
+        res.redirect("/admin/prospects/" + req.params.id + "?error=nosmtp");
+    }
+});
+
+app.get("/admin/partners", requireStaff, requireRole("admin"), async (req, res) => {
+    let rows = await getDb()("partner_suggestion").orderBy("generated_at", "desc").orderBy("suggestion_id", "desc");
+    res.render("admin-partners", {
+        staff: req.staff,
+        partners: rows,
+        hasKey: Boolean(process.env.GEMINI_API_KEY),
+        focus: req.query.focus || "",
+        error: req.query.error || "",
+        saved: req.query.saved === "1",
+        cleared: req.query.cleared === "1"
+    });
+});
+
+app.post("/admin/partners", requireStaff, requireRole("admin"), async (req, res) => {
+    let focus = String(req.body.focus || "").trim().slice(0, 500);
+    if (!process.env.GEMINI_API_KEY) {
+        return res.redirect("/admin/partners?error=nokey");
+    }
+    try {
+        let found = await partners.suggestPartners({
+            apiKey: process.env.GEMINI_API_KEY,
+            model: process.env.GEMINI_MODEL,
+            focus: focus
+        });
+        let db = getDb();
+        let existing = await db("partner_suggestion").select("organization_name");
+        let seen = {};
+        existing.forEach(function (row) {
+            seen[String(row.organization_name || "").trim().toLowerCase()] = true;
+        });
+        let inserted = 0;
+        for (let i = 0; i < found.length; i += 1) {
+            let name = found[i].name;
+            let key = name.toLowerCase();
+            if (seen[key]) continue;
+            seen[key] = true;
+            await db("partner_suggestion").insert({
+                organization_name: name,
+                website: found[i].website || null,
+                location: found[i].location || null,
+                mission_summary: found[i].mission || null,
+                alignment_reason: found[i].alignment || null,
+                partnership_idea: found[i].partnership_idea || null,
+                contact_hint: found[i].contact_hint || null,
+                search_focus: focus || null,
+                generated_by: req.staff.staff_id,
+                generated_at: new Date()
+            });
+            inserted += 1;
+        }
+        if (!inserted) {
+            return res.redirect("/admin/partners?error=none" + (focus ? "&focus=" + encodeURIComponent(focus) : ""));
+        }
+        res.redirect("/admin/partners?saved=1");
+    } catch (err) {
+        console.error("Partner search failed", err && err.code, err && err.status, err && err.detail || err);
+        if (err && err.code === "empty_partners") {
+            return res.redirect("/admin/partners?error=none" + (focus ? "&focus=" + encodeURIComponent(focus) : ""));
+        }
+        let code = err && err.code === "missing_key" ? "nokey" : "1";
+        res.redirect("/admin/partners?error=" + code);
+    }
+});
+
+app.post("/admin/partners/clear", requireStaff, requireRole("admin"), async (req, res) => {
+    try {
+        await getDb()("partner_suggestion").del();
+        res.redirect("/admin/partners?cleared=1");
+    } catch (err) {
+        console.error(err);
+        res.redirect("/admin/partners?error=1");
+    }
+});
+
 // Users tab. Matches the staff table on the ERD.
 app.get("/admin/staff", requireStaff, requireRole("admin"), async (req, res) => {
     let people = await getDb()("staff").orderBy("last_name").orderBy("first_name");
@@ -2440,8 +3015,6 @@ app.get("/admin/staff", requireStaff, requireRole("admin"), async (req, res) => 
         let weeks = await fieldWork.staffWeekSummaries(getDb(), people[i]);
         let current = fieldWork.thisWeekHours(weeks);
         people[i].week_hours = current.hours;
-        people[i].week_owed = current.owed;
-        people[i].week_revenue = current.revenue;
     }
     res.render("admin-staff", {
         staff: req.staff,
@@ -2482,6 +3055,65 @@ app.post("/admin/staff/new", requireStaff, requireRole("admin"), async (req, res
         console.error(err);
         res.status(503).send("The user could not be saved.");
     }
+});
+
+app.get("/admin/staff/invoice", requireStaff, requireRole("admin"), async (req, res) => {
+    let start = fieldWork.asDate(req.query.start);
+    let end = fieldWork.asDate(req.query.end);
+    let rows = [];
+    let totals = [];
+    let message = "";
+    if (start && end) {
+        let hours = await fieldWork.hoursByStaffInRange(getDb(), start, end);
+        if (!hours.length) {
+            message = "No approved hours in this pay period.";
+        } else {
+            let people = await getDb()("staff").whereIn("staff_id", hours.map(function (item) {
+                return item.staff_id;
+            }));
+            let byId = {};
+            people.forEach(function (person) {
+                byId[String(person.staff_id)] = withDisplayName(person);
+            });
+            let byCurrency = {};
+            rows = hours.map(function (item) {
+                let person = byId[String(item.staff_id)];
+                let wage = person ? fieldWork.asNumber(person.hourly_wage) : null;
+                let currency = (person && person.wage_currency ? String(person.wage_currency) : "SBD").trim() || "SBD";
+                let amount = wage == null ? null : Math.round(item.hours * wage * 100) / 100;
+                if (amount != null) {
+                    if (!byCurrency[currency]) byCurrency[currency] = 0;
+                    byCurrency[currency] += amount;
+                }
+                return {
+                    name: person ? person.name : "Staff",
+                    hours: item.hours,
+                    wage: wage,
+                    currency: currency,
+                    amount: amount,
+                    wageMissing: wage == null
+                };
+            });
+            rows.sort(function (a, b) {
+                return a.name.localeCompare(b.name);
+            });
+            totals = Object.keys(byCurrency).sort().map(function (currency) {
+                return {
+                    currency: currency,
+                    amount: Math.round(byCurrency[currency] * 100) / 100
+                };
+            });
+        }
+    }
+    res.render("admin-staff-invoice", {
+        staff: req.staff,
+        start: start || "",
+        end: end || "",
+        rows: rows,
+        totals: totals,
+        message: message,
+        showResults: Boolean(start && end)
+    });
 });
 
 app.get("/admin/staff/:id/edit", requireStaff, requireRole("admin"), async (req, res) => {

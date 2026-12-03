@@ -15,6 +15,7 @@
                 <a class="sf-launch" href="/field">Launch field app</a>
             </div>
             <a class="sf-logout" href="/admin/logout">Log out</a>
+            <a class="sf-home-link" href="/">Back to Home</a>
         </div>
     </header>
     <nav class="sf-appnav" aria-label="Staff">
@@ -28,19 +29,18 @@
         <% } %>
         <% if (staff.role === "admin") { %>
         <a href="/admin/staff" aria-current="page">Staff</a>
+        <a href="/admin/partners">Potential partners</a>
         <% } %>
     </nav>
     <main class="sf-workspace">
         <div class="sf-page-layout">
-            <div class="sf-page-side">
-                <a class="sf-home-link" href="/">&larr; Back to Home</a>
-            </div>
             <div class="sf-page-content">
         <section class="sf-list-head">
             <p class="sf-object">Staff</p>
             <h1>All Staff</h1>
             <div class="sf-toolbar">
                 <a class="sf-btn sf-btn-brand" href="/admin/staff/new">New</a>
+                <a class="sf-btn" href="/admin/staff/invoice">Create Invoice for Pay Period</a>
             </div>
             <% if (saved) { %><p class="sf-flash">Staff saved.</p><% } %>
             <% if (deleted) { %><p class="sf-flash">Staff deleted.</p><% } %>
@@ -56,7 +56,6 @@
                         <th>Email</th>
                         <th>Role</th>
                         <th>Hours (this week)</th>
-                        <th>Owed</th>
                         <th>Active</th>
                         <th>Actions</th>
                     </tr>
@@ -68,7 +67,6 @@
                         <td><%= person.email %></td>
                         <td><%= person.role %></td>
                         <td><%= person.week_hours != null && person.week_hours !== "" ? person.week_hours : "—" %></td>
-                        <td><%= person.week_owed != null && person.week_owed !== "" ? person.week_owed : "—" %></td>
                         <td><%= person.active ? "Yes" : "No" %></td>
                         <td>
                             <div class="sf-row-actions">

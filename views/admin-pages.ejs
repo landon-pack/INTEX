@@ -15,6 +15,7 @@
                 <a class="sf-launch" href="/field">Launch field app</a>
             </div>
             <a class="sf-logout" href="/admin/logout">Log out</a>
+            <a class="sf-home-link" href="/">Back to Home</a>
         </div>
     </header>
     <nav class="sf-appnav" aria-label="Staff">
@@ -28,13 +29,11 @@
         <% } %>
         <% if (staff.role === "admin") { %>
         <a href="/admin/staff">Staff</a>
+        <a href="/admin/partners">Potential partners</a>
         <% } %>
     </nav>
     <main class="sf-workspace">
         <div class="sf-page-layout">
-            <div class="sf-page-side">
-                <a class="sf-home-link" href="/">&larr; Back to Home</a>
-            </div>
             <div class="sf-page-content">
         <section class="sf-list-head">
             <p class="sf-object">Site</p>
@@ -42,10 +41,11 @@
             <div class="sf-toolbar">
                 <a class="sf-btn sf-btn-brand" href="/admin/pages/new">New page</a>
             </div>
-            <p class="sf-meta">Edit copy, save a draft, Visualize, then publish.</p>
+            <p class="sf-meta">Choose a template, open the builder, save a draft, Visualize, then publish.</p>
             <% if (typeof created !== "undefined" && created) { %><p>New page created.</p><% } %>
             <% if (saved) { %><p>Draft saved.</p><% } %>
             <% if (published) { %><p>Published. The public page now shows that draft.</p><% } %>
+            <% if (typeof deleted !== "undefined" && deleted) { %><p>Page deleted.</p><% } %>
         </section>
         <div class="sf-table-wrap">
             <table class="sf-grid">
@@ -53,6 +53,7 @@
                     <tr>
                         <th>Page</th>
                         <th>Published version</th>
+                        <th>Menu</th>
                         <th></th>
                     </tr>
                 </thead>
@@ -61,7 +62,11 @@
                     <tr>
                         <td><a href="/admin/pages/<%= row.page_slug %>"><%= row.page_name %></a></td>
                         <td><%= row.published_version || "—" %></td>
-                        <td><a href="/admin/pages/<%= row.page_slug %>">Edit</a></td>
+                        <td><%= row.in_menu ? "Yes" : "—" %></td>
+                        <td>
+                            <a href="/admin/pages/<%= row.page_slug %>">Edit</a>
+                            <% if (row.canDelete) { %> · <a href="/admin/pages/<%= row.page_slug %>/delete">Delete</a><% } %>
+                        </td>
                     </tr>
                     <% }); %>
                 </tbody>

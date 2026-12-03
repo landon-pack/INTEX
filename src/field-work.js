@@ -390,9 +390,13 @@ async function publicImpactEntries(db) {
             });
         });
         let photoPath = safePhoto ? String(safePhoto.photo_file_key || "") : "";
-        entry.photo_url = photoPath.indexOf("/uploads/field/") === 0 && !photoPath.includes("..")
-            ? photoPath
-            : null;
+        if (photoPath.indexOf("s3://") === 0 && safePhoto) {
+            entry.photo_url = "/impact/photo/" + safePhoto.photo_id;
+        } else {
+            entry.photo_url = photoPath.indexOf("/uploads/field/") === 0 && !photoPath.includes("..")
+                ? photoPath
+                : null;
+        }
         entry.photo_caption = safePhoto ? safePhoto.caption : null;
         let pin = mapCoordsForEntry(entry);
         if (pin) {
@@ -438,6 +442,28 @@ async function staffWeekSummaries(db, person) {
     });
 }
 
+async function hoursByStaffInRange(db, start, end) {
+    let startDate = asDate(start);
+    let endDate = asDate(end);
+    if (!startDate || !endDate) return [];
+    let rows = await db("field_entry").where({ review_status: "approved" });
+    let totals = {};
+    for (let row of rows) {
+        let day = asDate(row.entry_date);
+        if (!day || day < startDate || day > endDate) continue;
+        if (row.recorded_by == null) continue;
+        let key = String(row.recorded_by);
+        if (!totals[key]) totals[key] = 0;
+        totals[key] += asNumber(row.hours_worked) || 0;
+    }
+    return Object.keys(totals).map(function (key) {
+        return {
+            staff_id: Number(key),
+            hours: Math.round(totals[key] * 100) / 100
+        };
+    });
+}
+
 function thisWeekHours(weeks) {
     let start = mondayOf(new Date().toISOString());
     for (let week of weeks) {
@@ -458,6 +484,7 @@ module.exports = {
     publicImpactTotals,
     publicImpactEntries,
     staffWeekSummaries,
+    hoursByStaffInRange,
     thisWeekHours,
     entrySnapshot
 };
