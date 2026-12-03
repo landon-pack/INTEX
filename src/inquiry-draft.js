@@ -2,9 +2,10 @@
 
 let partners = require("./partners");
 
-let DEFAULT_MODEL = partners.DEFAULT_MODEL || "gemini-2.5-flash";
-let FALLBACK_MODEL = "gemini-2.0-flash";
+let DEFAULT_MODEL = partners.DEFAULT_MODEL || "gemini-3.5-flash-lite";
+let FALLBACK_MODEL = partners.FALLBACK_MODEL || "gemini-3.1-flash-lite";
 let FETCH_TIMEOUT_MS = 20000;
+let RETRY_WAIT_MS = 2000;
 
 function factLine(label, value) {
     let text = String(value == null ? "" : value).trim();
@@ -86,10 +87,13 @@ function requestBody(prompt) {
     return {
         contents: [{ role: "user", parts: [{ text: prompt }] }],
         generationConfig: {
-            temperature: 0.4,
             responseMimeType: "application/json"
         }
     };
+}
+
+function wait(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
 }
 
 async function postGemini(fetchImpl, url, prompt) {
@@ -107,10 +111,15 @@ async function postGemini(fetchImpl, url, prompt) {
     }
 }
 
-function httpError(res) {
+async function httpError(res) {
     let err = new Error("gemini_http");
     err.code = "gemini_http";
     err.status = res && res.status;
+    try {
+        err.detail = String(await res.text()).slice(0, 400);
+    } catch (readErr) {
+        err.detail = "";
+    }
     return err;
 }
 
@@ -127,7 +136,13 @@ function missingKeyError() {
 }
 
 function shouldFallback(res, modelName, allowFallback) {
-    return Boolean(allowFallback && res && res.status === 404 && modelName === DEFAULT_MODEL && DEFAULT_MODEL !== FALLBACK_MODEL);
+    let status = res && res.status;
+    return Boolean(
+        allowFallback
+        && (status === 404 || status === 400)
+        && modelName !== FALLBACK_MODEL
+        && DEFAULT_MODEL !== FALLBACK_MODEL
+    );
 }
 
 async function draftFromResponse(res) {
@@ -139,13 +154,17 @@ async function draftFromResponse(res) {
     }
 }
 
-async function requestDraft(fetchImpl, modelName, apiKey, prompt, allowFallback) {
+async function requestDraft(fetchImpl, modelName, apiKey, prompt, allowFallback, allowRetry, retryWaitMs) {
     let url = modelUrl(modelName, apiKey);
     let res = await postGemini(fetchImpl, url, prompt);
-    if (shouldFallback(res, modelName, allowFallback)) {
-        return requestDraft(fetchImpl, FALLBACK_MODEL, apiKey, prompt, false);
+    if (res && res.status === 429 && allowRetry) {
+        await wait(retryWaitMs);
+        return requestDraft(fetchImpl, modelName, apiKey, prompt, allowFallback, false, retryWaitMs);
     }
-    if (!res || !res.ok) throw httpError(res);
+    if (shouldFallback(res, modelName, allowFallback)) {
+        return requestDraft(fetchImpl, FALLBACK_MODEL, apiKey, prompt, false, true, retryWaitMs);
+    }
+    if (!res || !res.ok) throw await httpError(res);
     let draft = await draftFromResponse(res);
     if (!draft.body) throw emptyError();
     if (!draft.subject) draft.subject = "Following up from Solomon Rise & Care";
@@ -159,7 +178,9 @@ async function draftInquiryEmail(options) {
     let model = options.model || process.env.GEMINI_MODEL || DEFAULT_MODEL;
     let fetchImpl = options.fetchImpl || fetch;
     let prompt = buildDraftPrompt(options.inquiry);
-    return requestDraft(fetchImpl, model, apiKey, prompt, true);
+    let retryWaitMs = options.retryWaitMs;
+    if (retryWaitMs == null) retryWaitMs = RETRY_WAIT_MS;
+    return requestDraft(fetchImpl, model, apiKey, prompt, true, true, retryWaitMs);
 }
 
 module.exports = {

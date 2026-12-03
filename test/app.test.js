@@ -766,27 +766,15 @@ test('extractText joins part.text from alternate response shapes', () => {
   }), 'block text');
 });
 
-test('suggestPartners retries without search when the search response has no partners', async () => {
+test('suggestPartners uses JSON only so a free-tier key does not need Search grounding', async () => {
   const partners = require('../src/partners');
   const calls = [];
   const found = await partners.suggestPartners({
     apiKey: 'test-key',
-    model: 'gemini-2.0-flash',
+    model: partners.DEFAULT_MODEL,
     fetchImpl: async (url, init) => {
       const body = JSON.parse(init.body);
       calls.push(body);
-      if (body.tools) {
-        return {
-          ok: true,
-          status: 200,
-          json: async () => ({
-            candidates: [{
-              content: { parts: [{}] },
-              groundingMetadata: { webSearchQueries: ['solomon nonprofits'] }
-            }]
-          })
-        };
-      }
       return {
         ok: true,
         status: 200,
@@ -800,26 +788,25 @@ test('suggestPartners retries without search when the search response has no par
       };
     }
   });
-  assert.equal(calls.length, 2);
-  assert.deepEqual(calls[0].tools, [{ google_search: {} }]);
-  assert.equal(calls[0].generationConfig.responseMimeType, undefined);
-  assert.equal(calls[1].tools, undefined);
-  assert.equal(calls[1].generationConfig.responseMimeType, 'application/json');
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].tools, undefined);
+  assert.equal(calls[0].generationConfig.temperature, undefined);
+  assert.equal(calls[0].generationConfig.responseMimeType, 'application/json');
   assert.equal(found.length, 1);
   assert.equal(found[0].name, 'Pacific WASH');
 });
 
-test('suggestPartners throws empty_partners when both attempts are empty', async () => {
+test('suggestPartners throws empty_partners when the JSON response is empty', async () => {
   const partners = require('../src/partners');
   let calls = 0;
   await assert.rejects(
     () => partners.suggestPartners({
       apiKey: 'test-key',
-      model: 'gemini-2.0-flash',
+      model: partners.DEFAULT_MODEL,
       fetchImpl: async (url, init) => {
         calls += 1;
         const body = JSON.parse(init.body);
-        assert.equal(Boolean(body.tools), calls === 1);
+        assert.equal(body.tools, undefined);
         return {
           ok: true,
           status: 200,
@@ -829,19 +816,19 @@ test('suggestPartners throws empty_partners when both attempts are empty', async
     }),
     (err) => err && err.code === 'empty_partners'
   );
-  assert.equal(calls, 2);
+  assert.equal(calls, 1);
 });
 
-test('suggestPartners retries gemini-2.0-flash when gemini-2.5-flash is missing', async () => {
+test('suggestPartners retries gemini-3.1-flash-lite when gemini-3.5-flash-lite is missing', async () => {
   const partners = require('../src/partners');
-  assert.equal(partners.DEFAULT_MODEL, 'gemini-2.5-flash');
+  assert.equal(partners.DEFAULT_MODEL, 'gemini-3.5-flash-lite');
   const urls = [];
   const found = await partners.suggestPartners({
     apiKey: 'test-key',
     model: partners.DEFAULT_MODEL,
     fetchImpl: async (url) => {
       urls.push(url);
-      if (url.includes('gemini-2.5-flash')) {
+      if (url.includes('gemini-3.5-flash-lite')) {
         return { ok: false, status: 404, json: async () => ({}) };
       }
       return {
@@ -854,8 +841,8 @@ test('suggestPartners retries gemini-2.0-flash when gemini-2.5-flash is missing'
     }
   });
   assert.equal(found[0].name, 'Fallback Org');
-  assert.match(urls[0], /gemini-2.5-flash/);
-  assert.match(urls[urls.length - 1], /gemini-2.0-flash/);
+  assert.match(urls[0], /gemini-3.5-flash-lite/);
+  assert.match(urls[urls.length - 1], /gemini-3.1-flash-lite/);
 });
 
 test('only admins can prospect partners; Gemini results are saved', async (t) => {
@@ -1440,7 +1427,7 @@ test('draftInquiryEmail reads Gemini candidate text and includes inquiry facts',
   assert.match(prompt, /Education/);
 });
 
-test('draftInquiryEmail retries gemini-2.0-flash when gemini-2.5-flash is missing', async () => {
+test('draftInquiryEmail retries gemini-3.1-flash-lite when gemini-3.5-flash-lite is missing', async () => {
   const drafts = require('../src/inquiry-draft');
   const urls = [];
   const drafted = await drafts.draftInquiryEmail({
@@ -1448,7 +1435,7 @@ test('draftInquiryEmail retries gemini-2.0-flash when gemini-2.5-flash is missin
     model: drafts.DEFAULT_MODEL,
     fetchImpl: async (url) => {
       urls.push(url);
-      if (url.includes('gemini-2.5-flash')) {
+      if (url.includes('gemini-3.5-flash-lite')) {
         return { ok: false, status: 404, json: async () => ({}) };
       }
       return {
@@ -1462,8 +1449,8 @@ test('draftInquiryEmail retries gemini-2.0-flash when gemini-2.5-flash is missin
     inquiry: { first_name: 'Bella' }
   });
   assert.equal(drafted.body, 'Thanks for writing.');
-  assert.match(urls[0], /gemini-2.5-flash/);
-  assert.match(urls[urls.length - 1], /gemini-2.0-flash/);
+  assert.match(urls[0], /gemini-3.5-flash-lite/);
+  assert.match(urls[urls.length - 1], /gemini-3.1-flash-lite/);
 });
 
 test('staff can draft and send an inquiry email', async (t) => {

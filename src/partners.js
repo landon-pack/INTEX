@@ -12,9 +12,12 @@ let OUR_MISSION = [
     "Job creation (small businesses that give local workers experience they can use to run businesses of their own)."
 ].join(" ");
 
-let DEFAULT_MODEL = "gemini-2.5-flash";
-let FALLBACK_MODEL = "gemini-2.0-flash";
+// Free-tier Flash-Lite: higher daily quota. Do not use Google Search grounding
+// (not available on Gemini 3 free tier) or 3.6 Flash (about 20 requests/day).
+let DEFAULT_MODEL = "gemini-3.5-flash-lite";
+let FALLBACK_MODEL = "gemini-3.1-flash-lite";
 let FETCH_TIMEOUT_MS = 20000;
+let RETRY_WAIT_MS = 2000;
 
 function normalizePartner(row) {
     if (!row || typeof row !== "object") return { name: "" };
@@ -104,30 +107,31 @@ function buildPrompt(focus) {
     return lines.join("\n");
 }
 
-function requestBody(prompt, withSearch) {
-    let generationConfig = { temperature: 0.3 };
-    if (!withSearch) generationConfig.responseMimeType = "application/json";
-    let body = {
+function requestBody(prompt) {
+    // Gemini 3.x rejects temperature/top_p/top_k. Free tier cannot use Search grounding.
+    return {
         contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: generationConfig
+        generationConfig: { responseMimeType: "application/json" }
     };
-    if (withSearch) body.tools = [{ google_search: {} }];
-    return body;
 }
 
-async function postGemini(fetchImpl, url, prompt, withSearch) {
+async function postGemini(fetchImpl, url, prompt) {
     let controller = new AbortController();
     let timer = setTimeout(function () { controller.abort(); }, FETCH_TIMEOUT_MS);
     try {
         return await fetchImpl(url, {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify(requestBody(prompt, withSearch)),
+            body: JSON.stringify(requestBody(prompt)),
             signal: controller.signal
         });
     } finally {
         clearTimeout(timer);
     }
+}
+
+function wait(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
 }
 
 async function partnersFromResponse(res) {
@@ -146,10 +150,15 @@ function modelUrl(model, apiKey) {
         + encodeURIComponent(apiKey);
 }
 
-function httpError(res) {
+async function httpError(res) {
     let err = new Error("gemini_http");
     err.code = "gemini_http";
     err.status = res && res.status;
+    try {
+        err.detail = String(await res.text()).slice(0, 400);
+    } catch (readErr) {
+        err.detail = "";
+    }
     return err;
 }
 
@@ -170,35 +179,41 @@ async function suggestPartners(options) {
     let model = options.model || process.env.GEMINI_MODEL || DEFAULT_MODEL;
     let fetchImpl = options.fetchImpl || fetch;
     let prompt = buildPrompt(options.focus);
-    return requestModel(fetchImpl, model, apiKey, prompt, true);
+    let retryWaitMs = options.retryWaitMs;
+    if (retryWaitMs == null) retryWaitMs = RETRY_WAIT_MS;
+    return requestModel(fetchImpl, model, apiKey, prompt, true, true, retryWaitMs);
 }
 
-async function requestModel(fetchImpl, modelName, apiKey, prompt, allowFallback) {
+async function requestModel(fetchImpl, modelName, apiKey, prompt, allowFallback, allowRetry, retryWaitMs) {
     let url = modelUrl(modelName, apiKey);
-    let searched = await postGemini(fetchImpl, url, prompt, true);
-    if (shouldFallback(searched, modelName, allowFallback)) {
-        return requestModel(fetchImpl, FALLBACK_MODEL, apiKey, prompt, false);
+    let res = await postGemini(fetchImpl, url, prompt);
+    if (res && res.status === 429 && allowRetry) {
+        await wait(retryWaitMs);
+        return requestModel(fetchImpl, modelName, apiKey, prompt, allowFallback, false, retryWaitMs);
     }
-    let partners = [];
-    if (searched && searched.ok) partners = await partnersFromResponse(searched);
-    if (searched && searched.ok && partners.length) return partners;
-    let plain = await postGemini(fetchImpl, url, prompt, false);
-    if (shouldFallback(plain, modelName, allowFallback)) {
-        return requestModel(fetchImpl, FALLBACK_MODEL, apiKey, prompt, false);
+    if (shouldFallback(res, modelName, allowFallback)) {
+        return requestModel(fetchImpl, FALLBACK_MODEL, apiKey, prompt, false, true, retryWaitMs);
     }
-    if (!plain || !plain.ok) throw httpError(plain);
-    partners = await partnersFromResponse(plain);
+    if (!res || !res.ok) throw await httpError(res);
+    let partners = await partnersFromResponse(res);
     if (!partners.length) throw emptyError();
     return partners;
 }
 
 function shouldFallback(res, modelName, allowFallback) {
-    return Boolean(allowFallback && res && res.status === 404 && modelName === DEFAULT_MODEL && DEFAULT_MODEL !== FALLBACK_MODEL);
+    let status = res && res.status;
+    return Boolean(
+        allowFallback
+        && (status === 404 || status === 400)
+        && modelName !== FALLBACK_MODEL
+        && DEFAULT_MODEL !== FALLBACK_MODEL
+    );
 }
 
 module.exports = {
     OUR_MISSION,
     DEFAULT_MODEL,
+    FALLBACK_MODEL,
     parsePartnersJson,
     extractText,
     buildPrompt,

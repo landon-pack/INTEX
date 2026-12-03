@@ -2712,7 +2712,7 @@ app.post("/admin/prospects/:id/draft-email", requireStaff, requireRole("admin", 
         });
         res.redirect("/admin/prospects/" + req.params.id);
     } catch (err) {
-        console.error(err);
+        console.error("Inquiry email draft failed", err && err.code, err && err.status, err && err.detail || err);
         res.redirect("/admin/prospects/" + req.params.id + "?error=draft");
     }
 });
@@ -2811,7 +2811,7 @@ app.post("/admin/partners", requireStaff, requireRole("admin"), async (req, res)
         }
         res.redirect("/admin/partners?saved=1");
     } catch (err) {
-        console.error(err);
+        console.error("Partner search failed", err && err.code, err && err.status, err && err.detail || err);
         if (err && err.code === "empty_partners") {
             return res.redirect("/admin/partners?error=none" + (focus ? "&focus=" + encodeURIComponent(focus) : ""));
         }

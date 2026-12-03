@@ -44,7 +44,9 @@ npm start
 ```
 
 Create the key in Google AI Studio, restrict it, and store `GEMINI_API_KEY` in
-Beanstalk for production. Optional `GEMINI_MODEL` defaults to `gemini-2.0-flash`.
+Beanstalk for production. Optional `GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`
+(free-tier Flash-Lite). Partner search does not use Google Search grounding, which
+the free tier does not allow on Gemini 3.
 The key never appears in the browser. Staff with the admin role can open
 `/admin/partners`; other staff roles cannot.
 
