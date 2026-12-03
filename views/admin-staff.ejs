@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Staff</title>
-    <link rel="stylesheet" href="/css/staff.css?v=15">
+    <link rel="stylesheet" href="/css/staff.css?v=18">
 </head>
 <body>
     <header class="sf-global">
@@ -40,6 +40,7 @@
             <h1>All Staff</h1>
             <div class="sf-toolbar">
                 <a class="sf-btn sf-btn-brand" href="/admin/staff/new">New</a>
+                <a class="sf-btn" href="/admin/staff/invoice">Create Invoice for Pay Period</a>
             </div>
             <% if (saved) { %><p class="sf-flash">Staff saved.</p><% } %>
             <% if (deleted) { %><p class="sf-flash">Staff deleted.</p><% } %>
@@ -70,7 +71,6 @@
                         <td>
                             <div class="sf-row-actions">
                                 <a class="sf-btn" href="/admin/staff/<%= person.staff_id %>/edit">Edit</a>
-                                <a class="sf-btn" href="/admin/staff/<%= person.staff_id %>/invoice">Create Invoice</a>
                                 <a class="sf-btn sf-btn-danger" href="/admin/staff/<%= person.staff_id %>/delete">Delete</a>
                             </div>
                         </td>

@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Invoice</title>
-    <link rel="stylesheet" href="/css/staff.css?v=15">
+    <title>Pay period invoice</title>
+    <link rel="stylesheet" href="/css/staff.css?v=18">
 </head>
 <body>
     <header class="sf-global">
@@ -37,37 +37,55 @@
         <div class="sf-page-content">
             <section class="sf-panel">
                 <p class="sf-object">Staff</p>
-                <h1>Invoice for <%= person.name %></h1>
-                <% if (message) { %>
+                <h1>Invoice for pay period</h1>
+                <form class="sf-form" action="/admin/staff/invoice" method="get">
+                    <p>
+                        <label for="start">Start date</label><br>
+                        <input type="date" id="start" name="start" value="<%= start %>" required>
+                    </p>
+                    <p>
+                        <label for="end">End date</label><br>
+                        <input type="date" id="end" name="end" value="<%= end %>" required>
+                    </p>
+                    <p class="sf-toolbar">
+                        <button class="sf-btn sf-btn-brand" type="submit">Create invoice</button>
+                        <a class="sf-btn" href="/admin/staff">Back to staff</a>
+                    </p>
+                </form>
+                <% if (showResults && message) { %>
                 <p><%= message %></p>
-                <% } else { %>
-                <p>Hourly wage: <%= wage %> <%= currency %></p>
+                <% } %>
+                <% if (showResults && rows.length) { %>
                 <div class="sf-table-wrap">
                     <table class="sf-grid">
                         <thead>
                             <tr>
-                                <th>Week starting</th>
-                                <th>Hours</th>
-                                <th>Subtotal</th>
+                                <th>Staff</th>
+                                <th>Hours in period</th>
+                                <th>Hourly wage</th>
+                                <th>Amount owed</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <% rows.forEach(function (week) { %>
+                            <% rows.forEach(function (row) { %>
                             <tr>
-                                <td><%= week.week_start ? String(week.week_start).slice(0, 10) : "—" %></td>
-                                <td><%= week.hours %></td>
-                                <td><%= week.subtotal %> <%= currency %></td>
+                                <td><%= row.name %></td>
+                                <td><%= row.hours %></td>
+                                <td><% if (row.wageMissing) { %>Wage is missing<% } else { %><%= row.wage %> <%= row.currency %><% } %></td>
+                                <td><% if (row.wageMissing) { %>Wage is missing<% } else { %><%= row.amount %> <%= row.currency %><% } %></td>
                             </tr>
                             <% }); %>
                         </tbody>
                     </table>
                 </div>
-                <p>Unpaid hours: <%= hours %></p>
-                <p>Total owed: <%= total %> <%= currency %></p>
+                <% if (totals.length) { %>
+                <% totals.forEach(function (item) { %>
+                <p>Grand total: <%= item.amount %> <%= item.currency %></p>
+                <% }); %>
+                <% } else { %>
+                <p>Grand total: wage is missing</p>
                 <% } %>
-                <p class="sf-toolbar">
-                    <a class="sf-btn" href="/admin/staff">Back to staff</a>
-                </p>
+                <% } %>
             </section>
         </div>
         </div>

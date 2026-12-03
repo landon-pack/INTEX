@@ -2658,6 +2658,9 @@ app.post("/admin/partners", requireStaff, requireRole("admin"), async (req, res)
         res.redirect("/admin/partners?saved=1");
     } catch (err) {
         console.error(err);
+        if (err && err.code === "empty_partners") {
+            return res.redirect("/admin/partners?error=none" + (focus ? "&focus=" + encodeURIComponent(focus) : ""));
+        }
         let code = err && err.code === "missing_key" ? "nokey" : "1";
         res.redirect("/admin/partners?error=" + code);
     }
@@ -2723,43 +2726,62 @@ app.post("/admin/staff/new", requireStaff, requireRole("admin"), async (req, res
     }
 });
 
-app.get("/admin/staff/:id/invoice", requireStaff, requireRole("admin"), async (req, res) => {
-    let person = withDisplayName(await getDb()("staff").where({ staff_id: req.params.id }).first());
-    if (!person) return res.status(404).send("Staff member not found.");
-    let weeks = await fieldWork.staffWeekSummaries(getDb(), person);
-    let wage = fieldWork.asNumber(person.hourly_wage);
-    let unpaid = weeks.filter(function (week) { return week.paid === false; });
-    let hours = 0;
-    unpaid.forEach(function (week) {
-        hours += fieldWork.asNumber(week.hours) || 0;
-    });
-    let currency = (person.wage_currency || "SBD").trim() || "SBD";
-    let message = "";
+app.get("/admin/staff/invoice", requireStaff, requireRole("admin"), async (req, res) => {
+    let start = fieldWork.asDate(req.query.start);
+    let end = fieldWork.asDate(req.query.end);
     let rows = [];
-    let total = null;
-    if (wage == null) {
-        message = "Set an hourly wage before creating an invoice.";
-    } else if (!hours) {
-        message = "No unpaid hours to invoice.";
-    } else {
-        rows = unpaid.map(function (week) {
-            return {
-                week_start: week.week_start,
-                hours: week.hours,
-                subtotal: Math.round(week.hours * wage * 100) / 100
-            };
-        });
-        total = Math.round(hours * wage * 100) / 100;
+    let totals = [];
+    let message = "";
+    if (start && end) {
+        let hours = await fieldWork.hoursByStaffInRange(getDb(), start, end);
+        if (!hours.length) {
+            message = "No approved hours in this pay period.";
+        } else {
+            let people = await getDb()("staff").whereIn("staff_id", hours.map(function (item) {
+                return item.staff_id;
+            }));
+            let byId = {};
+            people.forEach(function (person) {
+                byId[String(person.staff_id)] = withDisplayName(person);
+            });
+            let byCurrency = {};
+            rows = hours.map(function (item) {
+                let person = byId[String(item.staff_id)];
+                let wage = person ? fieldWork.asNumber(person.hourly_wage) : null;
+                let currency = (person && person.wage_currency ? String(person.wage_currency) : "SBD").trim() || "SBD";
+                let amount = wage == null ? null : Math.round(item.hours * wage * 100) / 100;
+                if (amount != null) {
+                    if (!byCurrency[currency]) byCurrency[currency] = 0;
+                    byCurrency[currency] += amount;
+                }
+                return {
+                    name: person ? person.name : "Staff",
+                    hours: item.hours,
+                    wage: wage,
+                    currency: currency,
+                    amount: amount,
+                    wageMissing: wage == null
+                };
+            });
+            rows.sort(function (a, b) {
+                return a.name.localeCompare(b.name);
+            });
+            totals = Object.keys(byCurrency).sort().map(function (currency) {
+                return {
+                    currency: currency,
+                    amount: Math.round(byCurrency[currency] * 100) / 100
+                };
+            });
+        }
     }
     res.render("admin-staff-invoice", {
         staff: req.staff,
-        person: person,
-        wage: wage,
-        currency: currency,
-        hours: hours,
+        start: start || "",
+        end: end || "",
         rows: rows,
-        total: total,
-        message: message
+        totals: totals,
+        message: message,
+        showResults: Boolean(start && end)
     });
 });
 

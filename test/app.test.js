@@ -731,6 +731,7 @@ test('suggestPartners reads Gemini candidate text', async () => {
     apiKey: 'test-key',
     fetchImpl: async () => ({
       ok: true,
+      status: 200,
       json: async () => ({
         candidates: [{
           content: {
@@ -744,6 +745,112 @@ test('suggestPartners reads Gemini candidate text', async () => {
   });
   assert.equal(found.length, 1);
   assert.equal(found[0].name, 'A');
+});
+
+test('extractText joins part.text from alternate response shapes', () => {
+  const partners = require('../src/partners');
+  assert.equal(partners.extractText({
+    candidates: [{ content: { parts: [{ text: 'alpha' }, { text: 'beta' }] } }]
+  }), 'alpha\nbeta');
+  assert.equal(partners.extractText({
+    candidates: [{ parts: [{ text: '{"partners":[]}' }] }]
+  }), '{"partners":[]}');
+  assert.equal(partners.extractText({ parts: [{ text: 'root' }] }), 'root');
+  assert.equal(partners.extractText({
+    candidates: [{ content: [{ text: 'block text' }] }]
+  }), 'block text');
+});
+
+test('suggestPartners retries without search when the search response has no partners', async () => {
+  const partners = require('../src/partners');
+  const calls = [];
+  const found = await partners.suggestPartners({
+    apiKey: 'test-key',
+    model: 'gemini-2.0-flash',
+    fetchImpl: async (url, init) => {
+      const body = JSON.parse(init.body);
+      calls.push(body);
+      if (body.tools) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            candidates: [{
+              content: { parts: [{}] },
+              groundingMetadata: { webSearchQueries: ['solomon nonprofits'] }
+            }]
+          })
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          candidates: [{
+            content: {
+              parts: [{ text: '{"partners":[{"name":"Pacific WASH","website":"https://example.org"}]}' }]
+            }
+          }]
+        })
+      };
+    }
+  });
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls[0].tools, [{ google_search: {} }]);
+  assert.equal(calls[0].generationConfig.responseMimeType, undefined);
+  assert.equal(calls[1].tools, undefined);
+  assert.equal(calls[1].generationConfig.responseMimeType, 'application/json');
+  assert.equal(found.length, 1);
+  assert.equal(found[0].name, 'Pacific WASH');
+});
+
+test('suggestPartners throws empty_partners when both attempts are empty', async () => {
+  const partners = require('../src/partners');
+  let calls = 0;
+  await assert.rejects(
+    () => partners.suggestPartners({
+      apiKey: 'test-key',
+      model: 'gemini-2.0-flash',
+      fetchImpl: async (url, init) => {
+        calls += 1;
+        const body = JSON.parse(init.body);
+        assert.equal(Boolean(body.tools), calls === 1);
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ candidates: [{ content: { parts: [{}] } }] })
+        };
+      }
+    }),
+    (err) => err && err.code === 'empty_partners'
+  );
+  assert.equal(calls, 2);
+});
+
+test('suggestPartners retries gemini-2.0-flash when gemini-2.5-flash is missing', async () => {
+  const partners = require('../src/partners');
+  assert.equal(partners.DEFAULT_MODEL, 'gemini-2.5-flash');
+  const urls = [];
+  const found = await partners.suggestPartners({
+    apiKey: 'test-key',
+    model: partners.DEFAULT_MODEL,
+    fetchImpl: async (url) => {
+      urls.push(url);
+      if (url.includes('gemini-2.5-flash')) {
+        return { ok: false, status: 404, json: async () => ({}) };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          candidates: [{ content: { parts: [{ text: '{"partners":[{"name":"Fallback Org"}]}' }] } }]
+        })
+      };
+    }
+  });
+  assert.equal(found[0].name, 'Fallback Org');
+  assert.match(urls[0], /gemini-2.5-flash/);
+  assert.match(urls[urls.length - 1], /gemini-2.0-flash/);
 });
 
 test('only admins can prospect partners; Gemini results are saved', async (t) => {
@@ -811,7 +918,45 @@ test('only admins can prospect partners; Gemini results are saved', async (t) =>
   assert.equal(page.status, 200);
   const html = await page.text();
   assert.match(html, /Potential partners/);
-  assert.match(html, /Find partners/);
+  assert.match(html, /<button class="sf-btn sf-btn-brand" type="submit">Find partners<\/button>/);
+
+  delete process.env.GEMINI_API_KEY;
+  const missingPage = await fetch(`${base}/admin/partners`, { headers: { cookie: admin.cookie } });
+  const missingHtml = await missingPage.text();
+  assert.match(missingHtml, /does not have a Gemini API key/);
+  assert.match(missingHtml, /<button class="sf-btn sf-btn-brand" type="submit">Find partners<\/button>/);
+  const missingPost = await fetch(`${base}/admin/partners`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: admin.cookie },
+    body: new URLSearchParams({ focus: 'WASH' }),
+    redirect: 'manual'
+  });
+  assert.equal(missingPost.status, 302);
+  assert.equal(missingPost.headers.get('location'), '/admin/partners?error=nokey');
+  process.env.GEMINI_API_KEY = previousKey || 'test-gemini-key';
+
+  partners.suggestPartners = async () => {
+    const err = new Error('empty_partners');
+    err.code = 'empty_partners';
+    throw err;
+  };
+  const none = await fetch(`${base}/admin/partners`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: admin.cookie },
+    body: new URLSearchParams({ focus: 'WASH in Malaita' }),
+    redirect: 'manual'
+  });
+  assert.equal(none.status, 302);
+  assert.equal(none.headers.get('location'), '/admin/partners?error=none&focus=WASH%20in%20Malaita');
+  partners.suggestPartners = async () => [{
+    name: orgName,
+    website: 'https://example.org/wash',
+    location: 'Honiara',
+    mission: 'Clean water',
+    alignment: 'Matches basic needs',
+    partnership_idea: 'Shared WASH training',
+    contact_hint: 'Programs page'
+  }];
 
   const generated = await fetch(`${base}/admin/partners`, {
     method: 'POST',
@@ -1017,7 +1162,7 @@ test('admins can build pages from templates, drafts, photos, and publish', async
   assert.match(liveHtml, new RegExp(uploadedJson.file_key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
 });
 
-test('staff invoice totals unpaid approved hours and hides paid weeks', async (t) => {
+test('staff pay period invoice sums approved hours inside the date range', async (t) => {
   let sqliteOk = true;
   try {
     require('sqlite3');
@@ -1040,25 +1185,41 @@ test('staff invoice totals unpaid approved hours and hides paid weeks', async (t
   const db = getDb();
   const project = await db('project').first();
   assert.ok(project);
-  const staffEmail = `invoice-${Date.now()}@solomonrise.org`;
-  await db('staff').insert({
-    email: staffEmail,
-    first_name: 'Invoice',
-    last_name: 'Worker',
-    role: 'field',
-    active: true,
-    mfa_enrolled: false,
-    password_hash: await bcrypt.hash('demo123', 10),
-    hourly_wage: 25,
-    wage_currency: 'SBD'
-  });
-  const worker = await db('staff').where({ email: staffEmail }).first();
-  const staffId = worker.staff_id;
+  const stamp = Date.now();
+  const adaEmail = `ada-invoice-${stamp}@solomonrise.org`;
+  const beaEmail = `bea-invoice-${stamp}@solomonrise.org`;
+  const passwordHash = await bcrypt.hash('demo123', 10);
+  await db('staff').insert([
+    {
+      email: adaEmail,
+      first_name: 'Ada',
+      last_name: `Pay${stamp}`,
+      role: 'field',
+      active: true,
+      mfa_enrolled: false,
+      password_hash: passwordHash,
+      hourly_wage: 25,
+      wage_currency: 'SBD'
+    },
+    {
+      email: beaEmail,
+      first_name: 'Bea',
+      last_name: `Pay${stamp}`,
+      role: 'field',
+      active: true,
+      mfa_enrolled: false,
+      password_hash: passwordHash,
+      hourly_wage: 10,
+      wage_currency: 'SBD'
+    }
+  ]);
+  const ada = await db('staff').where({ email: adaEmail }).first();
+  const bea = await db('staff').where({ email: beaEmail }).first();
   await db('field_entry').insert([
     {
       project_id: project.project_id,
-      recorded_by: staffId,
-      entry_date: '2026-12-02',
+      recorded_by: ada.staff_id,
+      entry_date: '2031-03-02',
       entry_type: 'visit',
       hours_worked: 4,
       review_status: 'approved',
@@ -1066,8 +1227,17 @@ test('staff invoice totals unpaid approved hours and hides paid weeks', async (t
     },
     {
       project_id: project.project_id,
-      recorded_by: staffId,
-      entry_date: '2026-11-18',
+      recorded_by: ada.staff_id,
+      entry_date: '2031-03-04',
+      entry_type: 'visit',
+      hours_worked: 2,
+      review_status: 'approved',
+      client_id: crypto.randomUUID()
+    },
+    {
+      project_id: project.project_id,
+      recorded_by: ada.staff_id,
+      entry_date: '2031-02-18',
       entry_type: 'visit',
       hours_worked: 10,
       review_status: 'approved',
@@ -1075,33 +1245,69 @@ test('staff invoice totals unpaid approved hours and hides paid weeks', async (t
     },
     {
       project_id: project.project_id,
-      recorded_by: staffId,
-      entry_date: '2026-10-07',
+      recorded_by: ada.staff_id,
+      entry_date: '2031-03-03',
       entry_type: 'visit',
-      hours_worked: 6,
+      hours_worked: 8,
       review_status: 'pending',
+      client_id: crypto.randomUUID()
+    },
+    {
+      project_id: project.project_id,
+      recorded_by: bea.staff_id,
+      entry_date: '2031-03-05',
+      entry_type: 'visit',
+      hours_worked: 3,
+      review_status: 'approved',
+      client_id: crypto.randomUUID()
+    },
+    {
+      project_id: project.project_id,
+      recorded_by: bea.staff_id,
+      entry_date: '2031-03-08',
+      entry_type: 'visit',
+      hours_worked: 7,
+      review_status: 'approved',
       client_id: crypto.randomUUID()
     }
   ]);
-  await db('staff_pay_week').insert({
-    staff_id: staffId,
-    week_start: '2026-11-16',
-    paid: true
-  });
 
   const admin = await loginAdmin(base, 'demo@solomonrise.org', 'demo123');
   assert.ok(admin.cookie);
-  const page = await fetch(`${base}/admin/staff/${staffId}/invoice`, {
+
+  const list = await fetch(`${base}/admin/staff`, { headers: { cookie: admin.cookie } });
+  assert.equal(list.status, 200);
+  const listHtml = await list.text();
+  assert.match(listHtml, /href="\/admin\/staff\/invoice"/);
+  assert.match(listHtml, /Create Invoice for Pay Period/);
+  assert.doesNotMatch(listHtml, new RegExp(`/admin/staff/${ada.staff_id}/invoice`));
+
+  const blank = await fetch(`${base}/admin/staff/invoice`, { headers: { cookie: admin.cookie } });
+  assert.equal(blank.status, 200);
+  const blankHtml = await blank.text();
+  assert.match(blankHtml, /Create invoice/);
+  assert.doesNotMatch(blankHtml, /Grand total/);
+  assert.doesNotMatch(blankHtml, /No approved hours/);
+
+  const page = await fetch(`${base}/admin/staff/invoice?start=2031-03-01&end=2031-03-07`, {
     headers: { cookie: admin.cookie }
   });
   assert.equal(page.status, 200);
   const html = await page.text();
-  assert.match(html, /Invoice Worker/);
-  assert.match(html, /Hourly wage: 25 SBD/);
-  assert.match(html, /2026-11-30/);
-  assert.match(html, /Total owed: 100 SBD/);
-  assert.doesNotMatch(html, /2026-11-16/);
-  assert.doesNotMatch(html, /2026-10-05/);
+  const adaName = `Ada Pay${stamp}`;
+  const beaName = `Bea Pay${stamp}`;
+  assert.match(html, new RegExp(`${adaName}[\\s\\S]*?>6<[\\s\\S]*?25 SBD[\\s\\S]*?150 SBD`));
+  assert.match(html, new RegExp(`${beaName}[\\s\\S]*?>3<[\\s\\S]*?10 SBD[\\s\\S]*?30 SBD`));
+  assert.match(html, /Grand total: 180 SBD/);
+  assert.doesNotMatch(html, /2031-02-18/);
+  assert.doesNotMatch(html, /2031-03-08/);
+  assert.doesNotMatch(html, /350 SBD/);
+
+  const empty = await fetch(`${base}/admin/staff/invoice?start=2020-01-01&end=2020-01-02`, {
+    headers: { cookie: admin.cookie }
+  });
+  assert.equal(empty.status, 200);
+  assert.match(await empty.text(), /No approved hours in this pay period/);
 });
 
 test('page names become addresses, menu tabs, visualize back link, and custom pages can be deleted', async (t) => {

@@ -12,7 +12,9 @@ let OUR_MISSION = [
     "Job creation (small businesses that give local workers experience they can use to run businesses of their own)."
 ].join(" ");
 
-let DEFAULT_MODEL = "gemini-2.0-flash";
+let DEFAULT_MODEL = "gemini-2.5-flash";
+let FALLBACK_MODEL = "gemini-2.0-flash";
+let FETCH_TIMEOUT_MS = 20000;
 
 function normalizePartner(row) {
     if (!row || typeof row !== "object") return { name: "" };
@@ -49,10 +51,35 @@ function parsePartnersJson(text) {
     return list.map(normalizePartner).filter(function (row) { return row.name; });
 }
 
+function textsFromParts(parts) {
+    if (!Array.isArray(parts)) return [];
+    return parts.map(function (part) {
+        return part && part.text ? String(part.text) : "";
+    }).filter(Boolean);
+}
+
 function extractText(data) {
-    let candidate = (((data || {}).candidates || [])[0] || {});
-    let parts = ((candidate.content || {}).parts || []);
-    return parts.map(function (part) { return part && part.text ? part.text : ""; }).filter(Boolean).join("\n");
+    let chunks = [];
+    function addParts(parts) {
+        let texts = textsFromParts(parts);
+        texts.forEach(function (text) { chunks.push(text); });
+        return texts.length;
+    }
+    let root = data || {};
+    addParts(root.parts);
+    let candidates = Array.isArray(root.candidates) ? root.candidates : [];
+    candidates.forEach(function (candidate) {
+        if (!candidate || typeof candidate !== "object") return;
+        addParts(candidate.parts);
+        let content = candidate.content;
+        let blocks = Array.isArray(content) ? content : (content ? [content] : []);
+        blocks.forEach(function (block) {
+            if (!block || typeof block !== "object") return;
+            let found = addParts(block.parts);
+            if (!found && typeof block.text === "string" && block.text) chunks.push(block.text);
+        });
+    });
+    return chunks.join("\n");
 }
 
 function buildPrompt(focus) {
@@ -78,20 +105,58 @@ function buildPrompt(focus) {
 }
 
 function requestBody(prompt, withSearch) {
+    let generationConfig = { temperature: 0.3 };
+    if (!withSearch) generationConfig.responseMimeType = "application/json";
     let body = {
         contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.3 }
+        generationConfig: generationConfig
     };
     if (withSearch) body.tools = [{ google_search: {} }];
     return body;
 }
 
 async function postGemini(fetchImpl, url, prompt, withSearch) {
-    return fetchImpl(url, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(requestBody(prompt, withSearch))
-    });
+    let controller = new AbortController();
+    let timer = setTimeout(function () { controller.abort(); }, FETCH_TIMEOUT_MS);
+    try {
+        return await fetchImpl(url, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(requestBody(prompt, withSearch)),
+            signal: controller.signal
+        });
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+async function partnersFromResponse(res) {
+    try {
+        let data = await res.json();
+        return parsePartnersJson(extractText(data));
+    } catch (err) {
+        return [];
+    }
+}
+
+function modelUrl(model, apiKey) {
+    return "https://generativelanguage.googleapis.com/v1beta/models/"
+        + encodeURIComponent(model)
+        + ":generateContent?key="
+        + encodeURIComponent(apiKey);
+}
+
+function httpError(res) {
+    let err = new Error("gemini_http");
+    err.code = "gemini_http";
+    err.status = res && res.status;
+    return err;
+}
+
+function emptyError() {
+    let err = new Error("empty_partners");
+    err.code = "empty_partners";
+    return err;
 }
 
 async function suggestPartners(options) {
@@ -105,26 +170,30 @@ async function suggestPartners(options) {
     let model = options.model || process.env.GEMINI_MODEL || DEFAULT_MODEL;
     let fetchImpl = options.fetchImpl || fetch;
     let prompt = buildPrompt(options.focus);
-    let url = "https://generativelanguage.googleapis.com/v1beta/models/"
-        + encodeURIComponent(model)
-        + ":generateContent?key="
-        + encodeURIComponent(apiKey);
-    let res = await postGemini(fetchImpl, url, prompt, true);
-    if (!res.ok) res = await postGemini(fetchImpl, url, prompt, false);
-    if (!res.ok) {
-        let err = new Error("gemini_http");
-        err.code = "gemini_http";
-        err.status = res.status;
-        throw err;
+    return requestModel(fetchImpl, model, apiKey, prompt, true);
+}
+
+async function requestModel(fetchImpl, modelName, apiKey, prompt, allowFallback) {
+    let url = modelUrl(modelName, apiKey);
+    let searched = await postGemini(fetchImpl, url, prompt, true);
+    if (shouldFallback(searched, modelName, allowFallback)) {
+        return requestModel(fetchImpl, FALLBACK_MODEL, apiKey, prompt, false);
     }
-    let data = await res.json();
-    let partners = parsePartnersJson(extractText(data));
-    if (!partners.length) {
-        let err = new Error("empty_partners");
-        err.code = "empty_partners";
-        throw err;
+    let partners = [];
+    if (searched && searched.ok) partners = await partnersFromResponse(searched);
+    if (searched && searched.ok && partners.length) return partners;
+    let plain = await postGemini(fetchImpl, url, prompt, false);
+    if (shouldFallback(plain, modelName, allowFallback)) {
+        return requestModel(fetchImpl, FALLBACK_MODEL, apiKey, prompt, false);
     }
+    if (!plain || !plain.ok) throw httpError(plain);
+    partners = await partnersFromResponse(plain);
+    if (!partners.length) throw emptyError();
     return partners;
+}
+
+function shouldFallback(res, modelName, allowFallback) {
+    return Boolean(allowFallback && res && res.status === 404 && modelName === DEFAULT_MODEL && DEFAULT_MODEL !== FALLBACK_MODEL);
 }
 
 module.exports = {

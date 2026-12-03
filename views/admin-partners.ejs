@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Potential partners</title>
-    <link rel="stylesheet" href="/css/staff.css?v=16">
+    <link rel="stylesheet" href="/css/staff.css?v=18">
 </head>
 <body>
     <header class="sf-global">
@@ -51,8 +51,9 @@
                     <input id="focus" type="text" name="focus" value="<%= focus || "" %>" maxlength="500" placeholder="For example: WASH in Malaita">
                 </p>
                 <p class="sf-toolbar">
-                    <button class="sf-btn sf-btn-brand" type="submit" <%= hasKey ? "" : "disabled" %>>Find partners</button>
+                    <button class="sf-btn sf-btn-brand" type="submit">Find partners</button>
                 </p>
+                <p class="sf-meta">The search can take up to 20 seconds. Stay on this page until it finishes.</p>
             </form>
             <% if (partners.length) { %>
             <form action="/admin/partners/clear" method="post">
