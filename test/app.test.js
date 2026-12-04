@@ -61,6 +61,36 @@ test('staff login is shown to anonymous visitors', async (t) => {
   assert.match(html, /Staff sign in/);
   assert.match(html, /class="sf-badge" src="\/images\/shave-ice-mark\.png"/);
   assert.match(html, /Remember me for 14 days/);
+  assert.match(html, /Email or username/);
+});
+
+test('explicit test administrator can sign in without MFA', async (t) => {
+  process.env.TEST_ADMIN_MFA_BYPASS = 'true';
+  process.env.TEST_ADMIN_USERNAME = 'admin';
+  process.env.TEST_ADMIN_PASSWORD = 'admintester12';
+  t.after(() => {
+    delete process.env.TEST_ADMIN_MFA_BYPASS;
+    delete process.env.TEST_ADMIN_USERNAME;
+    delete process.env.TEST_ADMIN_PASSWORD;
+  });
+  await app.ensureTables();
+  const { server, base } = await start();
+  t.after(() => new Promise(resolve => server.close(resolve)));
+
+  const login = await fetch(`${base}/admin/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ email: 'admin', password: 'admintester12' }),
+    redirect: 'manual'
+  });
+  assert.equal(login.status, 302);
+  assert.equal(login.headers.get('location'), '/admin/prospects');
+
+  const prospects = await fetch(`${base}/admin/prospects`, {
+    headers: { cookie: cookieHeader(login) },
+    redirect: 'manual'
+  });
+  assert.equal(prospects.status, 200);
 });
 
 test('staff CRM routes redirect when there is no session', async (t) => {

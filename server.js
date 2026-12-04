@@ -25,6 +25,19 @@ let { generateSecret, generate, verify } = require("otplib");
 function isLocalDemo() {
     return !process.env.DB_HOST;
 }
+
+function testAdminConfig() {
+    let enabled = String(process.env.TEST_ADMIN_MFA_BYPASS || "").toLowerCase() === "true";
+    let username = String(process.env.TEST_ADMIN_USERNAME || "").trim().toLowerCase();
+    let password = String(process.env.TEST_ADMIN_PASSWORD || "");
+    if (!enabled || !username || !password) return null;
+    return { username: username, password: password };
+}
+
+function isTestAdmin(staff) {
+    let config = testAdminConfig();
+    return Boolean(config && staff && String(staff.email || "").toLowerCase() === config.username && staff.role === "admin");
+}
 const { getDb, closeDb } = require("./src/db");
 const { resetLegacyAppTables, createAppTables, seedLookups, migrateFieldColumns, seedFieldCatalog } = require("./src/schema");
 const fieldWork = require("./src/field-work");
@@ -555,6 +568,34 @@ async function ensureTables() {
         }
     }
 
+    // An explicitly enabled test administrator can skip MFA. Keep this account
+    // disabled by default and require all three environment properties so a
+    // production deployment cannot gain a bypass by accident.
+    let testAdmin = testAdminConfig();
+    if (testAdmin) {
+        let existingTestAdmin = await db("staff").where({ email: testAdmin.username }).first();
+        let testAdminHash = await bcrypt.hash(testAdmin.password, 10);
+        if (existingTestAdmin) {
+            await db("staff").where({ staff_id: existingTestAdmin.staff_id }).update({
+                first_name: "Admin",
+                last_name: "Tester",
+                role: "admin",
+                active: true,
+                password_hash: testAdminHash
+            });
+        } else {
+            await db("staff").insert({
+                email: testAdmin.username,
+                first_name: "Admin",
+                last_name: "Tester",
+                role: "admin",
+                active: true,
+                mfa_enrolled: false,
+                password_hash: testAdminHash
+            });
+        }
+    }
+
     await seedManagedPages();
     await backfillInquirySubmissionHistory(db);
 }
@@ -568,7 +609,7 @@ async function loadStaff(staffId) {
 }
 
 function requireMfaEnrollment(req, res, staff) {
-    if (staff.mfa_enrolled && staff.mfa_secret) return true;
+    if (isTestAdmin(staff) || (staff.mfa_enrolled && staff.mfa_secret)) return true;
     req.session.pendingStaffId = staff.staff_id;
     req.session.staffId = null;
     if (req.path && req.path.indexOf("/field/api/") === 0) {
@@ -2552,6 +2593,14 @@ app.post("/admin/login", async (req, res) => {
         }
         if (staff.role === "field") {
             return res.redirect("/field/login");
+        }
+        if (isTestAdmin(staff)) {
+            setRememberFlag(req);
+            await recordLogin(staff.staff_id, "success", ip, staff.email);
+            applySessionLength(req);
+            req.session.staffId = staff.staff_id;
+            req.session.pendingStaffId = null;
+            return res.redirect("/admin/prospects");
         }
         // Password is good. Do not set staffId yet — they still need the app code.
         setRememberFlag(req);

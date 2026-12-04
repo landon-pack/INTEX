@@ -16,6 +16,12 @@ npm start
 
 Open http://localhost:3000. `/health/live` returns HTTP 200. Beanstalk supplies `PORT`.
 
+For acceptance testing, the staff login supports one explicitly enabled administrator
+account that skips MFA. Set all three environment properties before starting the app:
+`TEST_ADMIN_MFA_BYPASS=true`, `TEST_ADMIN_USERNAME`, and `TEST_ADMIN_PASSWORD`.
+Remove the three properties when testing is complete; the bypass is disabled when
+any property is absent. Never commit the password.
+
 The public Impact Map uses Google Maps when these environment values are set:
 
 ```powershell
