@@ -86,6 +86,14 @@ run `node scripts/migrate-field-photos-to-s3.js` there with the shared PostgreSQ
 settings, `FIELD_PHOTO_BUCKET`, and AWS credentials set. It skips files that are
 not present on that computer.
 
+The Pages editor uses the same private bucket when `FIELD_PHOTO_BUCKET` is configured.
+Page images are stored under `uploads/field/page-media/` and served at their existing
+`/uploads/pages/` URLs. The instance role already grants access to that bucket
+prefix. After deploying, use a host with access to PostgreSQL and S3 to run
+`node scripts/migrate-page-photos-to-s3.js [legacy-image-directory]`. The script
+copies older images from PostgreSQL or the provided directory while keeping their
+URLs. It reports missing originals that need to be recovered or re-uploaded.
+
 `knex` and `pg` are installed for your Supabase PostgreSQL database. Once you have
 your connection string, supply it as a `DATABASE_URL` environment variable and
 initialize Knex in your database module:

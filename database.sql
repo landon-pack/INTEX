@@ -241,6 +241,7 @@ CREATE TABLE site_media (
     mime_type VARCHAR(80) NOT NULL,
     byte_size INTEGER NOT NULL,
     file_data BYTEA,
+    stored_in_s3 BOOLEAN NOT NULL DEFAULT FALSE,
     uploaded_by INTEGER NOT NULL REFERENCES staff(staff_id),
     uploaded_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
