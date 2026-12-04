@@ -173,7 +173,14 @@ function router(getDb, requireStaff) {
         const photos = kind === 'entries' && row && !deleting
             ? await db('entry_photo').where({ entry_id: row.entry_id }).orderBy('photo_order')
             : [];
-        res.status(status).render('admin-record-form', { staff: req.staff, def, kind, row, values, photos, fields: await formFields(db, def), error, deleting });
+        const photoUploadErrors = {
+            large: 'The photo must be 5 MB or smaller.',
+            invalid: 'Choose a JPEG photo.',
+            missing: 'Choose a photo to upload.',
+            people: 'Choose whether people are shown in the photo.',
+            upload: 'The photo could not be saved. Check the server storage and try again.'
+        };
+        res.status(status).render('admin-record-form', { staff: req.staff, def, kind, row, values, photos, fields: await formFields(db, def), error, deleting, photoAdded: req.query.photoAdded === '1', photoUploadError: photoUploadErrors[req.query.photoError] || '', photoDeleted: req.query.photoDeleted === '1', photoDeleteWarning: req.query.photoDeleteWarning === '1', photoDeleteError: req.query.photoDeleteError === '1' });
     };
     routes.get('/:kind/new', (req, res) => render(req, res));
     routes.get('/:kind/:id/edit', (req, res) => render(req, res));

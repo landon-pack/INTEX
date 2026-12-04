@@ -12,7 +12,7 @@ let { pipeline } = require("node:stream/promises");
 let os = require("os");
 let bcrypt = require("bcryptjs");
 let nodemailer = require("nodemailer");
-let { S3Client, PutObjectCommand, GetObjectCommand } = require("@aws-sdk/client-s3");
+let { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } = require("@aws-sdk/client-s3");
 let { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 // otplib builds the 6-digit codes that Google Authenticator / Authy show.
 let { generateSecret, generate, verify } = require("otplib");
@@ -2635,7 +2635,118 @@ async function loadEntry(id) {
 }
 
 app.use("/admin/records", require("./src/dashboard-crud").router(getDb, requireStaff));
+app.post("/admin/records/entries/:id/photos", requireStaff, requireRole("admin", "editor"), function (req, res, next) {
+    if (!/^[1-9]\d{0,9}$/.test(req.params.id) || Number(req.params.id) > 2147483647) return res.sendStatus(404);
+    fieldPhotos.single("file")(req, res, function (err) {
+        if (err) {
+            let errorCode = err.code === "LIMIT_FILE_SIZE" ? "large" : "invalid";
+            return res.redirect(303, "/admin/records/entries/" + req.params.id + "/edit?photoError=" + errorCode + "#add-entry-photo");
+        }
+        next();
+    });
+}, async (req, res) => {
+    let entryId = Number(req.params.id);
+    let editUrl = "/admin/records/entries/" + entryId + "/edit";
+    try {
+        if (!req.file) return res.redirect(303, editUrl + "?photoError=missing#add-entry-photo");
+        if (!["yes", "no"].includes(req.body.has_people)) {
+            fs.unlink(req.file.path, function () {});
+            return res.redirect(303, editUrl + "?photoError=people#add-entry-photo");
+        }
+        let entry = await loadEntry(entryId);
+        if (!entry) {
+            fs.unlink(req.file.path, function () {});
+            return res.sendStatus(404);
+        }
+        let db = getDb();
+        let lastPhoto = await db("entry_photo").where({ entry_id: entryId }).orderBy("photo_order", "desc").first();
+        let order = Number(lastPhoto && lastPhoto.photo_order || 0) + 1;
+        let stored = entryId + "-" + order + "-" + randomBytes(8).toString("hex") + ".jpg";
+        let photoKey;
+        if (fieldPhotoS3) {
+            let objectKey = "uploads/field/" + stored;
+            await fieldPhotoS3.send(new PutObjectCommand({
+                Bucket: FIELD_PHOTO_BUCKET,
+                Key: objectKey,
+                Body: fs.createReadStream(req.file.path),
+                ContentType: "image/jpeg"
+            }));
+            photoKey = "s3://" + FIELD_PHOTO_BUCKET + "/" + objectKey;
+            fs.unlink(req.file.path, function () {});
+        } else {
+            let dest = path.join(FIELD_UPLOAD_DIR, stored);
+            fs.renameSync(req.file.path, dest);
+            photoKey = "/uploads/field/" + stored;
+        }
+        await db("entry_photo").insert({
+            entry_id: entryId,
+            photo_order: order,
+            photo_file_key: photoKey,
+            has_people: req.body.has_people === "yes"
+        });
+        await audit.recordAudit(db, {
+            staffId: req.staff.staff_id,
+            actionName: "Added entry photo",
+            recordType: "entry",
+            recordId: entryId,
+            details: req.body.has_people === "yes" ? "People are shown; photo consent must be recorded before public use." : "No people are shown."
+        });
+        res.redirect(303, editUrl + "?photoAdded=1#photo-crops");
+    } catch (err) {
+        if (req.file && req.file.path && fs.existsSync(req.file.path)) fs.unlink(req.file.path, function () {});
+        console.error("Could not add admin entry photo:", err && err.name);
+        res.redirect(303, editUrl + "?photoError=upload#add-entry-photo");
+    }
+});
 
+app.post("/admin/records/entries/:id/photos/:photoId/delete", requireStaff, requireRole("admin", "editor"), async (req, res) => {
+    let entryId = req.params.id;
+    let photoId = req.params.photoId;
+    let editUrl = "/admin/records/entries/" + entryId + "/edit";
+    if (!/^[1-9]\d{0,9}$/.test(entryId) || Number(entryId) > 2147483647
+        || !/^[1-9]\d{0,9}$/.test(photoId) || Number(photoId) > 2147483647) {
+        return res.sendStatus(404);
+    }
+    let db = getDb();
+    try {
+        let photo = await db("entry_photo").where({ entry_id: entryId, photo_id: photoId }).first();
+        if (!photo) return res.sendStatus(404);
+        await db.transaction(async function (trx) {
+            await trx("photo_consent").where({ photo_id: photoId }).del();
+            await trx("entry_photo").where({ entry_id: entryId, photo_id: photoId }).del();
+        });
+
+        // Removing the database reference hides the photo immediately; storage cleanup is best effort.
+        let cleanupWarning = false;
+        let s3Match = String(photo.photo_file_key || "").match(/^s3:\/\/([^/]+)\/(.+)$/);
+        let localMatch = String(photo.photo_file_key || "").match(/^\/uploads\/field\/([^/\\]+\.jpg)$/i);
+        try {
+            if (s3Match && fieldPhotoS3 && s3Match[1] === FIELD_PHOTO_BUCKET) {
+                await fieldPhotoS3.send(new DeleteObjectCommand({ Bucket: s3Match[1], Key: s3Match[2] }));
+            } else if (localMatch) {
+                await fs.promises.unlink(path.join(FIELD_UPLOAD_DIR, localMatch[1])).catch(function (err) {
+                    if (err.code !== "ENOENT") throw err;
+                });
+            } else if (s3Match) {
+                cleanupWarning = true;
+            }
+        } catch (err) {
+            cleanupWarning = true;
+            console.error("Could not delete stored entry photo:", err && err.name);
+        }
+        await audit.recordAudit(db, {
+            staffId: req.staff.staff_id,
+            actionName: "Deleted entry photo",
+            recordType: "entry",
+            recordId: entryId,
+            details: "Removed photo " + photoId + " and its consent records."
+        });
+        res.redirect(303, editUrl + "?photoDeleted=1" + (cleanupWarning ? "&photoDeleteWarning=1" : "") + "#add-entry-photo");
+    } catch (err) {
+        console.error("Could not remove admin entry photo:", err && err.name);
+        res.redirect(303, editUrl + "?photoDeleteError=1#photo-crops");
+    }
+});
 app.get("/admin/entries", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     let db = getDb();
     let query = db("field_entry as e")
