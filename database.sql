@@ -40,11 +40,11 @@ CREATE TABLE login_attempt (
     ip_address INET
 );
 
-CREATE TABLE inquiry_rate_limit (
-    ip_hash CHAR(64) NOT NULL,
+CREATE TABLE inquiry_email_rate_limit (
+    email_hash CHAR(64) NOT NULL,
     submission_day DATE NOT NULL,
     accepted_count SMALLINT NOT NULL DEFAULT 0 CHECK (accepted_count >= 0),
-    PRIMARY KEY (ip_hash, submission_day)
+    PRIMARY KEY (email_hash, submission_day)
 );
 
 -- Shared lists keep pillar and support names consistent across records.

@@ -226,6 +226,11 @@
                     <h2>Drafted email</h2>
                     <% if (draftSent) { %><p class="sf-flash">Email sent.</p><% } %>
                     <% if (draftError === "nokey") { %><p class="sf-flash">Set GEMINI_API_KEY on the server, then try again.</p><% } %>
+                    <% if (draftError === "draft_rate_limit") { %><p class="sf-flash">Gemini's request limit was reached. Wait a few minutes before trying again. If this continues, ask an administrator to check the API quota.</p><% } %>
+                    <% if (draftError === "draft_access") { %><p class="sf-flash">Gemini denied access. Ask an administrator to check the API key and model access.</p><% } %>
+                    <% if (draftError === "draft_unavailable") { %><p class="sf-flash">Gemini is temporarily unavailable or could not be reached. Please try again shortly.</p><% } %>
+                    <% if (draftError === "draft_timeout") { %><p class="sf-flash">Gemini took too long to respond. Please try again.</p><% } %>
+                    <% if (draftError === "draft_empty") { %><p class="sf-flash">Gemini returned no usable email draft. Please try again.</p><% } %>
                     <% if (draftError === "draft") { %><p class="sf-flash">Gemini could not draft this email. Try again.</p><% } %>
                     <% if (draftError === "nosmtp") { %><p class="sf-flash">Email was not sent because mail is not configured, or sending failed.</p><% } %>
                     <% if (draftError === "noconsent") { %><p class="sf-flash">This person did not consent to contact.</p><% } %>

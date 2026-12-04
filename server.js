@@ -2267,7 +2267,6 @@ app.post("/contact", async (req, res) => {
         req.session.contactEmailSent = false;
         return res.redirect("/contact");
     }
-    let ip = clientIp(req);
     try {
         let db = getDb();
         let email = (req.body.email || "").trim().toLowerCase();
@@ -2292,9 +2291,9 @@ app.post("/contact", async (req, res) => {
             pillars: asList(req.body.pillars),
             supports: asList(req.body.supportTypes)
         };
-        let dailySlot = await inquiryProtection.reserveDailySlot(db, ip, new Date(), 5);
+        let dailySlot = await inquiryProtection.reserveDailySlot(db, email, new Date(), 5);
         if (!dailySlot.allowed) {
-            req.session.contactError = "For spam protection, this form accepts up to five submissions from the same network each day. Please try again tomorrow.";
+            req.session.contactError = "For spam protection, this form accepts up to five submissions from the same email address each day. Please try again tomorrow.";
             return res.redirect(303, "/contact");
         }
 
@@ -4267,7 +4266,7 @@ app.post("/admin/prospects/:id/draft-email", requireStaff, requireRole("admin", 
         res.redirect("/admin/prospects/" + req.params.id);
     } catch (err) {
         console.error("Inquiry email draft failed", err && err.code, err && err.status, err && err.detail || err);
-        res.redirect("/admin/prospects/" + req.params.id + "?error=draft");
+        res.redirect("/admin/prospects/" + req.params.id + "?error=" + inquiryDraft.draftErrorCode(err));
     }
 });
 

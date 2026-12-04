@@ -1,30 +1,16 @@
 // Normalizes inquiry identifiers and maintains database-backed daily request counters.
 const crypto = require("crypto");
 
-const RATE_LIMIT_TABLE = "inquiry_rate_limit";
+const RATE_LIMIT_TABLE = "inquiry_email_rate_limit";
 
 // Normalizes email.
 function normalizeEmail(email) {
     return String(email || "").trim().toLowerCase();
 }
 
-// Normalizes ip.
-function normalizeIp(ip) {
-    let value = String(ip || "").trim().split(",")[0].trim().toLowerCase();
-    if (value.indexOf("::ffff:") === 0) {
-        value = value.slice(7);
-    }
-    return value;
-}
-
-// Store a one-way fingerprint instead of the visitor's raw IP address.
-function hashClientIp(ip, secret) {
-    let normalized = normalizeIp(ip) || "unknown";
-    let key = secret || process.env.INQUIRY_RATE_LIMIT_SECRET || process.env.SESSION_SECRET;
-    if (key) {
-        return crypto.createHmac("sha256", String(key)).update(normalized).digest("hex");
-    }
-    return crypto.createHash("sha256").update(normalized).digest("hex");
+// Store a one-way fingerprint of the normalized email instead of the address.
+function hashEmail(email) {
+    return crypto.createHash("sha256").update(normalizeEmail(email)).digest("hex");
 }
 
 // Handles utc day key.
@@ -38,22 +24,22 @@ function utcDayKey(date) {
 
 // Atomically reserves one of the daily slots for a form submission. Repeated
 // messages still count toward the cap even though they merge into one inquiry.
-async function reserveDailySlot(db, ip, date, limit) {
+async function reserveDailySlot(db, email, date, limit) {
     let cap = Number.isInteger(limit) && limit > 0 ? limit : 5;
     let day = utcDayKey(date);
-    let ipHash = hashClientIp(ip);
+    let emailHash = hashEmail(email);
 
     return db.transaction(async function (trx) {
-        // Insert an empty counter if this is the first visit from the IP today.
+        // Insert an empty counter if this is the first submission from the email today.
         await trx(RATE_LIMIT_TABLE).insert({
-            ip_hash: ipHash,
+            email_hash: emailHash,
             submission_day: day,
             accepted_count: 0
-        }).onConflict(["ip_hash", "submission_day"]).ignore();
+        }).onConflict(["email_hash", "submission_day"]).ignore();
 
         // Lock the day's counter so simultaneous requests cannot all pass the cap.
         let counter = await trx(RATE_LIMIT_TABLE)
-            .where({ ip_hash: ipHash, submission_day: day })
+            .where({ email_hash: emailHash, submission_day: day })
             .forUpdate()
             .first();
         let count = Number(counter && counter.accepted_count) || 0;
@@ -62,7 +48,7 @@ async function reserveDailySlot(db, ip, date, limit) {
         }
 
         await trx(RATE_LIMIT_TABLE)
-            .where({ ip_hash: ipHash, submission_day: day })
+            .where({ email_hash: emailHash, submission_day: day })
             .increment("accepted_count", 1);
         return { allowed: true, count: count + 1, limit: cap, day: day };
     });
@@ -92,7 +78,7 @@ async function removeExpiredCounters(db, daysToKeep, today) {
 module.exports = {
     RATE_LIMIT_TABLE,
     normalizeEmail,
-    hashClientIp,
+    hashEmail,
     utcDayKey,
     reserveDailySlot,
     appendSubmission,

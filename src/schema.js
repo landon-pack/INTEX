@@ -87,11 +87,11 @@ async function createAppTables(db) {
         table.string("ip_address");
     });
 
-    await createTable(db, "inquiry_rate_limit", function (table) {
-        table.string("ip_hash", 64).notNullable();
+    await createTable(db, "inquiry_email_rate_limit", function (table) {
+        table.string("email_hash", 64).notNullable();
         table.date("submission_day").notNullable();
         table.integer("accepted_count").notNullable().defaultTo(0);
-        table.primary(["ip_hash", "submission_day"]);
+        table.primary(["email_hash", "submission_day"]);
     });
 
     await createTable(db, "pillar", function (table) {

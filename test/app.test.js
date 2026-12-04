@@ -2552,3 +2552,40 @@ test('inquiries expose confirmed deletion to editors and admins, while field use
   const missing = await fetch(`${base}/admin/prospects/${id}/delete`, { method: 'POST', headers: { cookie: admin.cookie }, redirect: 'manual' });
   assert.equal(missing.status, 404);
 });
+
+test('contact limits each normalized email to five daily submissions independently of network', async (t) => {
+  await app.ensureTables();
+  const { server, base } = await start();
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const email = `daily-limit.${crypto.randomUUID()}@example.com`;
+  async function submit(address) {
+    return fetch(`${base}/contact`, {
+      method: 'POST',
+      body: new URLSearchParams({
+        first_name: 'Daily', last_name: 'Limit', email: address,
+        inquiryType: 'other', message: 'Please contact me.', consent: 'yes'
+      }),
+      redirect: 'manual'
+    });
+  }
+  for (let i = 0; i < 5; i++) {
+    assert.equal((await submit(email)).status, 302);
+  }
+  const blocked = await submit(` ${email.toUpperCase()} `);
+  assert.equal(blocked.status, 303);
+  const page = await fetch(`${base}/contact`, {
+    headers: { cookie: blocked.headers.get('set-cookie').split(';')[0] }
+  });
+  assert.match(await page.text(), /same email address each day/);
+  // All requests use the same localhost network, including these new senders.
+  for (let i = 0; i < 6; i++) {
+    assert.equal((await submit(`other.${i}.${email}`)).status, 302);
+  }
+  const db = require('../src/db').getDb();
+  const { reserveDailySlot } = require('../src/inquiry-protection');
+  const tomorrow = new Date();
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  const nextDay = await reserveDailySlot(db, email, tomorrow, 5);
+  assert.equal(nextDay.allowed, true);
+  assert.equal(nextDay.count, 1);
+});

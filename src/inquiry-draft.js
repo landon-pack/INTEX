@@ -170,8 +170,20 @@ async function draftFromResponse(res) {
 // Requests draft.
 async function requestDraft(fetchImpl, modelName, apiKey, prompt, allowFallback, allowRetry, retryWaitMs) {
     let url = modelUrl(modelName, apiKey);
-    let res = await postGemini(fetchImpl, url, prompt);
-    if (res && res.status === 429 && allowRetry) {
+    let res;
+    try {
+        res = await postGemini(fetchImpl, url, prompt);
+    } catch (err) {
+        // Fetch rejects on connection failures and when our timeout aborts it.
+        if (allowRetry && (err.name === "AbortError" || err instanceof TypeError)) {
+            await wait(retryWaitMs);
+            return requestDraft(fetchImpl, modelName, apiKey, prompt, allowFallback, false, retryWaitMs);
+        }
+        if (err.name === "AbortError") err.code = "draft_timeout";
+        else if (err instanceof TypeError) err.code = "draft_network";
+        throw err;
+    }
+    if (res && [429, 500, 502, 503, 504].includes(res.status) && allowRetry) {
         await wait(retryWaitMs);
         return requestDraft(fetchImpl, modelName, apiKey, prompt, allowFallback, false, retryWaitMs);
     }
@@ -198,7 +210,18 @@ async function draftInquiryEmail(options) {
     return requestDraft(fetchImpl, model, apiKey, prompt, true, true, retryWaitMs);
 }
 
+// Give staff an actionable explanation without exposing provider response details.
+function draftErrorCode(err) {
+    if (err && err.status === 429) return "draft_rate_limit";
+    if (err && (err.status === 401 || err.status === 403)) return "draft_access";
+    if (err && (err.status >= 500 || err.code === "draft_network")) return "draft_unavailable";
+    if (err && err.code === "draft_timeout") return "draft_timeout";
+    if (err && err.code === "empty_draft") return "draft_empty";
+    return "draft";
+}
+
 module.exports = {
+    draftErrorCode,
     DEFAULT_MODEL,
     FALLBACK_MODEL,
     buildDraftPrompt,
