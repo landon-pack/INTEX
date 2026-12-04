@@ -157,6 +157,7 @@ entries.forEach(function (entry, index) {
             <% } %>
         </section>
         <% if (!totals.hasApproved) { %><p class="note">Public results stay at zero until an admin approves field entries.</p><% } %>
+        <%- include("page-uploaded-photos") %>
     </main>
     <footer class="home-footer"><div class="wrap home-footer-grid"><div><a class="home-footer-brand" href="/">Solomon Rise &amp; Care</a><p>Rising together. Caring forever.</p><p class="home-footer-location">Honiara, Solomon Islands</p></div><nav aria-label="Footer"><a href="/about">About</a><a href="/work">Our Work</a><a href="/businesses">Our Businesses</a><a href="/impact">Impact Map</a><a href="/accountability">Accountability</a><a href="/contact">Contact</a><a href="/donate">Donate</a><a href="/admin">Staff sign in</a></nav></div><div class="wrap home-footer-bottom">Solomon Rise &amp; Care Association <span>Education. Basic needs. Opportunity.</span></div></footer>
     <script src="/js/impact-map.js?v=14-photo-crop" defer></script>

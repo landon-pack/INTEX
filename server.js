@@ -51,10 +51,8 @@ let fieldPhotos = multer({
         callback(file.mimetype === "image/jpeg" ? null : new Error("Only JPEG photos are accepted."), file.mimetype === "image/jpeg");
     }
 });
-let PAGE_UPLOAD_DIR = path.join(__dirname, "public", "uploads", "pages");
-fs.mkdirSync(PAGE_UPLOAD_DIR, { recursive: true });
 let pagePhotos = multer({
-    dest: PAGE_UPLOAD_DIR,
+    storage: multer.memoryStorage(),
     limits: { fileSize: pageMedia.MAX_FILE_BYTES },
     fileFilter: function (_req, file, cb) {
         if (!pageMedia.isAllowedMime(file.mimetype)) {
@@ -105,6 +103,20 @@ app.use(function (req, res, next) {
     next();
 });
 app.use(express.static(path.join(__dirname, "public"), { maxAge: "7d" }));
+
+// Keep the published URL stable while serving new uploads from shared storage.
+app.get("/uploads/pages/:filename", async (req, res) => {
+    let fileKey = "/uploads/pages/" + req.params.filename;
+    if (!pageMedia.isAllowedPhotoKey(fileKey)) return res.sendStatus(404);
+    let photo = await getDb()("site_media").where({ file_key: fileKey })
+        .select("mime_type", "file_data").first();
+    if (!photo || !photo.file_data || !pageMedia.isAllowedMime(photo.mime_type)) {
+        return res.sendStatus(404);
+    }
+    res.set("Cache-Control", "public, max-age=604800");
+    res.set("X-Content-Type-Options", "nosniff");
+    res.type(photo.mime_type).send(photo.file_data);
+});
 
 // Sessions let the app keep visitor-specific data between requests without saving empty sessions.
 app.use(session({
@@ -414,9 +426,6 @@ async function ensureTables() {
     await seedFieldCatalog(db);
     if (!fs.existsSync(FIELD_UPLOAD_DIR)) {
         fs.mkdirSync(FIELD_UPLOAD_DIR, { recursive: true });
-    }
-    if (!fs.existsSync(PAGE_UPLOAD_DIR)) {
-        fs.mkdirSync(PAGE_UPLOAD_DIR, { recursive: true });
     }
 
     if (!(await db.schema.hasColumn("staff", "password_hash"))) {
@@ -2919,28 +2928,21 @@ app.post("/admin/media", requireStaff, requireRole("admin"), handlePagePhoto, as
             return res.status(400).json({ error: "missing file" });
         }
         if (!pageMedia.isAllowedMime(req.file.mimetype)) {
-            fs.unlink(req.file.path, function () {});
             return res.status(400).json({ error: "bad file" });
         }
         let stored = pageMedia.storedName(req.file.mimetype);
-        if (!stored) {
-            fs.unlink(req.file.path, function () {});
-            return res.status(400).json({ error: "bad file" });
-        }
-        let dest = path.join(PAGE_UPLOAD_DIR, stored);
-        fs.renameSync(req.file.path, dest);
         let fileKey = "/uploads/pages/" + stored;
         await insertAndId("site_media", {
             file_key: fileKey,
             original_name: (req.file.originalname || stored).slice(0, 200),
             mime_type: req.file.mimetype,
             byte_size: req.file.size,
+            file_data: req.file.buffer,
             uploaded_by: req.staff.staff_id
         }, "site_media_id");
         res.json({ ok: true, file_key: fileKey, original_name: req.file.originalname || stored });
     } catch (err) {
         console.error(err);
-        if (req.file && req.file.path) fs.unlink(req.file.path, function () {});
         res.status(503).json({ error: "not saved" });
     }
 });
@@ -3068,7 +3070,8 @@ app.get("/admin/pages/:slug", requireStaff, requireRole("admin"), async (req, re
         let versions = await versionsForEditor(page);
         let media = [];
         if (await getDb().schema.hasTable("site_media")) {
-            media = await getDb()("site_media").orderBy("uploaded_at", "desc").limit(40);
+            media = await getDb()("site_media").select("file_key", "original_name")
+                .orderBy("uploaded_at", "desc").limit(40);
         }
         res.render("admin-page-edit", {
             staff: req.staff,
