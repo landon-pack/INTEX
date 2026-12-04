@@ -83,6 +83,7 @@
                         </label>
                         <% }); %>
                         <a href="<%= url %>" target="_blank" rel="noopener">View original photo</a>
+                        <button class="sf-btn sf-btn-danger" type="submit" form="delete-entry-photo-<%= photo.photo_id %>">Delete photo</button>
                     </details>
                     <% }); %>
                 </section>
@@ -92,6 +93,29 @@
                     <a class="sf-btn" href="/admin/<%= kind %>">Cancel</a>
                 </p>
             </form>
+            <% if (kind === 'entries' && row && !deleting) { photos.forEach(function (photo) { %>
+            <form id="delete-entry-photo-<%= photo.photo_id %>" method="post" action="/admin/records/entries/<%= row.entry_id %>/photos/<%= photo.photo_id %>/delete" onsubmit="return confirm('Delete this photo and its saved consent details?');"></form>
+            <% }); } %>
+            <% if (kind === 'entries' && row && !deleting) { %>
+            <section class="sf-panel" id="add-entry-photo">
+                <h2>Add a photo</h2>
+                <% if (typeof photoDeleted !== "undefined" && photoDeleted) { %><p class="sf-flash" role="status">Photo removed from the entry. Its review status was not changed.</p><% } %>
+                <% if (typeof photoDeleteWarning !== "undefined" && photoDeleteWarning) { %><p class="sf-flash" role="status">The photo was removed from the entry, but its stored file could not be deleted. It is no longer attached to this entry.</p><% } %>
+                <% if (typeof photoDeleteError !== "undefined" && photoDeleteError) { %><p class="sf-flash" role="alert">The photo could not be removed. No review status was changed.</p><% } %>
+                <% if (typeof photoAdded !== "undefined" && photoAdded) { %><p class="sf-flash" role="status">Photo added. The entry’s review status was not changed. If people are shown, <a href="/admin/entries/<%= row.entry_id %>">open the entry</a> to record their consent before public use.</p><% } %>
+                <% if (typeof photoUploadError !== "undefined" && photoUploadError) { %><p class="sf-flash" role="alert"><%= photoUploadError %></p><% } %>
+                <form class="sf-form" method="post" action="/admin/records/entries/<%= row.entry_id %>/photos" enctype="multipart/form-data">
+                    <p><label for="entry-photo-file">Choose a JPEG photo (up to 5 MB)</label><input id="entry-photo-file" name="file" type="file" accept="image/jpeg" required></p>
+                    <p><label for="entry-photo-people">Are people shown in this photo?</label>
+                        <select id="entry-photo-people" name="has_people" required>
+                            <option value="yes" selected>Yes — consent must be recorded before public use</option>
+                            <option value="no">No — no person-specific consent is needed</option>
+                        </select>
+                    </p>
+                    <p><button class="sf-btn sf-btn-brand" type="submit">Add photo</button></p>
+                </form>
+            </section>
+            <% } %>
         </section>
             </div>
         </div>
