@@ -119,7 +119,7 @@ app.get("/uploads/pages/:filename", async (req, res) => {
         try {
             object = await sharedPagePhotos.get(fileKey);
         } catch (err) {
-            if (err.name === "NoSuchKey") return res.sendStatus(404);
+            if (pageMedia.isMissingObject(err)) return res.sendStatus(404);
             console.error("Could not read page photo from S3:", err.name);
             return res.sendStatus(503);
         }
