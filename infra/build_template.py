@@ -1,3 +1,4 @@
+# Builds the CloudFormation template for the network and deployment resources.
 """Generate the persistent foundation; the disposable EB environment stays separate."""
 import json
 from pathlib import Path

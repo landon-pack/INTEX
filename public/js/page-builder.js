@@ -1,3 +1,4 @@
+// Keeps draft blocks in memory while staff edit the canvas and serializes them when the form is saved.
 (function () {
     let dataEl = document.getElementById("builder-data");
     let mediaEl = document.getElementById("media-data");
@@ -63,6 +64,7 @@
         return !!(block && PHOTO_TYPES[block.block_type]);
     }
 
+    // Keep the hidden draft field in sync so Save draft submits the current canvas.
     function serialize() {
         jsonInput.value = JSON.stringify(blocks);
     }
@@ -73,6 +75,7 @@
         mediaStatus.textContent = text || "";
     }
 
+    // Show saved uploads as both drag sources and clickable choices for the selected block.
     function renderMedia() {
         if (!mediaGrid) return;
         mediaGrid.innerHTML = "";
@@ -121,6 +124,7 @@
         image.dataset.align = layout.align;
     }
 
+    // Update the live editor preview and the saved draft fields together.
     function renderPhotoLayoutControls(block, image) {
         let layout = Object.assign(defaultPhotoLayout(block), block.photo_layout);
         let settings = document.createElement("fieldset");
@@ -177,6 +181,7 @@
         inspector.appendChild(settings);
     }
 
+    // Show only the properties the selected component can use.
     function renderInspector() {
         inspector.innerHTML = "";
         let block = blocks[selected];
@@ -275,6 +280,7 @@
         }
     }
 
+    // Put the thumbnail before or after the text to reflect the selected position.
     function fillCardPreview(preview, block) {
         preview.textContent = previewText(block);
         if (!block.photo_file) return;
@@ -345,6 +351,7 @@
         return card;
     }
 
+    // Group consecutive photo cards into rows in the same order the public page uses.
     function renderCanvas() {
         canvas.innerHTML = "";
         if (!blocks.length) {
@@ -405,6 +412,7 @@
         render();
     }
 
+    // Use the top or bottom half of the target card to decide where to insert a component.
     function dropIndex(event) {
         let card = event.target.closest(".sf-block");
         if (!card || !canvas.contains(card)) return blocks.length;
@@ -414,6 +422,7 @@
         return index;
     }
 
+    // Look up the block again after upload in case the editor reordered or removed it while waiting.
     function attachPhoto(fileKey, block) {
         let i = blocks.indexOf(block);
         if (i === -1 || !acceptsPhoto(block)) {
@@ -427,6 +436,7 @@
         showMediaStatus("Photo added to the selected component. Save the draft to keep it.");
     }
 
+    // Check that the intended destination supports photos before uploading a file for it.
     function handleFiles(files, block) {
         if (!files || !files[0]) return;
         if (!acceptsPhoto(block)) {
@@ -444,6 +454,7 @@
         });
     }
 
+    // Store the upload in the library, then let the caller attach it to a block if needed.
     function uploadFile(file, done) {
         if (!file || !PHOTO_MIME_TYPES.includes(file.type)) {
             showMediaStatus("Choose a JPEG, PNG, WebP, or GIF under 5 MB.");

@@ -1,3 +1,4 @@
+// Finds assigned inquiries that still need a first response after the configured waiting period.
 // Return assigned inquiry records that have waited too long for a first email.
 async function listFlaggedInquiries(db, options) {
     options = options || {};

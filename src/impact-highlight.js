@@ -1,3 +1,4 @@
+// Builds a draft Impact highlight through Gemini and validates the returned text for staff review.
 // Gemini drafts two donor-facing sentences from a field visit. Network stays on the server.
 
 let partners = require("./partners");

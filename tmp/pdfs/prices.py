@@ -1,3 +1,4 @@
+# Collects pricing inputs used for the infrastructure cost estimate.
 import subprocess,json,pathlib
 queries=[('EC2 t3.micro','AmazonEC2',{'instanceType':'t3.micro','operatingSystem':'Linux','tenancy':'Shared','preInstalledSw':'NA','capacitystatus':'Used','location':'US East (Ohio)'}),('RDS db.t4g.micro','AmazonRDS',{'instanceType':'db.t4g.micro','databaseEngine':'PostgreSQL','deploymentOption':'Single-AZ','location':'US East (Ohio)'}),('EBS gp3','AmazonEC2',{'volumeApiName':'gp3','location':'US East (Ohio)'}),('RDS gp3','AmazonRDS',{'databaseEngine':'PostgreSQL','volumeType':'General Purpose-GP3','deploymentOption':'Single-AZ','location':'US East (Ohio)'})]
 out={}

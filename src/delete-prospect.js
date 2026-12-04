@@ -1,3 +1,4 @@
+// Removes an inquiry and its dependent records while preserving data shared by other inquiries.
 // Delete the CRM record and its owned history, preserving shared contacts and organizations.
 module.exports = async function deleteProspect(db, prospectId, staffId) {
     return db.transaction(async function (trx) {

@@ -1,3 +1,4 @@
+// Defines the file types, storage names, and URL rules used by the Pages editor.
 const crypto = require("crypto");
 
 const MIME_EXT = {
@@ -20,6 +21,7 @@ function storedName(mime) {
     return crypto.randomBytes(8).toString("hex") + "-" + Date.now() + ext;
 }
 
+// Restrict page photo references to the app?s public image and page upload directories.
 function isAllowedPhotoKey(key) {
     if (!key) return true;
     return /^\/uploads\/pages\/[A-Za-z0-9._-]+$/.test(key) || /^\/images\/[A-Za-z0-9._-]+$/.test(key);

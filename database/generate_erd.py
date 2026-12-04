@@ -1,3 +1,4 @@
+# Builds the ERD export with table attributes, keys, and relationship markers.
 """Draw the SRCA ERD with crow's-foot connectors, matching the film-rental style."""
 
 from math import hypot
@@ -112,6 +113,7 @@ def one_bar(x, y, ux, uy):
     ), (x + ux * 12, y + uy * 12)
 
 
+# Draw a relationship line and place cardinality and optionality markers at its endpoints.
 def rel(p1, p2, many_at="end", optional=True, dashed=False, via=None, caption=""):
     """p1 is the one-side table edge. p2 is the many-side table edge."""
     points = [p1] + (via or []) + [p2]

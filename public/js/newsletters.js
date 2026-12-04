@@ -1,3 +1,4 @@
+// Adds browser controls to the staff newsletter screen.
 (function () {
     var closePreviewButton = document.getElementById("close-newsletter-preview");
     if (closePreviewButton) {

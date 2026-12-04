@@ -1,3 +1,4 @@
+# Builds the deployment bundle, publishes it to Beanstalk, and checks the public health endpoint.
 name: Test and deploy INTEX
 on:
   push:

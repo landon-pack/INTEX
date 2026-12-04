@@ -1,3 +1,4 @@
+// Lets staff copy the authenticator setup key, with a fallback for browsers without clipboard access.
 (function () {
     var button = document.getElementById("copy-mfa-key");
     var status = document.getElementById("mfa-copy-status");

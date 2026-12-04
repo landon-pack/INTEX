@@ -1,3 +1,4 @@
+// Handles field entry sync, conflict detection, public results, and approved payroll hours.
 let PLACE_COORDS = {
     honiara: { latitude: -9.445638, longitude: 159.97272 },
     auki: { latitude: -8.76755, longitude: 160.69745 },
@@ -25,6 +26,7 @@ function coordsForName(name) {
     return PLACE_COORDS[town] || null;
 }
 
+// Use valid saved coordinates first and try the reported place when coordinates are missing.
 function mapCoordsForEntry(entry) {
     let lat = asNumber(entry && entry.latitude);
     let lng = asNumber(entry && entry.longitude);
@@ -222,6 +224,7 @@ async function openConflict(db, insertAndId, left, right) {
     }, "conflict_id");
 }
 
+// Use the device-generated client ID to handle retries and preserve edits that need staff review.
 async function syncOneEntry(db, insertAndId, staff, body) {
     let payload = payloadFromBody(body, staff.staff_id);
     if (!payload.client_id) {
@@ -464,6 +467,7 @@ function thisWeekHours(weeks) {
     return { hours: 0, owed: 0, revenue: 0 };
 }
 
+// Photos marked as showing no people need no records. Otherwise, every recorded consent must be active.
 function hasActiveConsent(records, hasPeople) {
     if (hasPeople === false || hasPeople === 0 || hasPeople === "false") {
         return records.length === 0;

@@ -1,3 +1,4 @@
+// Builds the owner assignment email from an inquiry record and its staff dashboard link.
 // Build the staff notice sent when a prospect is assigned to an owner.
 
 function escapeHtml(value) {

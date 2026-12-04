@@ -1,3 +1,4 @@
+// Shares form handling across staff record types while keeping each type?s roles, fields, and rules.
 const express = require('express');
 const crypto = require('node:crypto');
 
@@ -55,6 +56,7 @@ async function formFields(db, def) {
         return { ...f, options };
     }));
 }
+// Read only the configured form fields and validate their types and lookup values.
 async function valuesFor(db, def, body) {
     const values = {};
     for (const f of def.fields) {
@@ -80,6 +82,7 @@ async function valuesFor(db, def, body) {
     }
     return values;
 }
+// Check the record?s current state before allowing it to be edited or deleted.
 async function assertMutable(db, kind, row) {
     if (!row) return;
     if (kind === 'conflicts' && row.status !== 'open') fail('Resolved conflicts are read-only history.', 409);
@@ -91,6 +94,7 @@ async function assertMutable(db, kind, row) {
 }
 
 // Save only photos belonging to the entry being edited, in the same transaction.
+// Store crop settings only for photos attached to the entry being edited.
 async function savePhotoCrops(db, entryId, crops) {
     if (!crops) return;
     for (const [key, crop] of Object.entries(crops)) {
@@ -143,6 +147,7 @@ async function remove(db, kind, def, id) {
     }
     await db(def.table).where({ [def.key]: id }).del();
 }
+// Check the permissions for each record type before using the shared record forms.
 function router(getDb, requireStaff) {
     const routes = express.Router();
     routes.use(requireStaff);

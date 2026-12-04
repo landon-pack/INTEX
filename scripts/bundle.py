@@ -1,3 +1,4 @@
+# Packages the app files into a release archive for deployment.
 """Package runtime files only; extend ALLOWED_DIRS as the app grows."""
 from pathlib import Path
 import zipfile

@@ -1,3 +1,4 @@
+// Handles invoice interactions in the browser while the server prepares the payroll data.
 (() => {
     const forms = [...document.querySelectorAll('[data-invoice-adjustment]')];
     const initial = new Map(forms.map(form => [form, new URLSearchParams(new FormData(form)).toString()]));

@@ -1,3 +1,4 @@
+// Creates application tables and applies incremental changes to existing databases.
 // Tables match database.sql as closely as sqlite will allow.
 // Postgres already loaded from that script skips createTable.
 
@@ -468,12 +469,14 @@ async function createAppTables(db) {
     });
 }
 
+// Leave existing tables and data in place while adding newly required columns.
 async function addColumnIfMissing(db, tableName, column, build) {
     if (!(await db.schema.hasTable(tableName))) return;
     if (await db.schema.hasColumn(tableName, column)) return;
     await db.schema.table(tableName, build);
 }
 
+// Apply changes that older installations need before the current app can use their data.
 async function migrateFieldColumns(db) {
     await addColumnIfMissing(db, "block", "photo_layout", function (table) {
         table.text("photo_layout");

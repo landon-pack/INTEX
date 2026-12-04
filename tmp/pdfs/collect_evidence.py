@@ -1,3 +1,4 @@
+# Collects AWS configuration evidence for the deployment handoff.
 import subprocess,json,pathlib
 out=pathlib.Path('output/pdf/evidence')
 def aws(*args):
