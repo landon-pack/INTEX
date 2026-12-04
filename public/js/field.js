@@ -1,6 +1,8 @@
 // Keeps field visits on the device until sync and tracks the server review state separately.
 (function () {
-    var DB_NAME = "src-field";
+    var LEGACY_DB_NAME = "src-field";
+    var STAFF_SCOPE = document.body && document.body.getAttribute("data-field-staff-id") || "";
+    var DB_NAME = /^\d+$/.test(STAFF_SCOPE) ? "src-field-staff-" + STAFF_SCOPE : "src-field-unauthenticated";
     var STORE = "entries";
     var photosDraft = [];
     var keptPhotos = [];
@@ -9,6 +11,7 @@
     var gpsPlaceName = null;
     var syncing = false;
     var officeRefreshInProgress = false;
+    var officeRefreshPromise = null;
     var editingId = "";
     var formLocked = false;
     var loadedEntry = null;
@@ -40,9 +43,9 @@
 
     // IndexedDB keeps drafts and photo blobs available after a reload or loss of signal.
     // Open the device database where drafts and pending photos remain available without a connection.
-    function openDb() {
+    function openDbNamed(name) {
         return new Promise(function (resolve, reject) {
-            var req = indexedDB.open(DB_NAME, 1);
+            var req = indexedDB.open(name, 1);
             req.onupgradeneeded = function () {
                 if (!req.result.objectStoreNames.contains(STORE)) {
                     req.result.createObjectStore(STORE, { keyPath: "client_id" });
@@ -57,6 +60,10 @@
         });
     }
 
+    function openDb() {
+        return openDbNamed(DB_NAME);
+    }
+
     // Use one IndexedDB transaction per operation against the visit store.
     function withStore(mode, fn) {
         return openDb().then(function (db) {
@@ -65,9 +72,11 @@
                 var store = tx.objectStore(STORE);
                 var result = fn(store);
                 tx.oncomplete = function () {
+                    db.close();
                     resolve(result);
                 };
                 tx.onerror = function () {
+                    db.close();
                     reject(tx.error);
                 };
             });
@@ -76,6 +85,7 @@
 
     // Handles put entry.
     function putEntry(entry) {
+        if (STAFF_SCOPE) entry.owner_staff_id = STAFF_SCOPE;
         return withStore("readwrite", function (store) {
             store.put(entry);
         });
@@ -94,9 +104,8 @@
         return status === "approved" || status === "rejected" || (row && row.send_status === "locked");
     }
 
-    // Handles all entries.
-    function allEntries() {
-        return openDb().then(function (db) {
+    function allEntriesFrom(name) {
+        return openDbNamed(name).then(function (db) {
             return new Promise(function (resolve, reject) {
                 var tx = db.transaction(STORE, "readonly");
                 var req = tx.objectStore(STORE).getAll();
@@ -106,7 +115,16 @@
                 req.onerror = function () {
                     reject(req.error);
                 };
+                tx.oncomplete = function () { db.close(); };
+                tx.onerror = function () { db.close(); };
             });
+        });
+    }
+
+    // Handles all entries.
+    function allEntries() {
+        return allEntriesFrom(DB_NAME).then(function (rows) {
+            return rows.filter(function (row) { return String(row.owner_staff_id || "") === String(STAFF_SCOPE); });
         });
     }
 
@@ -388,6 +406,23 @@
         }
     }
 
+    function fetchWithTimeout(url, options, duration) {
+        var controller = typeof AbortController === "function" ? new AbortController() : null;
+        var timeout = window.setTimeout(function () {
+            if (controller) controller.abort();
+        }, duration);
+        var requestOptions = Object.assign({}, options || {});
+        if (controller) requestOptions.signal = controller.signal;
+        return fetch(url, requestOptions).catch(function (error) {
+            if (error && error.name === "AbortError") {
+                throw new Error("request_timed_out");
+            }
+            throw error;
+        }).finally(function () {
+            window.clearTimeout(timeout);
+        });
+    }
+
     // Updates connection ui.
     function updateConnectionUi() {
         var syncBtn = document.getElementById("sync-now");
@@ -486,10 +521,11 @@
         if (!row) {
             return false;
         }
-        if (row.send_status === "sent" || row.send_status === "locked") {
+        if (row.review_status === "rejected" || row.deleted_from_office === true) {
             return false;
         }
-        if (row.review_status === "approved") {
+        if (row.send_status === "sent" || row.send_status === "locked"
+            || (row.review_status === "approved" && row.send_status !== "failed")) {
             return false;
         }
         return true;
@@ -527,8 +563,11 @@
     function sendPhotos(entry) {
         var list = entry.photos || [];
         var chain = Promise.resolve();
+        var pending = list.filter(function (photo) { return photo && photo.uploaded !== true; }).length;
+        var completed = 0;
         list.forEach(function (photo) {
             chain = chain.then(function () {
+                if (photo && photo.uploaded === true) return null;
                 if (!photo.blob) {
                     throw new Error("photo_missing");
                 }
@@ -540,6 +579,7 @@
                 body.append("client_id", entry.client_id);
                 body.append("photo_order", String(photo.photo_order));
                 body.append("file", photo.blob, "photo.jpg");
+                setSyncStatus("Uploading photo " + (completed + 1) + " of " + pending + "…");
                 var controller = typeof AbortController === "function" ? new AbortController() : null;
                 var timeout = window.setTimeout(function () {
                     if (controller) controller.abort();
@@ -564,6 +604,9 @@
                             throw new Error("photo");
                         });
                     }
+                    photo.uploaded = true;
+                    photo.blob = null;
+                    completed += 1;
                 }).catch(function (error) {
                     if (error && error.name === "AbortError") {
                         throw new Error("photo_timed_out");
@@ -593,7 +636,20 @@
         if (fromButton) {
             setSyncStatus("Syncing…");
         }
-        return allEntries().then(function (rows) {
+        // Resolve the office's review/delete state before retrying failed visits. This
+        // prevents a deleted server row from being recreated by an old phone retry.
+        var ready = document.getElementById("saves")
+            ? allEntries().then(function (rows) {
+                var needsReviewCheck = rows.some(function (row) {
+                    return row.visit_synced === true || row.send_status === "sent"
+                        || row.send_status === "failed" || !!row.review_status;
+                });
+                return needsReviewCheck ? refreshFromOffice() : null;
+            })
+            : Promise.resolve();
+        return ready.then(function () {
+            return allEntries();
+        }).then(function (rows) {
             var pending = rows.filter(needsSync);
             if (!pending.length) {
                 if (fromButton) {
@@ -601,12 +657,13 @@
                 }
                 return refreshFromOffice();
             }
-            return fetch("/field/api/sync", {
+            setSyncStatus("Sending " + pending.length + (pending.length === 1 ? " visit…" : " visits…"));
+            return fetchWithTimeout("/field/api/sync", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 credentials: "same-origin",
                 body: JSON.stringify({ entries: pending.map(entryForSync) })
-            }).then(function (res) {
+            }, 60000).then(function (res) {
                 if (!res.ok) {
                     throw new Error("sync");
                 }
@@ -625,10 +682,20 @@
                         var ok = status === "saved" || status === "sent" || status === "ok" || status === "conflict";
                         if (status === "locked" || review === "approved" || review === "rejected") {
                             row.review_status = review || "approved";
-                            return sendPhotos(row).catch(function () {
-                                return null;
-                            }).then(function () {
-                                return deleteEntry(row.client_id);
+                            row.visit_synced = true;
+                            row.send_status = "sent";
+                            row.sync_error = "";
+                            if (row.review_status === "rejected") {
+                                (row.photos || []).forEach(function (photo) { photo.blob = null; });
+                                return putEntry(row);
+                            }
+                            return sendPhotos(row).then(function () {
+                                return putEntry(row);
+                            }).catch(function (error) {
+                                failed = true;
+                                row.send_status = "failed";
+                                row.sync_error = photoSyncError(error);
+                                return putEntry(row);
                             });
                         }
                         if (!ok) {
@@ -637,6 +704,7 @@
                             return putEntry(row);
                         }
                         // Keep a visit eligible for retry if its photo upload fails.
+                        row.visit_synced = true;
                         return sendPhotos(row).then(function () {
                             row.send_status = "sent";
                             row.sync_error = "";
@@ -691,28 +759,86 @@
     }
 
     // Check for review changes that the office made after a visit synced.
+    function importLegacySubmissions(reviews) {
+        var confirmed = {};
+        (reviews || []).forEach(function (review) {
+            if (review && review.client_id) confirmed[String(review.client_id)] = review;
+        });
+        if (!STAFF_SCOPE || !Object.keys(confirmed).length) return Promise.resolve();
+        return allEntriesFrom(LEGACY_DB_NAME).then(function (legacyRows) {
+            var chain = Promise.resolve();
+            legacyRows.forEach(function (row) {
+                var review = confirmed[String(row.client_id)];
+                if (!review) return;
+                chain = chain.then(function () {
+                    row.owner_staff_id = STAFF_SCOPE;
+                    row.visit_synced = true;
+                    row.review_status = review.review_status || "pending";
+                    row.send_status = "sent";
+                    row.sync_error = "";
+                    if (row.review_status === "approved" || row.review_status === "rejected") {
+                        (row.photos || []).forEach(function (photo) { photo.blob = null; });
+                    }
+                    return putEntry(row).then(function () {
+                        return withLegacyStore("readwrite", function (store) { store.delete(row.client_id); });
+                    });
+                });
+            });
+            return chain;
+        }).catch(function () { return undefined; });
+    }
+
+    function withLegacyStore(mode, fn) {
+        return openDbNamed(LEGACY_DB_NAME).then(function (db) {
+            return new Promise(function (resolve, reject) {
+                var tx = db.transaction(STORE, mode);
+                var result = fn(tx.objectStore(STORE));
+                tx.oncomplete = function () { db.close(); resolve(result); };
+                tx.onerror = function () { db.close(); reject(tx.error); };
+            });
+        });
+    }
+
     function refreshFromOffice() {
         if (!navigator.onLine) {
             return drawSaves();
         }
         if (officeRefreshInProgress) {
-            return Promise.resolve();
+            return officeRefreshPromise || Promise.resolve();
         }
         officeRefreshInProgress = true;
-        return fetch("/field/api/bootstrap", { credentials: "same-origin", cache: "no-store" }).then(function (res) {
+        officeRefreshPromise = fetchWithTimeout("/field/api/bootstrap", { credentials: "same-origin", cache: "no-store" }, 20000).then(function (res) {
             if (!res.ok) {
                 throw new Error("boot");
             }
             return res.json();
         }).then(function (data) {
             var reviews = data.reviews || [];
-            return allEntries().then(function (rows) {
+            return importLegacySubmissions(reviews).then(function () { return allEntries(); }).then(function (rows) {
                 var chain = Promise.resolve();
                 rows.forEach(function (row) {
                     var found = resultFor(reviews, row.client_id);
                     if (found && (found.review_status === "approved" || found.review_status === "rejected")) {
                         chain = chain.then(function () {
-                            return deleteEntry(row.client_id);
+                            row.review_status = found.review_status;
+                            row.sync_error = "";
+                            if (found.review_status === "rejected") {
+                                row.send_status = "sent";
+                                (row.photos || []).forEach(function (photo) { photo.blob = null; });
+                            } else if (row.send_status !== "failed") {
+                                row.send_status = "sent";
+                            }
+                            return putEntry(row);
+                        });
+                    } else if (!found && (row.visit_synced === true || row.send_status === "sent")) {
+                        // A sent visit absent from the server has been deleted in the admin app.
+                        chain = chain.then(function () {
+                            row.review_status = "rejected";
+                            row.deleted_from_office = true;
+                            row.sync_error = "";
+                            row.send_status = "sent";
+                            (row.photos || []).forEach(function (photo) { photo.blob = null; });
+                            return putEntry(row);
                         });
                     }
                 });
@@ -724,6 +850,7 @@
             return drawSaves();
         }).then(function () {
             officeRefreshInProgress = false;
+            officeRefreshPromise = null;
         });
     }
 
@@ -735,13 +862,16 @@
 
     // Checks whether accepted.
     function isAccepted(row) {
-        return !!(row && (row.review_status === "approved" || row.send_status === "locked"));
+        return !!isClearedFromLog(row);
     }
 
     // Handles status words.
     function statusWords(row) {
-        if (isAccepted(row)) {
-            return "Accepted";
+        if (row.review_status === "approved") {
+            return "Approved";
+        }
+        if (row.review_status === "rejected") {
+            return "Rejected";
         }
         if (row.send_status === "sent") {
             return "Synced to office. Waiting for review.";
@@ -769,21 +899,6 @@
             return;
         }
         allEntries().then(function (rows) {
-            var keep = [];
-            var chain = Promise.resolve();
-            rows.forEach(function (row) {
-                if (isClearedFromLog(row)) {
-                    chain = chain.then(function () {
-                        return deleteEntry(row.client_id);
-                    });
-                } else {
-                    keep.push(row);
-                }
-            });
-            return chain.then(function () {
-                return keep;
-            });
-        }).then(function (rows) {
             rows.sort(function (a, b) {
                 return String(b.saved_at || b.entry_date || "").localeCompare(String(a.saved_at || a.entry_date || ""));
             });
@@ -813,9 +928,12 @@
                 card.appendChild(p);
                 var photoCount = (row.photos || []).length;
                 if (photoCount) {
+                    var uploadedCount = (row.photos || []).filter(function (photo) {
+                        return photo.uploaded === true || (photo.uploaded == null && row.send_status === "sent");
+                    }).length;
                     p = document.createElement("p");
                     p.textContent = photoCount + (photoCount === 1 ? " photo " : " photos ")
-                        + (row.send_status === "sent" ? "uploaded" : "waiting to upload");
+                        + (uploadedCount === photoCount ? "uploaded" : (row.review_status === "rejected" ? "not uploaded" : "waiting to upload"));
                     card.appendChild(p);
                 }
                 if (!isAccepted(row) && row.client_id) {
