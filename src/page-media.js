@@ -1,5 +1,6 @@
 // Defines the file types, storage names, and URL rules used by the Pages editor.
 const crypto = require("crypto");
+const { S3Client, PutObjectCommand, GetObjectCommand } = require("@aws-sdk/client-s3");
 
 const MIME_EXT = {
     "image/jpeg": ".jpg",
@@ -40,6 +41,25 @@ function isPhotoUrl(key) {
     return key.indexOf("/uploads/pages/") === 0 || key.indexOf("/images/") === 0;
 }
 
+function sharedStorage() {
+    const bucket = process.env.FIELD_PHOTO_BUCKET;
+    if (!bucket) return null;
+    const s3 = new S3Client({ region: process.env.AWS_REGION || "us-east-2" });
+    // The instance role already has access to this prefix. Page objects have
+    // their own subdirectory and are served only through the page-media route.
+    const objectKey = (fileKey) => "uploads/field/page-media/" + fileKey.slice("/uploads/pages/".length);
+    return {
+        put(fileKey, body, mime) {
+            return s3.send(new PutObjectCommand({
+                Bucket: bucket, Key: objectKey(fileKey), Body: body, ContentType: mime
+            }));
+        },
+        get(fileKey) {
+            return s3.send(new GetObjectCommand({ Bucket: bucket, Key: objectKey(fileKey) }));
+        }
+    };
+}
+
 module.exports = {
     MIME_EXT,
     MAX_BLOCKS,
@@ -48,5 +68,6 @@ module.exports = {
     storedName,
     isAllowedPhotoKey,
     isAllowedExtraLink,
-    isPhotoUrl
+    isPhotoUrl,
+    sharedStorage
 };

@@ -62,6 +62,7 @@ let pagePhotos = multer({
         cb(null, true);
     }
 });
+const sharedPagePhotos = pageMedia.sharedStorage();
 let PROSPECT_STATUSES = ["New", "Contacted", "In conversation", "Partner/Donor", "Closed"];
 let PROSPECT_KINDS = ["Person", "Organization"];
 let INQUIRY_TYPES = ["donor", "funder", "university", "business", "volunteer", "other"];
@@ -104,18 +105,33 @@ app.use(function (req, res, next) {
 });
 app.use(express.static(path.join(__dirname, "public"), { maxAge: "7d" }));
 
-// Keep the published URL stable while serving new uploads from shared storage.
+// Keep published URLs stable for both S3 uploads and earlier database uploads.
 app.get("/uploads/pages/:filename", async (req, res) => {
     let fileKey = "/uploads/pages/" + req.params.filename;
     if (!pageMedia.isAllowedPhotoKey(fileKey)) return res.sendStatus(404);
     let photo = await getDb()("site_media").where({ file_key: fileKey })
-        .select("mime_type", "file_data").first();
-    if (!photo || !photo.file_data || !pageMedia.isAllowedMime(photo.mime_type)) {
-        return res.sendStatus(404);
+        .select("mime_type", "file_data", "stored_in_s3").first();
+    if (!photo || !pageMedia.isAllowedMime(photo.mime_type)) return res.sendStatus(404);
+    if (!photo.stored_in_s3 && !photo.file_data) return res.sendStatus(404);
+    if (photo.stored_in_s3 && !sharedPagePhotos) return res.sendStatus(503);
+    let object;
+    if (photo.stored_in_s3) {
+        try {
+            object = await sharedPagePhotos.get(fileKey);
+        } catch (err) {
+            if (err.name === "NoSuchKey") return res.sendStatus(404);
+            console.error("Could not read page photo from S3:", err.name);
+            return res.sendStatus(503);
+        }
     }
     res.set("Cache-Control", "public, max-age=604800");
     res.set("X-Content-Type-Options", "nosniff");
-    res.type(photo.mime_type).send(photo.file_data);
+    res.type(photo.mime_type);
+    if (object) {
+        if (object.ContentLength != null) res.set("Content-Length", String(object.ContentLength));
+        return pipeline(object.Body, res);
+    }
+    res.send(photo.file_data);
 });
 
 // Sessions let the app keep visitor-specific data between requests without saving empty sessions.
@@ -2936,12 +2952,14 @@ app.post("/admin/media", requireStaff, requireRole("admin"), handlePagePhoto, as
         }
         let stored = pageMedia.storedName(req.file.mimetype);
         let fileKey = "/uploads/pages/" + stored;
+        if (sharedPagePhotos) await sharedPagePhotos.put(fileKey, req.file.buffer, req.file.mimetype);
         await insertAndId("site_media", {
             file_key: fileKey,
             original_name: (req.file.originalname || stored).slice(0, 200),
             mime_type: req.file.mimetype,
             byte_size: req.file.size,
-            file_data: req.file.buffer,
+            file_data: sharedPagePhotos ? null : req.file.buffer,
+            stored_in_s3: Boolean(sharedPagePhotos),
             uploaded_by: req.staff.staff_id
         }, "site_media_id");
         res.json({ ok: true, file_key: fileKey, original_name: req.file.originalname || stored });

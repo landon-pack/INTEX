@@ -256,6 +256,7 @@ async function createAppTables(db) {
         table.string("mime_type", 80).notNullable();
         table.integer("byte_size").notNullable();
         table.binary("file_data");
+        table.boolean("stored_in_s3").notNullable().defaultTo(false);
         table.integer("uploaded_by").notNullable().references("staff_id").inTable("staff");
         table.timestamp("uploaded_at").defaultTo(db.fn.now());
     });
@@ -481,6 +482,9 @@ async function addColumnIfMissing(db, tableName, column, build) {
 async function migrateFieldColumns(db) {
     await addColumnIfMissing(db, "site_media", "file_data", function (table) {
         table.binary("file_data");
+    });
+    await addColumnIfMissing(db, "site_media", "stored_in_s3", function (table) {
+        table.boolean("stored_in_s3").notNullable().defaultTo(false);
     });
     await addColumnIfMissing(db, "block", "photo_layout", function (table) {
         table.text("photo_layout");
