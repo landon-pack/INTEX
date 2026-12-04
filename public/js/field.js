@@ -472,6 +472,32 @@
         return true;
     }
 
+    function photoSyncError(error) {
+        var message = String(error && error.message || "");
+        if (message === "photo_missing") {
+            return "The photo is missing from this iPhone. Edit this visit and attach it again.";
+        }
+        if (message === "photo_consent") {
+            return "Photo consent details are incomplete. Edit this visit and confirm the consent forms.";
+        }
+        if (message === "photo_timed_out") {
+            return "The photo upload timed out. Try Sync again on a stronger connection.";
+        }
+        if (message === "photo_too_large") {
+            return "The photo is too large to upload. Edit this visit and attach a smaller photo.";
+        }
+        if (message === "photo_auth") {
+            return "Your sign-in expired. Sign in again, then sync this visit.";
+        }
+        if (message === "photo_server") {
+            return "The server could not save the photo. Try Sync again in a moment.";
+        }
+        if (message === "photo_entry_missing") {
+            return "The visit was not found on the server. Keep it on this iPhone and contact an administrator.";
+        }
+        return "The photo could not upload. Check your connection and try Sync again.";
+    }
+
     // Upload photos one at a time after sync has created the visit they belong to.
     // Upload pending photos after the server has accepted the parent visit.
     function sendPhotos(entry) {
@@ -490,14 +516,37 @@
                 body.append("client_id", entry.client_id);
                 body.append("photo_order", String(photo.photo_order));
                 body.append("file", photo.blob, "photo.jpg");
+                var controller = typeof AbortController === "function" ? new AbortController() : null;
+                var timeout = window.setTimeout(function () {
+                    if (controller) controller.abort();
+                }, 45000);
                 return fetch("/field/api/photos", {
                     method: "POST",
                     body: body,
-                    credentials: "same-origin"
+                    credentials: "same-origin",
+                    signal: controller ? controller.signal : undefined
                 }).then(function (res) {
-                    if (!res.ok || res.redirected) {
-                        throw new Error("photo");
+                    if (res.redirected || res.status === 401 || res.status === 403) {
+                        throw new Error("photo_auth");
                     }
+                    if (res.status === 413) throw new Error("photo_too_large");
+                    if (res.status === 404) throw new Error("photo_entry_missing");
+                    if (res.status >= 500) throw new Error("photo_server");
+                    if (!res.ok) {
+                        return res.json().catch(function () { return {}; }).then(function (data) {
+                            if (data && data.error === "need consent") {
+                                throw new Error("photo_consent");
+                            }
+                            throw new Error("photo");
+                        });
+                    }
+                }).catch(function (error) {
+                    if (error && error.name === "AbortError") {
+                        throw new Error("photo_timed_out");
+                    }
+                    throw error;
+                }).finally(function () {
+                    window.clearTimeout(timeout);
                 });
             });
         });
@@ -566,10 +615,12 @@
                         // Keep a visit eligible for retry if its photo upload fails.
                         return sendPhotos(row).then(function () {
                             row.send_status = "sent";
+                            row.sync_error = "";
                             return putEntry(row);
-                        }).catch(function () {
+                        }).catch(function (error) {
                             failed = true;
                             row.send_status = "failed";
+                            row.sync_error = photoSyncError(error);
                             return putEntry(row);
                         });
                     });
@@ -669,7 +720,7 @@
             return "Synced to office. Waiting for review.";
         }
         if (row.send_status === "failed") {
-            return "Waiting to sync. Your visit is still saved on this phone.";
+            return row.sync_error || "Waiting to sync. Your visit is still saved on this phone.";
         }
         return "Saved on this phone";
     }
