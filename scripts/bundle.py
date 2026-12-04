@@ -4,7 +4,8 @@ from pathlib import Path
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-ALLOWED_FILES = ['package.json', 'package-lock.json', 'Procfile', 'server.js']
+ALLOWED_FILES = ['package.json', 'package-lock.json', 'Procfile', 'server.js',
+                 'scripts/migrate-page-photos-to-s3.js']
 ALLOWED_DIRS = ['src', 'public', 'views', 'routes', 'controllers', 'models', 'middleware', '.ebextensions', '.platform']
 paths = [ROOT / name for name in ALLOWED_FILES]
 for folder in ALLOWED_DIRS:
