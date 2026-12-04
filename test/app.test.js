@@ -52,7 +52,8 @@ test('deployment endpoints respond over HTTP', async (t) => {
   const homeHtml = await page.text();
   assert.match(homeHtml, /Solomon Rise/);
   assert.match(homeHtml, />About Us<\/a>/);
-  assert.doesNotMatch(homeHtml, /home-programs[\s\S]*?<p class="actions">[\s\S]*?>Our work<\/a>/);
+  assert.doesNotMatch(homeHtml, /class="home-text-link"/);
+  assert.match(homeHtml, /<p class="actions"><a class="btn" href="\/businesses">Check out our businesses<\/a><\/p>/);
   assert.doesNotMatch(homeHtml, /home-invitation[\s\S]*?<a class="btn"/);
 });
 

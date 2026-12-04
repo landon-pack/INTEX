@@ -275,18 +275,8 @@
 .home-card-details p{
     margin-top:12px
 }
-.home-text-link{
-    margin-top:auto;
-    display:flex;
-    justify-content:space-between;
-    gap:15px;
-    padding-top:18px;
-    border-top:1px solid #dce1d8;
-    text-decoration:none;
-    font-size:.84rem;
-    font-weight:600
-}
 .home-programs .actions{
+    justify-content:center;
     margin-top:32px
 }
 .home-page .home-family{

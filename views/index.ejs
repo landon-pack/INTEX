@@ -113,9 +113,9 @@ let aboutCta = pick("cta", 3);
                     let defaultPhotos = ["/images/education-visit.jpg", "/images/home-construction.jpg", "/images/field-officers.jpg"];
                     let photo = pillar.photo_file || defaultPhotos[i];
                     let defaults = [
-                      {heading: 'Education', text: 'Helping children stay in school with school fees, supplies, and mentoring.', link: '/work'},
-                      {heading: 'Clean water and shelter', text: 'Working with local crews to build safer homes and improve access to clean water.', link: '/work'},
-                      {heading: 'Job creation', text: 'Creating opportunities to learn practical skills, earn an income, and build a future.', link: '/businesses'}
+                      {heading: 'Education', text: 'Helping children stay in school with school fees, supplies, and mentoring.'},
+                      {heading: 'Clean water and shelter', text: 'Working with local crews to build safer homes and improve access to clean water.'},
+                      {heading: 'Job creation', text: 'Creating opportunities to learn practical skills, earn an income, and build a future.'}
                     ][i];
                 %>
                 <article class="card">
@@ -126,10 +126,11 @@ let aboutCta = pick("cta", 3);
                     <% let description = pillar.text || defaults.text; let breakAt = description.indexOf('. '); %>
                     <p><%= breakAt > 0 ? description.slice(0, breakAt + 1) : description %></p>
                     <% if (breakAt > 0 && breakAt + 2 < description.length) { %><details class="home-card-details"><summary>Read more</summary><p><%= description.slice(breakAt + 2) %></p></details><% } %>
-                    <a class="home-text-link" href="<%= pillar.button_link || defaults.link %>"><%= pillar.button_label || 'Explore this work' %> <span aria-hidden="true">↗</span></a></div>
+                    </div>
                 </article>
                 <% }); %>
             </div>
+            <p class="actions"><a class="btn" href="/businesses">Check out our businesses</a></p>
         </div>
     </section>
 
