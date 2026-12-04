@@ -140,7 +140,7 @@
                     <% } %>
                     <% prospects.forEach(function (row, index) { %>
                     <tr>
-                        <td class="sf-num"><%= (page - 1) * 20 + index + 1 %></td>
+                        <td class="sf-num"><%= (page - 1) * pageSize + index + 1 %></td>
                         <td>
                             <a href="/admin/prospects/<%= row.prospect_id %>"><%= row.prospect_name %></a><% if (row.spam_hint) { %> (<%= row.spam_hint %>)<% } %>
                             <% if (row.needs_reply) { %><div class="sf-flag">Needs reply</div><% } %>

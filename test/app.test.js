@@ -580,12 +580,40 @@ test('field login, idempotent sync, conflicts, and approved totals', async (t) =
     redirect: 'manual'
   });
   const staffCookie = [adminCookie, cookieHeader(mfaPost)].filter(Boolean).join('; ');
+  const fieldPerson = await db('staff').where({ email: 'field@solomonrise.org' }).first();
+  const paginationRows = Array.from({ length: 11 }, (_, index) => ({
+    client_id: crypto.randomUUID(),
+    project_id: projectId,
+    community_id: communityId,
+    recorded_by: fieldPerson.staff_id,
+    entry_date: '2026-12-03',
+    entry_type: 'visit',
+    people_served: index + 1,
+    hours_worked: 1,
+    review_status: 'pending'
+  }));
+  await db('field_entry').insert(paginationRows);
+  const entriesPage = await fetch(`${base}/admin/entries`, { headers: { cookie: staffCookie } });
+  assert.equal(entriesPage.status, 200);
+  assert.equal(entriesPage.headers.get('cache-control'), 'no-store');
+  const entriesHtml = await entriesPage.text();
+  assert.equal((entriesHtml.match(/data-entry-id=/g) || []).length, 10);
+  assert.match(entriesHtml, /Page 1 of [2-9]/);
+  assert.match(entriesHtml, /admin-entries\.js\?v=live-entry-list-1/);
+  const entryCheck = await fetch(`${base}/admin/entries?status=pending&check=1`, {
+    headers: { cookie: staffCookie, accept: 'application/json' }
+  });
+  assert.equal(entryCheck.status, 200);
+  const entryCheckBody = await entryCheck.json();
+  assert.ok(entryCheckBody.total >= 11);
+  assert.ok(entryCheckBody.latest_entry_id > 0);
   const inquiries = await fetch(`${base}/admin/prospects`, { headers: { cookie: staffCookie } });
   const inquiriesHtml = await inquiries.text();
   assert.match(inquiriesHtml, /Launch field app/);
   assert.match(inquiriesHtml, /class="sf-logout"/);
   assert.match(inquiriesHtml, /Potential partners/);
   assert.match(inquiriesHtml, /Audit log/);
+  assert.match(inquiriesHtml, /admin-tables\.js\?v=ten-rows-1/);
   assert.doesNotMatch(inquiriesHtml, /sf-appnav[\s\S]*Log out/);
 });
 

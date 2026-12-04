@@ -87,7 +87,7 @@ let INQUIRY_TYPES = ["donor", "funder", "university", "business", "volunteer", "
 let PILLARS = ["Education", "Basic human needs", "Job creation"];
 let VALUE_LEVELS = ["low", "medium", "high"];
 let SUPPORT_TYPES = ["Funding", "Student projects", "Mentoring", "Expertise", "In-kind support"];
-let PAGE_SIZE = 20;
+let PAGE_SIZE = 10;
 let LOGIN_LOCK_AFTER = 5;
 let LOGIN_LOCK_MINUTES = 15;
 
@@ -2834,8 +2834,23 @@ app.get("/admin/entries", requireStaff, requireRole("admin", "editor"), async (r
     let query = db("field_entry as e")
         .leftJoin("project as p", "p.project_id", "e.project_id")
         .leftJoin("community as c", "c.community_id", "e.community_id")
-        .leftJoin("staff as rec", "rec.staff_id", "e.recorded_by")
-        .select(
+        .leftJoin("staff as rec", "rec.staff_id", "e.recorded_by");
+    if (req.query.status) {
+        query = query.where("e.review_status", req.query.status);
+    }
+    let countRow = await query.clone()
+        .count({ total: "e.entry_id" })
+        .max({ latest_entry_id: "e.entry_id" })
+        .first();
+    let total = Number(countRow && countRow.total) || 0;
+    let latestEntryId = Number(countRow && countRow.latest_entry_id) || 0;
+    if (req.query.check === "1") {
+        res.set("Cache-Control", "no-store");
+        return res.json({ total: total, latest_entry_id: latestEntryId });
+    }
+    let pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    let page = Math.min(pages, Math.max(1, Number(req.query.page) || 1));
+    let entries = await query.clone().select(
             "e.entry_id",
             "e.entry_date",
             "e.people_served",
@@ -2850,11 +2865,9 @@ app.get("/admin/entries", requireStaff, requireRole("admin", "editor"), async (r
             "rec.last_name as rec_last"
         )
         .orderBy("e.entry_date", "desc")
-        .orderBy("e.entry_id", "desc");
-    if (req.query.status) {
-        query = query.where("e.review_status", req.query.status);
-    }
-    let entries = await query;
+        .orderBy("e.entry_id", "desc")
+        .limit(PAGE_SIZE)
+        .offset((page - 1) * PAGE_SIZE);
     entries.forEach(function (row) {
         row.project_name = row.project_name || row.reported_project;
         row.community_name = row.community_name || row.reported_place;
@@ -2862,7 +2875,18 @@ app.get("/admin/entries", requireStaff, requireRole("admin", "editor"), async (r
     });
     let done = req.session.entryReviewDone || "";
     delete req.session.entryReviewDone;
-    res.render("admin-entries", { staff: req.staff, entries: entries, query: req.query, done: done });
+    res.set("Cache-Control", "no-store");
+    res.render("admin-entries", {
+        staff: req.staff,
+        entries: entries,
+        query: req.query,
+        done: done,
+        total: total,
+        page: page,
+        pages: pages,
+        pageSize: PAGE_SIZE,
+        latestEntryId: latestEntryId
+    });
 });
 
 // Shows one field report with its photos and review information.
@@ -3503,6 +3527,7 @@ app.get("/admin/prospects", requireStaff, async (req, res) => {
             total: list.total,
             page: list.page,
             pages: list.pages,
+            pageSize: PAGE_SIZE,
             query: req.query,
             owners: owners,
             statuses: PROSPECT_STATUSES,
