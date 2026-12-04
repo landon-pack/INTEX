@@ -19,7 +19,7 @@ function isAllowedMime(mime) {
 function storedName(mime) {
     let ext = MIME_EXT[mime];
     if (!ext) return null;
-    return crypto.randomBytes(8).toString("hex") + "-" + Date.now() + ext;
+    return "page-" + crypto.randomBytes(8).toString("hex") + "-" + Date.now() + ext;
 }
 
 // Restrict page photo references to the app?s public image and page upload directories.
@@ -41,21 +41,33 @@ function isPhotoUrl(key) {
     return key.indexOf("/uploads/pages/") === 0 || key.indexOf("/images/") === 0;
 }
 
+function isMissingObject(err) {
+    return Boolean(err && (
+        err.name === "NoSuchKey" || err.name === "NotFound" ||
+        (err.$metadata && err.$metadata.httpStatusCode === 404)
+    ));
+}
+
 function sharedStorage() {
     const bucket = process.env.FIELD_PHOTO_BUCKET;
     if (!bucket) return null;
     const s3 = new S3Client({ region: process.env.AWS_REGION || "us-east-2" });
-    // The instance role already has access to this prefix. Page objects have
-    // their own subdirectory and are served only through the page-media route.
-    const objectKey = (fileKey) => "uploads/field/page-media/" + fileKey.slice("/uploads/pages/".length);
+    // Keep page images beside Field app photos so the same bucket access applies.
+    const objectKey = (fileKey) => "uploads/field/" + fileKey.slice("/uploads/pages/".length);
+    const legacyObjectKey = (fileKey) => "uploads/field/page-media/" + fileKey.slice("/uploads/pages/".length);
     return {
         put(fileKey, body, mime) {
             return s3.send(new PutObjectCommand({
                 Bucket: bucket, Key: objectKey(fileKey), Body: body, ContentType: mime
             }));
         },
-        get(fileKey) {
-            return s3.send(new GetObjectCommand({ Bucket: bucket, Key: objectKey(fileKey) }));
+        async get(fileKey) {
+            try {
+                return await s3.send(new GetObjectCommand({ Bucket: bucket, Key: objectKey(fileKey) }));
+            } catch (err) {
+                if (!isMissingObject(err)) throw err;
+                return s3.send(new GetObjectCommand({ Bucket: bucket, Key: legacyObjectKey(fileKey) }));
+            }
         }
     };
 }
@@ -69,5 +81,6 @@ module.exports = {
     isAllowedPhotoKey,
     isAllowedExtraLink,
     isPhotoUrl,
+    isMissingObject,
     sharedStorage
 };
