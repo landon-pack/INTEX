@@ -15,6 +15,8 @@
     var MAX_PHOTO_BYTES = 5 * 1024 * 1024;
     var photoProcessing = 0;
     var googleMapsLoader = null;
+    var serverOnline = null;
+    var connectionCheck = null;
 
     // Assign the visit ID before going online so a retry can refer to the same visit.
     function newId() {
@@ -370,6 +372,59 @@
         }
     }
 
+    function updateConnectionUi() {
+        var indicator = document.getElementById("connection-status");
+        var syncBtn = document.getElementById("sync-now");
+        if (indicator) {
+            indicator.className = "fl-connection " + (serverOnline === true ? "is-online" : (serverOnline === false ? "is-offline" : "is-checking"));
+            indicator.textContent = serverOnline === true ? "Online" : (serverOnline === false ? "Offline" : "Checking…");
+            indicator.setAttribute("aria-label", serverOnline === true
+                ? "Online. The field app can reach the office."
+                : (serverOnline === false ? "Offline. Visits stay saved on this device." : "Checking the connection."));
+        }
+        if (syncBtn) {
+            syncBtn.disabled = serverOnline !== true || syncing;
+            syncBtn.setAttribute("aria-disabled", syncBtn.disabled ? "true" : "false");
+        }
+    }
+
+    function setConnectionState(online) {
+        serverOnline = online;
+        updateConnectionUi();
+    }
+
+    // navigator.onLine only reports a network interface. Confirm that Wi-Fi or
+    // cellular data can actually reach this deployment before allowing sync.
+    function checkConnection() {
+        var controller;
+        var timeout;
+        if (!navigator.onLine) {
+            setConnectionState(false);
+            return Promise.resolve(false);
+        }
+        if (connectionCheck) return connectionCheck;
+        if (serverOnline !== true) setConnectionState(null);
+        if (typeof AbortController !== "undefined") {
+            controller = new AbortController();
+            timeout = window.setTimeout(function () { controller.abort(); }, 5000);
+        }
+        connectionCheck = fetch("/health/live?field=" + Date.now(), {
+            credentials: "same-origin",
+            cache: "no-store",
+            signal: controller ? controller.signal : undefined
+        }).then(function (response) {
+            return response.ok;
+        }).catch(function () {
+            return false;
+        }).then(function (online) {
+            if (timeout) window.clearTimeout(timeout);
+            connectionCheck = null;
+            setConnectionState(online);
+            return online;
+        });
+        return connectionCheck;
+    }
+
     function numOrNull(value) {
         if (value === "" || value === null || value === undefined) {
             return null;
@@ -497,10 +552,16 @@
     // The Sync button and the connection event share this queue. A guard prevents
     // two sends from this page running at the same time.
     // Send pending entries and retain unsynced work on the device so a later attempt can retry.
-    function sendPending(fromButton) {
-        if (!navigator.onLine) {
+    function sendPending(fromButton, connectionVerified) {
+        if (!connectionVerified) {
+            return checkConnection().then(function (online) {
+                if (online) return sendPending(fromButton, true);
+                if (fromButton) setSyncStatus("Offline. This visit is saved here and will sync when connected.");
+            });
+        }
+        if (serverOnline !== true) {
             if (fromButton) {
-                setSyncStatus("Could not sync. Wait for a signal, then press Sync.");
+                setSyncStatus("Offline. This visit is saved here and will sync when connected.");
             }
             return Promise.resolve();
         }
@@ -508,6 +569,7 @@
             return Promise.resolve();
         }
         syncing = true;
+        updateConnectionUi();
         if (fromButton) {
             setSyncStatus("Syncing…");
         }
@@ -602,12 +664,13 @@
             }
         }).then(function () {
             syncing = false;
+            updateConnectionUi();
         });
     }
 
     // Check for review changes that the office made after a visit synced.
     function refreshFromOffice() {
-        if (!navigator.onLine) {
+        if (serverOnline !== true) {
             return drawSaves();
         }
         if (officeRefreshInProgress) {
@@ -643,9 +706,10 @@
     }
 
     function refreshHistoryIfVisible() {
-        if (document.getElementById("saves") && document.visibilityState !== "hidden" && navigator.onLine) {
-            refreshFromOffice();
-        }
+        if (!document.getElementById("saves") || document.visibilityState === "hidden") return;
+        checkConnection().then(function (online) {
+            if (online) refreshFromOffice();
+        });
     }
 
     function isAccepted(row) {
@@ -1525,33 +1589,45 @@
 
     var syncBtn = document.getElementById("sync-now");
     if (syncBtn) {
+        updateConnectionUi();
         syncBtn.addEventListener("click", function () {
             sendPending(true);
         });
     }
 
-    if (document.getElementById("saves")) {
-        sendPending(false);
-        window.addEventListener("online", function () {
-            sendPending(false);
+    function syncWhenConnected() {
+        return checkConnection().then(function (online) {
+            if (online) return sendPending(false, true);
         });
+    }
+
+    window.addEventListener("offline", function () {
+        setConnectionState(false);
+        setSyncStatus("Offline. New visits stay saved on this device.");
+    });
+    window.addEventListener("online", syncWhenConnected);
+    checkConnection();
+    window.setInterval(checkConnection, 10000);
+
+    if (document.getElementById("saves")) {
+        syncWhenConnected();
         window.addEventListener("focus", refreshHistoryIfVisible);
         document.addEventListener("visibilitychange", refreshHistoryIfVisible);
         window.setInterval(refreshHistoryIfVisible, 15000);
         window.setInterval(function () {
-            if (!navigator.onLine || document.visibilityState === "hidden" || syncing) return;
-            allEntries().then(function (rows) {
-                if (rows.some(needsSync)) sendPending(false);
-            }).catch(function () {});
+            if (document.visibilityState === "hidden" || syncing) return;
+            checkConnection().then(function (online) {
+                if (!online) return;
+                allEntries().then(function (rows) {
+                    if (rows.some(needsSync)) sendPending(false, true);
+                }).catch(function () {});
+            });
         }, 30000);
         // Warm the record page for offline use without prefetching on slow links.
         if (!isSlowLink()) {
             fetch("/field/record", { credentials: "same-origin" }).catch(function () {});
         }
     } else if (document.getElementById("record-form") && !editingId) {
-        sendPending(false);
-        window.addEventListener("online", function () {
-            sendPending(false);
-        });
+        syncWhenConnected();
     }
 })();

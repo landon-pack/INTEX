@@ -9,13 +9,14 @@
     <title>Record</title>
     <link rel="manifest" href="/manifest-field.json">
     <link rel="apple-touch-icon" href="/icons/field-180.png">
-    <link rel="stylesheet" href="/css/field.css?v=field-location-city-5">
+    <link rel="stylesheet" href="/css/field.css?v=connectivity-1">
     <link rel="icon" type="image/png" href="/images/shave-ice-mark.png">
 </head>
 <body>
     <div class="fl-phone">
     <header class="fl-bar">
         <p class="fl-mark"><img class="fl-badge" src="/images/shave-ice-mark.png" width="40" height="40" alt=""> SRC Field</p>
+        <p class="fl-connection is-checking" id="connection-status" role="status" aria-live="polite">Checking…</p>
         <% if (typeof staff !== "undefined" && staff && staff.name) { %>
         <p class="fl-who"><%= staff.name %></p>
         <% } %>
@@ -102,6 +103,6 @@
         <p><a class="fl-btn fl-btn-back" href="/field">Back</a></p>
     </main>
     </div>
-    <script src="/js/field.js?v=field-location-city-5"></script>
+    <script src="/js/field.js?v=connectivity-1"></script>
 </body>
 </html>

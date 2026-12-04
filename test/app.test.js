@@ -359,11 +359,15 @@ test('field login, idempotent sync, conflicts, and approved totals', async (t) =
   const fieldHtml = await fieldHome.text();
   assert.match(fieldHtml, />New Log</);
   assert.match(fieldHtml, />Sync</);
+  assert.match(fieldHtml, /id="connection-status"/);
+  assert.match(fieldHtml, /field\.css\?v=connectivity-1/);
+  assert.match(fieldHtml, /field\.js\?v=connectivity-1/);
   assert.match(fieldHtml, /Log out/);
   assert.match(fieldHtml, /id="install-help"/);
   assert.match(fieldHtml, /Put this app on your phone/);
   const recordPage = await fetch(`${base}/field/record`, { headers: { cookie: first.cookie } });
   const recordHtml = await recordPage.text();
+  assert.match(recordHtml, /id="connection-status"/);
   assert.match(recordHtml, /People helped/);
   assert.match(recordHtml, /Hours at this visit/);
   assert.match(recordHtml, /Money was collected/);
@@ -377,6 +381,11 @@ test('field login, idempotent sync, conflicts, and approved totals', async (t) =
   assert.match(recordHtml, /name="project_name"/);
   assert.doesNotMatch(fieldHtml, /href="\/admin"/);
   assert.doesNotMatch(fieldHtml, /href="\/"/);
+
+  const fieldScript = await (await fetch(`${base}/js/field.js?v=connectivity-1`)).text();
+  assert.match(fieldScript, /\/health\/live\?field=/);
+  assert.match(fieldScript, /syncBtn\.disabled = serverOnline !== true \|\| syncing/);
+  assert.match(fieldScript, /Offline\. This visit is saved here and will sync when connected\./);
 
   const crm = await fetch(`${base}/admin/prospects`, {
     headers: { cookie: first.cookie },
