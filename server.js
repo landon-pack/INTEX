@@ -43,6 +43,7 @@ function isTestAdmin(staff) {
     return Boolean(config && staff && String(staff.email || "").toLowerCase() === config.username && staff.role === "admin");
 }
 const { getDb, closeDb } = require("./src/db");
+const { eligibleInquiryOwners, selectInquiryOwner } = require("./src/inquiry-assignment");
 const { resetLegacyAppTables, createAppTables, seedLookups, migrateFieldColumns, seedFieldCatalog } = require("./src/schema");
 const fieldWork = require("./src/field-work");
 const pageTemplates = require("./src/page-templates");
@@ -1177,7 +1178,7 @@ async function staffRosterForTriage() {
     counts.forEach(function (row) {
         byId[row.owner_staff_id] = Number(row.total || 0);
     });
-    return people.map(function (person) {
+    return eligibleInquiryOwners(people).map(function (person) {
         return {
             staff_id: person.staff_id,
             name: displayName(person),
@@ -1285,7 +1286,7 @@ async function applyInquiryTriage(prospectId) {
             spam_guess: isSpam ? (result.spam_guess || "potential") : null
         });
         if (result.pillar) await savePrimaryPillar(prospectId, result.pillar);
-        let ownerId = result.owner_staff_id || inquiryTriage.leastLoadedOwner(roster);
+        let ownerId = prospect.owner_staff_id || selectInquiryOwner(roster);
         if (ownerId && !prospect.owner_staff_id) {
             await db("prospect").where({ prospect_id: prospectId }).update({
                 owner_staff_id: ownerId,
@@ -1343,6 +1344,8 @@ function contactSourcePage(req) {
 // Creates inquiry prospect.
 async function createInquiryProspect(input, ownerStaffId) {
     let db = getDb();
+    ownerStaffId = ownerStaffId || selectInquiryOwner(await staffRosterForTriage());
+    if (!ownerStaffId) throw new Error("No active inquiry owner found: Landon Pack, Landon McBride, or Bradley Cox must have an active staff account.");
     let type = inquiryTypeFromBody(input.inquiryType);
     let contactId = await findOrCreateContact({
         first_name: input.first_name,

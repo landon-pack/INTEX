@@ -180,6 +180,12 @@ test('contact form POST creates an inquiry and redirects', async (t) => {
     await new Promise(resolve => server.close(resolve));
     await app.closeDb();
   });
+  const db = require('../src/db').getDb();
+  await db('staff').insert([
+    { first_name: 'Landon', last_name: 'Pack', email: 'pack@example.test', role: 'editor', active: true },
+    { first_name: 'Landon', last_name: 'McBride', email: 'mcbride@example.test', role: 'editor', active: true },
+    { first_name: 'Bradley', last_name: 'Cox', email: 'cox@example.test', role: 'editor', active: true }
+  ]);
   const body = new URLSearchParams({
     inquiryType: 'donor',
     first_name: 'Website',
@@ -203,6 +209,16 @@ test('contact form POST creates an inquiry and redirects', async (t) => {
   });
   assert.equal(thanks.status, 200);
   assert.match(await thanks.text(), /Thank you/);
+  const saved = await db('prospect')
+    .join('inquiry', 'inquiry.inquiry_id', 'prospect.inquiry_id')
+    .join('contact', 'contact.contact_id', 'inquiry.contact_id')
+    .join('staff', 'staff.staff_id', 'prospect.owner_staff_id')
+    .where('contact.email', 'website.tester@example.com')
+    .select('staff.first_name', 'staff.last_name', 'prospect.owner_assigned_at').first();
+  assert.ok(saved);
+  assert.ok(['Landon Pack', 'Landon McBride', 'Bradley Cox'].includes(`${saved.first_name} ${saved.last_name}`));
+  assert.ok(saved.owner_assigned_at);
+
 });
 
 // Builds the cookie header used by requests in the integration tests.
