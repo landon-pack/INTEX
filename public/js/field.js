@@ -1,6 +1,8 @@
 // Keeps field visits on the device until sync and tracks the server review state separately.
 (function () {
-    var DB_NAME = "src-field";
+    var LEGACY_DB_NAME = "src-field";
+    var STAFF_SCOPE = document.body && document.body.getAttribute("data-field-staff-id") || "";
+    var DB_NAME = /^\d+$/.test(STAFF_SCOPE) ? "src-field-staff-" + STAFF_SCOPE : "src-field-unauthenticated";
     var STORE = "entries";
     var photosDraft = [];
     var keptPhotos = [];
@@ -40,9 +42,9 @@
 
     // IndexedDB keeps drafts and photo blobs available after a reload or loss of signal.
     // Open the device database where drafts and pending photos remain available without a connection.
-    function openDb() {
+    function openDbNamed(name) {
         return new Promise(function (resolve, reject) {
-            var req = indexedDB.open(DB_NAME, 1);
+            var req = indexedDB.open(name, 1);
             req.onupgradeneeded = function () {
                 if (!req.result.objectStoreNames.contains(STORE)) {
                     req.result.createObjectStore(STORE, { keyPath: "client_id" });
@@ -57,6 +59,10 @@
         });
     }
 
+    function openDb() {
+        return openDbNamed(DB_NAME);
+    }
+
     // Use one IndexedDB transaction per operation against the visit store.
     function withStore(mode, fn) {
         return openDb().then(function (db) {
@@ -65,9 +71,11 @@
                 var store = tx.objectStore(STORE);
                 var result = fn(store);
                 tx.oncomplete = function () {
+                    db.close();
                     resolve(result);
                 };
                 tx.onerror = function () {
+                    db.close();
                     reject(tx.error);
                 };
             });
@@ -75,6 +83,7 @@
     }
 
     function putEntry(entry) {
+        if (STAFF_SCOPE) entry.owner_staff_id = STAFF_SCOPE;
         return withStore("readwrite", function (store) {
             store.put(entry);
         });
@@ -91,8 +100,8 @@
         return status === "approved" || status === "rejected" || (row && row.send_status === "locked");
     }
 
-    function allEntries() {
-        return openDb().then(function (db) {
+    function allEntriesFrom(name) {
+        return openDbNamed(name).then(function (db) {
             return new Promise(function (resolve, reject) {
                 var tx = db.transaction(STORE, "readonly");
                 var req = tx.objectStore(STORE).getAll();
@@ -102,7 +111,15 @@
                 req.onerror = function () {
                     reject(req.error);
                 };
+                tx.oncomplete = function () { db.close(); };
+                tx.onerror = function () { db.close(); };
             });
+        });
+    }
+
+    function allEntries() {
+        return allEntriesFrom(DB_NAME).then(function (rows) {
+            return rows.filter(function (row) { return String(row.owner_staff_id || "") === String(STAFF_SCOPE); });
         });
     }
 
@@ -718,6 +735,46 @@
     }
 
     // Check for review changes that the office made after a visit synced.
+    function importLegacySubmissions(reviews) {
+        var confirmed = {};
+        (reviews || []).forEach(function (review) {
+            if (review && review.client_id) confirmed[String(review.client_id)] = review;
+        });
+        if (!STAFF_SCOPE || !Object.keys(confirmed).length) return Promise.resolve();
+        return allEntriesFrom(LEGACY_DB_NAME).then(function (legacyRows) {
+            var chain = Promise.resolve();
+            legacyRows.forEach(function (row) {
+                var review = confirmed[String(row.client_id)];
+                if (!review) return;
+                chain = chain.then(function () {
+                    row.owner_staff_id = STAFF_SCOPE;
+                    row.visit_synced = true;
+                    row.review_status = review.review_status || "pending";
+                    row.send_status = "sent";
+                    row.sync_error = "";
+                    if (row.review_status === "approved" || row.review_status === "rejected") {
+                        (row.photos || []).forEach(function (photo) { photo.blob = null; });
+                    }
+                    return putEntry(row).then(function () {
+                        return withLegacyStore("readwrite", function (store) { store.delete(row.client_id); });
+                    });
+                });
+            });
+            return chain;
+        }).catch(function () { return undefined; });
+    }
+
+    function withLegacyStore(mode, fn) {
+        return openDbNamed(LEGACY_DB_NAME).then(function (db) {
+            return new Promise(function (resolve, reject) {
+                var tx = db.transaction(STORE, mode);
+                var result = fn(tx.objectStore(STORE));
+                tx.oncomplete = function () { db.close(); resolve(result); };
+                tx.onerror = function () { db.close(); reject(tx.error); };
+            });
+        });
+    }
+
     function refreshFromOffice() {
         if (!navigator.onLine) {
             return drawSaves();
@@ -733,7 +790,7 @@
             return res.json();
         }).then(function (data) {
             var reviews = data.reviews || [];
-            return allEntries().then(function (rows) {
+            return importLegacySubmissions(reviews).then(function () { return allEntries(); }).then(function (rows) {
                 var chain = Promise.resolve();
                 rows.forEach(function (row) {
                     var found = resultFor(reviews, row.client_id);
