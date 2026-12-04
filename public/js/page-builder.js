@@ -25,6 +25,7 @@
         cta: "Button"
     };
 
+    // Reads the builder's JSON data safely and uses a fallback when it is missing or invalid.
     function parseJson(el, fallback) {
         try {
             return JSON.parse(el.textContent || "");
@@ -43,6 +44,7 @@
     let dragIndex = -1;
     let dragMedia = "";
 
+    // Creates a new page block with the fields required for its selected type.
     function emptyBlock(type) {
         return {
             block_type: type,
@@ -56,10 +58,12 @@
         };
     }
 
+    // Handles preview text.
     function previewText(block) {
         return block.heading || block.text || block.button_label || "Empty";
     }
 
+    // Handles accepts photo.
     function acceptsPhoto(block) {
         return !!(block && PHOTO_TYPES[block.block_type]);
     }
@@ -69,6 +73,7 @@
         jsonInput.value = JSON.stringify(blocks);
     }
 
+    // Shows media status.
     function showMediaStatus(text) {
         if (!mediaStatus) return;
         mediaStatus.hidden = !text;
@@ -113,10 +118,12 @@
         });
     }
 
+    // Handles default photo layout.
     function defaultPhotoLayout(block) {
         return { width: 100, align: "center", position: block.block_type === "hero" ? "below" : "above" };
     }
 
+    // Handles style photo preview.
     function stylePhotoPreview(image, layout) {
         if (!layout) return;
         image.classList.add("sf-photo-layout-preview");
@@ -133,6 +140,7 @@
         legend.textContent = "Photo layout";
         settings.appendChild(legend);
 
+        // Updates.
         function update() {
             block.photo_layout = layout;
             stylePhotoPreview(image, layout);
@@ -140,6 +148,7 @@
             refreshCard(selected);
         }
 
+        // Handles control.
         function control(name, labelText, input) {
             let row = document.createElement("div");
             let label = document.createElement("label");
@@ -163,6 +172,7 @@
             update();
         });
 
+        // Handles select.
         function select(property, label, choices) {
             let input = document.createElement("select");
             choices.forEach(function (choice) {
@@ -189,6 +199,7 @@
             inspector.innerHTML = "<p class=\"sf-meta\">Select a component on the canvas.</p>";
             return;
         }
+        // Defines the label, type, and validation settings for one form field.
         function field(name, label, multiline) {
             let wrap = document.createElement("p");
             let lab = document.createElement("label");
@@ -296,6 +307,7 @@
         }
     }
 
+    // Handles refresh card.
     function refreshCard(index) {
         let card = canvas.querySelector('[data-index="' + index + '"]');
         if (!card) {
@@ -306,6 +318,7 @@
         if (preview) fillCardPreview(preview, blocks[index]);
     }
 
+    // Creates card.
     function makeCard(block, index) {
         let card = document.createElement("article");
         card.className = "sf-block";
@@ -321,6 +334,7 @@
         fillCardPreview(preview, block);
         let actions = document.createElement("div");
         actions.className = "sf-block-actions";
+        // Handles action.
         function action(label, fn) {
             let btn = document.createElement("button");
             btn.type = "button";
@@ -382,11 +396,13 @@
         serialize();
     }
 
+    // Renders the record form with the current values and any validation message.
     function render() {
         renderCanvas();
         renderMedia();
     }
 
+    // Inserts block.
     function insertBlock(type, at) {
         if (!TYPE_LABEL[type]) return;
         if (blocks.length >= 40) return;
@@ -397,6 +413,7 @@
         render();
     }
 
+    // Handles move block.
     function moveBlock(from, delta) {
         let to = from + delta;
         if (to < 0 || to >= blocks.length) return;
@@ -406,6 +423,7 @@
         render();
     }
 
+    // Removes block.
     function removeBlock(index) {
         blocks.splice(index, 1);
         selected = Math.min(index, Math.max(0, blocks.length - 1));
@@ -448,6 +466,7 @@
         });
     }
 
+    // Checks whether a drag event contains files that can be handled as photos.
     function isPhotoDrop(event) {
         return dragKind === "media" || Array.from(event.dataTransfer.types).some(function (type) {
             return type === "Files" || type === "application/x-src-media-key";

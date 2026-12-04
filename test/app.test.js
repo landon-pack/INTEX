@@ -20,6 +20,7 @@ after(async () => {
   }
 });
 
+// Starts the test server with its isolated database and environment settings.
 async function start() {
   const server = app.listen(0, '127.0.0.1');
   await new Promise(resolve => server.once('listening', resolve));
@@ -204,16 +205,19 @@ test('contact form POST creates an inquiry and redirects', async (t) => {
   assert.match(await thanks.text(), /Thank you/);
 });
 
+// Builds the cookie header used by requests in the integration tests.
 function cookieHeader(res) {
   const raw = typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : [];
   return raw.map(part => part.split(';')[0]).join('; ');
 }
 
+// Extracts the session cookie returned by a login response.
 function sidCookie(res) {
   const raw = typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : [];
   return raw.find(part => part.indexOf('connect.sid=') === 0) || raw[0] || '';
 }
 
+// Logs a field worker into the test application and returns the authenticated cookie.
 async function loginField(base, email, password, remember) {
   const body = { email, password };
   if (remember) body.remember = 'yes';
@@ -253,6 +257,7 @@ async function loginField(base, email, password, remember) {
   };
 }
 
+// Logs an administrator into the test application and returns the authenticated cookie.
 async function loginAdmin(base, email, password) {
   const adminPass = await fetch(`${base}/admin/login`, {
     method: 'POST',
@@ -515,6 +520,7 @@ test('field login, idempotent sync, conflicts, and approved totals', async (t) =
   const conflicts = await db('field_conflict').where({ status: 'open' });
   assert.ok(conflicts.length >= 1);
 
+  // Reads the displayed people-served metric from the impact page HTML.
   function peopleServed(html) {
     const match = html.match(/<p class="stat-number">([\d.]+)<\/p>\s*<p>people served<\/p>/);
     return match ? Number(match[1]) : 0;
@@ -1063,10 +1069,12 @@ test('staff can draft and save an impact highlight', async (t) => {
   });
   assert.equal(review.status, 302);
 
+  // Handles impact page.
   const impactPage = async () => (await fetch(`${base}/impact`)).text();
   const highlight = /School fee support reached six people in Honiara/;
   assert.doesNotMatch(await impactPage(), highlight);
   const consentToken = adminHtml.match(/name="consent_token" value="([^"]+)"/)[1];
+  // Handles consent.
   const consent = (fields) => fetch(`${base}/admin/entries/${entryId}/consent`, {
     method: 'POST',
     headers: { cookie: admin.cookie },

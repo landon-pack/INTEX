@@ -14,6 +14,7 @@ PILL = "#5a5a5a"
 LINE = "#1a1a1a"
 
 
+# Escapes text before the ERD generator inserts it into SVG markup.
 def esc(text):
     return (
         str(text)
@@ -23,6 +24,7 @@ def esc(text):
     )
 
 
+# Draws a labeled database table and its fields in the ERD SVG.
 def table(x, y, name, cols, width=210, row_h=16, header_h=24):
     height = header_h + 8 + row_h * len(cols)
     rows = []
@@ -68,6 +70,7 @@ def table(x, y, name, cols, width=210, row_h=16, header_h=24):
     }
 
 
+# Draws a grouped boundary and heading in the ERD SVG.
 def cluster(x, y, w, h, title):
     tw = 8 * len(title) + 28
     return f'''
@@ -83,6 +86,7 @@ def unit(x1, y1, x2, y2):
     return dx / length, dy / length
 
 
+# Draws the crow's-foot endpoint used to show relationship cardinality.
 def crow_foot(x, y, ux, uy, optional=True):
     """Crow's foot on the many table. (ux,uy) points away from that table along the line."""
     px, py = -uy * 7, ux * 7
@@ -103,6 +107,7 @@ def crow_foot(x, y, ux, uy, optional=True):
     return "".join(parts), end
 
 
+# Draws the single-record bar used at a one-to-many relationship endpoint.
 def one_bar(x, y, ux, uy):
     """Single bar at the 'one' end. (ux,uy) points along the line AWAY from the one table."""
     px, py = -uy, ux
@@ -156,6 +161,7 @@ def rel(p1, p2, many_at="end", optional=True, dashed=False, via=None, caption=""
     return f'<path d="{d}" fill="none" stroke="{LINE}" stroke-width="1.3"{dash}/>{crow}{bar}{one_lab}{many_lab}{cap}'
 
 
+# Creates the requested database or workbook artifact from the project's source data.
 def build():
     parts = []
     parts.append(cluster(24, 56, 980, 520, "Communities and work"))

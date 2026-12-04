@@ -22,10 +22,12 @@ let { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 // otplib builds the 6-digit codes that Google Authenticator / Authy show.
 let { generateSecret, generate, verify } = require("otplib");
 
+// Checks whether the server is running in its local demo configuration.
 function isLocalDemo() {
     return !process.env.DB_HOST;
 }
 
+// Builds the demo administrator credentials used only for local testing.
 function testAdminConfig() {
     let enabled = String(process.env.TEST_ADMIN_MFA_BYPASS || "").toLowerCase() === "true";
     let username = String(process.env.TEST_ADMIN_USERNAME || "").trim().toLowerCase();
@@ -34,6 +36,7 @@ function testAdminConfig() {
     return { username: username, password: password };
 }
 
+// Recognizes the configured demo administrator without treating regular staff as demo users.
 function isTestAdmin(staff) {
     let config = testAdminConfig();
     return Boolean(config && staff && String(staff.email || "").toLowerCase() === config.username && staff.role === "admin");
@@ -197,6 +200,7 @@ function asList(value) {
     return Array.isArray(value) ? value : [value];
 }
 
+// Returns the request's client IP address for login auditing and inquiry limits.
 function clientIp(req) {
     // Express applies the configured trusted-proxy rules when it sets req.ip.
     return (req.ip || "").toString().trim();
@@ -217,12 +221,14 @@ function weekdayCount(fromDate, toDate) {
     return count;
 }
 
+// Quotes and escapes a value so it stays inside one CSV cell.
 function csvCell(value) {
     let text = value == null ? "" : String(value);
     if (/[",\n]/.test(text)) return '"' + text.replace(/"/g, '""') + '"';
     return text;
 }
 
+// Combines a person's name fields into the label shown in staff screens.
 function displayName(row) {
     if (!row) return "";
     if (row.first_name || row.last_name) {
@@ -231,6 +237,7 @@ function displayName(row) {
     return row.name || row.prospect_name || "";
 }
 
+// Splits a combined name into the first and last name fields.
 function splitName(full) {
     let text = (full || "").trim();
     if (!text) return { first_name: "", last_name: null };
@@ -239,6 +246,7 @@ function splitName(full) {
     return { first_name: text.slice(0, space), last_name: text.slice(space + 1) };
 }
 
+// Adds a display-ready name to a database record.
 function withDisplayName(row, firstKey, lastKey) {
     if (!row) return row;
     row.name = displayName({
@@ -253,6 +261,7 @@ function withDisplayName(row, firstKey, lastKey) {
     return row;
 }
 
+// Checks whether the current database connection is using SQLite.
 function isSqlite() {
     return getDb().client.config.client === "sqlite3";
 }
@@ -271,11 +280,13 @@ function presentBlock(block) {
     return block;
 }
 
+// Turns blank optional form values into null before database writes.
 function emptyToNull(value) {
     let text = (value == null ? "" : String(value)).trim();
     return text ? text : null;
 }
 
+// Reads first and last names from the submitted form fields.
 function namesFromBody(body, firstKey, lastKey, combinedKey) {
     let first = (body[firstKey] || "").trim();
     let last = emptyToNull(body[lastKey]);
@@ -313,6 +324,7 @@ async function splitLegacyNameColumn(db, tableName, pk, fromCol, firstCol, lastC
     }
 }
 
+// Handles staff choices.
 async function staffChoices() {
     let people = await getDb()("staff").where({ active: true }).orderBy("last_name").orderBy("first_name");
     people.forEach(function (person) { withDisplayName(person); });
@@ -425,12 +437,14 @@ async function sendOverdueAssignmentReminders() {
     }
 }
 
+// Handles html escape.
 function htmlEscape(value) {
     return String(value == null ? "" : value)
         .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
         .replace(/\"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
+// Calculates the date range for the most recently completed Monday-to-Sunday week.
 function previousFullWeek(now) {
     let end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
     let weekday = end.getUTCDay();
@@ -439,6 +453,7 @@ function previousFullWeek(now) {
     end.setUTCDate(end.getUTCDate() - daysSinceSunday);
     let start = new Date(end);
     start.setUTCDate(start.getUTCDate() - 6);
+    // Formats a date as an ISO YYYY-MM-DD string.
     let iso = function (date) { return date.toISOString().slice(0, 10); };
     return { startDate: iso(start), endDate: iso(end), weekKey: iso(start) };
 }
@@ -608,6 +623,7 @@ async function loadStaff(staffId) {
     return withDisplayName(staff);
 }
 
+// Handles require mfa enrollment.
 function requireMfaEnrollment(req, res, staff) {
     if (isTestAdmin(staff) || (staff.mfa_enrolled && staff.mfa_secret)) return true;
     req.session.pendingStaffId = staff.staff_id;
@@ -644,6 +660,7 @@ function requireStaff(req, res, next) {
 let SESSION_COOKIE = "connect.sid";
 let REMEMBER_MS = 14 * 24 * 60 * 60 * 1000;
 
+// Sets remember flag.
 function setRememberFlag(req) {
     req.session.rememberMe = req.body && req.body.remember === "yes";
 }
@@ -657,6 +674,7 @@ function applySessionLength(req) {
     }
 }
 
+// Handles destroy staff session.
 function destroyStaffSession(req, res, dest) {
     req.session.destroy(function () {
         res.clearCookie(SESSION_COOKIE, { path: "/" });
@@ -664,6 +682,7 @@ function destroyStaffSession(req, res, dest) {
     });
 }
 
+// Handles require field staff.
 function requireFieldStaff(req, res, next) {
     if (!req.session.staffId) {
         if (req.path && req.path.indexOf("/field/api/") === 0) {
@@ -713,6 +732,7 @@ async function redirectToFieldPhoto(res, photoFileKey) {
     res.redirect(302, url);
 }
 
+// Checks whether edit crm.
 function canEditCrm(staff) {
     return staff && (staff.role === "admin" || staff.role === "editor");
 }
@@ -729,6 +749,7 @@ async function recentFailures(email, ip) {
     return rows.length;
 }
 
+// Records login.
 async function recordLogin(staffId, result, ip, attemptedEmail) {
     await getDb()("login_attempt").insert({
         staff_id: staffId || null,
@@ -738,6 +759,7 @@ async function recordLogin(staffId, result, ip, attemptedEmail) {
     });
 }
 
+// Handles status id.
 async function statusId(name) {
     let row = await getDb()("crm_status").where({ status_name: name }).first();
     return row ? row.crm_status_id : null;
@@ -765,6 +787,7 @@ async function findOrCreateContact(person) {
     }, "contact_id");
 }
 
+// Finds an existing organization by name or creates it when needed.
 async function findOrCreateOrganization(name, kind) {
     let orgName = (name || "").trim();
     if (!orgName) return null;
@@ -777,6 +800,7 @@ async function findOrCreateOrganization(name, kind) {
     }, "organization_id");
 }
 
+// Handles org kind from inquiry.
 function orgKindFromInquiry(type) {
     if (type === "funder") return "funder";
     if (type === "business") return "business partner";
@@ -784,11 +808,13 @@ function orgKindFromInquiry(type) {
     return "organization";
 }
 
+// Handles inquiry type from body.
 function inquiryTypeFromBody(value) {
     let allowed = ["donor", "funder", "university", "business", "volunteer", "other"];
     return allowed.indexOf(value) === -1 ? "other" : value;
 }
 
+// Handles giving range label.
 function givingRangeLabel(value) {
     let map = {
         "not-sure": "I am not sure yet",
@@ -798,6 +824,7 @@ function givingRangeLabel(value) {
     return map[value] || emptyToNull(value);
 }
 
+// Formats stamp.
 function formatStamp(value) {
     if (value == null || value === "") return "";
     let date = value instanceof Date ? value : new Date(value);
@@ -805,6 +832,7 @@ function formatStamp(value) {
     return date.toISOString().replace("T", " ").slice(0, 16) + " UTC";
 }
 
+// Handles decorate prospect.
 function decorateProspect(row) {
     if (!row) return row;
     row.first_name = row.first_name || row.contact_first_name;
@@ -820,6 +848,7 @@ function decorateProspect(row) {
     return row;
 }
 
+// Handles prospect list query.
 function prospectListQuery(db) {
     return db("prospect")
         .leftJoin("inquiry", "inquiry.inquiry_id", "prospect.inquiry_id")
@@ -830,6 +859,7 @@ function prospectListQuery(db) {
         .leftJoin("staff as owner", "owner.staff_id", "prospect.owner_staff_id");
 }
 
+// Loads prospect record.
 async function loadProspectRecord(id) {
     let db = getDb();
     let row = await prospectListQuery(db)
@@ -876,12 +906,14 @@ async function loadProspectRecord(id) {
     return row;
 }
 
+// Validates inquiry email.
 function validInquiryEmail(value) {
     let email = String(value || "").trim().toLowerCase();
     if (!email || email.indexOf("@") === -1) return "";
     return email;
 }
 
+// Loads inquiry draft facts.
 async function loadInquiryDraftFacts(prospect) {
     let db = getDb();
     let pillars = await db("prospect_pillar")
@@ -919,6 +951,7 @@ async function loadInquiryDraftFacts(prospect) {
     };
 }
 
+// Handles mark prospect contacted.
 async function markProspectContacted(prospectId, staffId) {
     let db = getDb();
     let previous = await db("prospect").where({ prospect_id: prospectId }).first();
@@ -982,6 +1015,7 @@ function applyProspectFilters(db, query, reqQuery) {
     return query;
 }
 
+// Lists prospects.
 async function listProspects(reqQuery, staffId, pageSize) {
     let db = getDb();
     let size = pageSize || PAGE_SIZE;
@@ -1050,6 +1084,7 @@ async function listProspects(reqQuery, staffId, pageSize) {
     return { rows: rows, total: total, page: page, pages: Math.max(1, Math.ceil(total / size)) };
 }
 
+// Handles pillar label.
 function pillarLabel(value) {
     let map = {
         education: "Education",
@@ -1059,6 +1094,7 @@ function pillarLabel(value) {
     return map[value] || value;
 }
 
+// Handles support label.
 function supportLabel(value) {
     let map = {
         funding: "Funding",
@@ -1070,6 +1106,7 @@ function supportLabel(value) {
     return map[value] || value;
 }
 
+// Saves pillars and support.
 async function savePillarsAndSupport(prospectId, pillars, supports) {
     let db = getDb();
     await db("prospect_pillar").where({ prospect_id: prospectId }).del();
@@ -1088,6 +1125,7 @@ async function savePillarsAndSupport(prospectId, pillars, supports) {
     }
 }
 
+// Saves primary pillar.
 async function savePrimaryPillar(prospectId, pillarName) {
     let name = pillarLabel(pillarName);
     if (PILLARS.indexOf(name) === -1) return;
@@ -1097,10 +1135,12 @@ async function savePrimaryPillar(prospectId, pillarName) {
     if (row) await db("prospect_pillar").insert({ prospect_id: prospectId, pillar_id: row.pillar_id });
 }
 
+// Handles truthy flag.
 function truthyFlag(value) {
     return value === true || value === 1 || value === "1" || value === "true" || value === "yes";
 }
 
+// Defines text.
 function fieldText(value) {
     if (value == null || value === "") return "";
     if (value === true || value === 1) return "true";
@@ -1108,6 +1148,7 @@ function fieldText(value) {
     return String(value);
 }
 
+// Handles primary pillar name.
 async function primaryPillarName(prospectId) {
     let row = await getDb()("prospect_pillar")
         .join("pillar", "pillar.pillar_id", "prospect_pillar.pillar_id")
@@ -1117,6 +1158,7 @@ async function primaryPillarName(prospectId) {
     return row ? row.pillar_name : "";
 }
 
+// Handles staff roster for triage.
 async function staffRosterForTriage() {
     let db = getDb();
     let people = await db("staff")
@@ -1144,6 +1186,7 @@ async function staffRosterForTriage() {
     });
 }
 
+// Handles live triage values.
 async function liveTriageValues(prospect) {
     return {
         inquiry_type: prospect.inquiry_type || "",
@@ -1185,6 +1228,7 @@ async function logTriageOverrides(prospectId, staffId, actual) {
     }
 }
 
+// Handles triage accuracy.
 async function triageAccuracy() {
     let empty = {
         inquiry_type: { matches: 0, total: 0 },
@@ -1211,6 +1255,7 @@ async function triageAccuracy() {
     return empty;
 }
 
+// Applies inquiry triage.
 async function applyInquiryTriage(prospectId) {
     try {
         let db = getDb();
@@ -1294,6 +1339,7 @@ function contactSourcePage(req) {
     }
 }
 
+// Creates inquiry prospect.
 async function createInquiryProspect(input, ownerStaffId) {
     let db = getDb();
     let type = inquiryTypeFromBody(input.inquiryType);
@@ -1428,6 +1474,7 @@ async function updateExistingPublicInquiry(existing, input) {
     return existing.prospect_id;
 }
 
+// Handles unique values.
 function uniqueValues(values) {
     let seen = {};
     return (values || []).filter(function (value) {
@@ -1563,16 +1610,19 @@ let MANAGED_PAGES = [
 // Public catch-all and the new-page form both refuse these. "new" is the create form.
 let RESERVED_SLUGS = ["admin", "field", "health", "css", "js", "images", "uploads", "login", "mfa", "api", "contact", "new"];
 
+// Handles managed page.
 function managedPage(slug) {
     return MANAGED_PAGES.find(function (page) {
         return page.slug === slug;
     });
 }
 
+// Handles page in menu.
 function pageInMenu(row) {
     return !!(row && (row.in_menu === true || row.in_menu === 1 || row.in_menu === "1"));
 }
 
+// Handles unique page slug.
 async function uniquePageSlug(name) {
     let base = pageTemplates.slugFromName(name);
     let db = getDb();
@@ -1589,6 +1639,7 @@ async function uniquePageSlug(name) {
     return base + "-" + Date.now();
 }
 
+// Loads menu pages.
 async function loadMenuPages() {
     let db = getDb();
     if (!(await db.schema.hasTable("page"))) return [];
@@ -1601,6 +1652,7 @@ async function loadMenuPages() {
     });
 }
 
+// Handles page meta.
 async function pageMeta(slug) {
     let builtin = managedPage(slug);
     if (builtin) return builtin;
@@ -1614,6 +1666,7 @@ async function pageMeta(slug) {
     };
 }
 
+// Handles starter blocks.
 function starterBlocks(slug) {
     if (slug === "home") {
         return [
@@ -1758,6 +1811,7 @@ function starterBlocks(slug) {
     ];
 }
 
+// Handles first staff id.
 async function firstStaffId() {
     let row = await getDb()("staff").orderBy("staff_id").first();
     return row ? row.staff_id : null;
@@ -1768,6 +1822,7 @@ function jsonForScript(value) {
     return JSON.stringify(value).replace(/</g, "\\u003c");
 }
 
+// Handles builder block.
 function builderBlock(block) {
     let row = presentBlock(Object.assign({}, block));
     return {
@@ -1850,6 +1905,7 @@ function parseDraftBlocks(body) {
     return { blocks: blocks };
 }
 
+// Handles page photo.
 function handlePagePhoto(req, res, next) {
     pagePhotos.single("file")(req, res, function (err) {
         if (err && err.code === "LIMIT_FILE_SIZE") {
@@ -1882,6 +1938,7 @@ function blockWriteFields(block, order, versionId) {
     };
 }
 
+// Handles seed managed pages.
 async function seedManagedPages() {
     let db = getDb();
     let savedBy = await firstStaffId();
@@ -1923,10 +1980,12 @@ async function seedManagedPages() {
     });
 }
 
+// Handles page by slug.
 async function pageBySlug(slug) {
     return getDb()("page").where({ page_slug: slug }).first();
 }
 
+// Loads a specific saved page version, or the latest version when none is requested.
 async function versionFor(page, versionNumber) {
     if (!page) return null;
     let db = getDb();
@@ -1947,6 +2006,7 @@ async function versionForPreview(page, queryVersion) {
     return versionFor(page, n);
 }
 
+// Handles versions for editor.
 async function versionsForEditor(page) {
     if (!page) return [];
     let rows = await getDb()("page_version")
@@ -1978,12 +2038,14 @@ async function versionsForEditor(page) {
     });
 }
 
+// Handles blocks for version.
 async function blocksForVersion(version) {
     if (!version) return [];
     let rows = await getDb()("block").where({ page_version_id: version.page_version_id }).orderBy("block_order");
     return rows.map(presentBlock);
 }
 
+// Handles with published number.
 async function withPublishedNumber(page) {
     if (!page) return page;
     if (page.published_version_id) {
@@ -1993,6 +2055,7 @@ async function withPublishedNumber(page) {
     return page;
 }
 
+// Handles published blocks.
 async function publishedBlocks(slug) {
     let page = await pageBySlug(slug);
     if (!page || !page.published_version_id) return [];
@@ -2023,6 +2086,7 @@ async function renderManagedPage(slug, res, extra) {
     }, extra || {}));
 }
 
+// Checks whether edit pages.
 function canEditPages(staff) {
     return staff && (staff.role === "admin" || staff.role === "editor");
 }
@@ -2266,6 +2330,7 @@ app.post("/contact", async (req, res) => {
     }
 });
 
+// Defines lists.
 async function fieldLists() {
     let db = getDb();
     let projects = await db("project").orderBy("project_name");
@@ -2280,6 +2345,7 @@ async function fieldLists() {
     return { projects: projects, communities: communities };
 }
 
+// Handles finish field login.
 function finishFieldLogin(req, res, staff) {
     applySessionLength(req);
     req.session.staffId = staff.staff_id;
@@ -2691,6 +2757,7 @@ app.get("/admin/logout", (req, res) => {
     destroyStaffSession(req, res, "/admin");
 });
 
+// Loads entry.
 async function loadEntry(id) {
     let db = getDb();
     let entry = await db("field_entry as e")
@@ -3248,6 +3315,7 @@ app.post("/admin/pages/new", requireStaff, requireRole("admin"), async (req, res
     let name = (req.body.name || "").trim();
     let template = (req.body.template || "blank").trim();
     let inMenu = req.body.in_menu === "yes";
+    // Shows.
     function show(error) {
         res.status(400).render("admin-page-new", {
             staff: req.staff,
@@ -4443,6 +4511,7 @@ app.get("/admin/staff/invoice.csv", requireStaff, requireRole("admin"), async (r
         totals[currency] = (totals[currency] || 0) + totalCents;
     }
     for (let currency of Object.keys(totals).sort()) csv.push(['GRAND TOTAL', start, end, '', '', '', '', '', currency, totals[currency] / 100]);
+    // Escapes csv.
     let escapeCsv = value => '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"';
     res.set('Content-Type','text/csv; charset=utf-8').set('Content-Disposition','attachment; filename="staff-invoice-' + start + '-to-' + end + '.csv"').send(csv.map(row => row.map(escapeCsv).join(',')).join('\r\n') + '\r\n');
 });

@@ -1,12 +1,14 @@
 // Records staff actions and prepares audit history for the dashboard and individual records.
 const RECORD_TYPES = ["entry", "prospect", "page", "staff", "partner", "conflict"];
 
+// Handles staff label.
 function staffLabel(row) {
     let first = String((row && row.first_name) || "").trim();
     let last = String((row && row.last_name) || "").trim();
     return [first, last].filter(Boolean).join(" ") || "Unknown";
 }
 
+// Records href.
 function recordHref(recordType, recordId, pageSlug) {
     if (!recordId && recordType !== "partner") return "";
     if (recordType === "entry") return "/admin/entries/" + recordId;
@@ -18,6 +20,7 @@ function recordHref(recordType, recordId, pageSlug) {
     return "";
 }
 
+// Records label.
 function recordLabel(row) {
     if (row.record_type === "page" && row.page_name) {
         return row.page_name;
@@ -49,6 +52,7 @@ async function recordAudit(db, opts) {
     }
 }
 
+// Handles decorate row.
 function decorateRow(row, formatStamp) {
     return {
         audit_log_id: row.audit_log_id,
@@ -116,6 +120,7 @@ async function loadRecordHistory(db, recordType, recordId, formatStamp) {
     });
 }
 
+// Loads recent audit history for one type of record.
 async function loadTypeHistory(db, recordType, formatStamp) {
     if (!(await db.schema.hasTable("audit_log"))) return [];
     let rows = await db("audit_log")

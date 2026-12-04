@@ -2,6 +2,7 @@
 (() => {
     const forms = [...document.querySelectorAll('[data-invoice-adjustment]')];
     const initial = new Map(forms.map(form => [form, new URLSearchParams(new FormData(form)).toString()]));
+    // Compares the current invoice form values with the values loaded at page open.
     const changed = form => new URLSearchParams(new FormData(form)).toString() !== initial.get(form);
     document.querySelector('[data-invoice-export]')?.addEventListener('click', event => {
         const unsaved = forms.find(changed);

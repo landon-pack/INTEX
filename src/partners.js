@@ -20,6 +20,7 @@ let FALLBACK_MODEL = "gemini-3.1-flash-lite";
 let FETCH_TIMEOUT_MS = 20000;
 let RETRY_WAIT_MS = 2000;
 
+// Normalizes partner.
 function normalizePartner(row) {
     if (!row || typeof row !== "object") return { name: "" };
     let website = String(row.website || row.url || "").trim();
@@ -35,6 +36,7 @@ function normalizePartner(row) {
     };
 }
 
+// Parses partners json.
 function parsePartnersJson(text) {
     if (!text) return [];
     let raw = String(text).trim();
@@ -55,6 +57,7 @@ function parsePartnersJson(text) {
     return list.map(normalizePartner).filter(function (row) { return row.name; });
 }
 
+// Handles texts from parts.
 function textsFromParts(parts) {
     if (!Array.isArray(parts)) return [];
     return parts.map(function (part) {
@@ -62,8 +65,10 @@ function textsFromParts(parts) {
     }).filter(Boolean);
 }
 
+// Handles extract text.
 function extractText(data) {
     let chunks = [];
+    // Adds parts.
     function addParts(parts) {
         let texts = textsFromParts(parts);
         texts.forEach(function (text) { chunks.push(text); });
@@ -86,6 +91,7 @@ function extractText(data) {
     return chunks.join("\n");
 }
 
+// Builds prompt.
 function buildPrompt(focus) {
     let extra = String(focus || "").trim();
     let lines = [
@@ -108,6 +114,7 @@ function buildPrompt(focus) {
     return lines.join("\n");
 }
 
+// Requests body.
 function requestBody(prompt) {
     // Gemini 3.x rejects temperature/top_p/top_k. Free tier cannot use Search grounding.
     return {
@@ -116,6 +123,7 @@ function requestBody(prompt) {
     };
 }
 
+// Sends gemini.
 async function postGemini(fetchImpl, url, prompt) {
     let controller = new AbortController();
     let timer = setTimeout(function () { controller.abort(); }, FETCH_TIMEOUT_MS);
@@ -131,10 +139,12 @@ async function postGemini(fetchImpl, url, prompt) {
     }
 }
 
+// Waits for.
 function wait(ms) {
     return new Promise(function (resolve) { setTimeout(resolve, ms); });
 }
 
+// Handles partners from response.
 async function partnersFromResponse(res) {
     try {
         let data = await res.json();
@@ -144,6 +154,7 @@ async function partnersFromResponse(res) {
     }
 }
 
+// Handles model url.
 function modelUrl(model, apiKey) {
     return "https://generativelanguage.googleapis.com/v1beta/models/"
         + encodeURIComponent(model)
@@ -151,6 +162,7 @@ function modelUrl(model, apiKey) {
         + encodeURIComponent(apiKey);
 }
 
+// Handles http error.
 async function httpError(res) {
     let err = new Error("gemini_http");
     err.code = "gemini_http";
@@ -163,12 +175,14 @@ async function httpError(res) {
     return err;
 }
 
+// Handles empty error.
 function emptyError() {
     let err = new Error("empty_partners");
     err.code = "empty_partners";
     return err;
 }
 
+// Asks the configured AI model to suggest potential partners for the selected focus.
 async function suggestPartners(options) {
     options = options || {};
     let apiKey = options.apiKey || process.env.GEMINI_API_KEY;
@@ -185,6 +199,7 @@ async function suggestPartners(options) {
     return requestModel(fetchImpl, model, apiKey, prompt, true, true, retryWaitMs);
 }
 
+// Requests model.
 async function requestModel(fetchImpl, modelName, apiKey, prompt, allowFallback, allowRetry, retryWaitMs) {
     let url = modelUrl(modelName, apiKey);
     let res = await postGemini(fetchImpl, url, prompt);
@@ -201,6 +216,7 @@ async function requestModel(fetchImpl, modelName, apiKey, prompt, allowFallback,
     return partners;
 }
 
+// Checks whether fallback.
 function shouldFallback(res, modelName, allowFallback) {
     let status = res && res.status;
     return Boolean(

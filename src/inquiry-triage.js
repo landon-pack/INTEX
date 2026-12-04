@@ -12,18 +12,21 @@ let INQUIRY_TYPES = ["donor", "funder", "university", "business", "volunteer", "
 let PILLARS = ["Education", "Basic human needs", "Job creation"];
 let VALUE_LEVELS = ["low", "medium", "high"];
 
+// Formats one inquiry detail as a labeled line, skipping blank values.
 function factLine(label, value) {
     let text = String(value == null ? "" : value).trim();
     if (!text) return "";
     return label + ": " + text;
 }
 
+// Handles clamp type.
 function clampType(value, fallback) {
     let raw = String(value == null ? "" : value).trim().toLowerCase();
     if (INQUIRY_TYPES.indexOf(raw) !== -1) return raw;
     return fallback || "other";
 }
 
+// Handles clamp pillar.
 function clampPillar(value, fallback) {
     let raw = String(value == null ? "" : value).trim();
     if (PILLARS.indexOf(raw) !== -1) return raw;
@@ -34,12 +37,14 @@ function clampPillar(value, fallback) {
     return fallback || "Education";
 }
 
+// Handles clamp value.
 function clampValue(value, fallback) {
     let raw = String(value == null ? "" : value).trim().toLowerCase();
     if (VALUE_LEVELS.indexOf(raw) !== -1) return raw;
     return fallback || "medium";
 }
 
+// Converts boolean.
 function asBoolean(value) {
     if (value === true || value === 1 || value === "1") return true;
     if (typeof value === "string" && value.trim().toLowerCase() === "true") return true;
@@ -47,6 +52,7 @@ function asBoolean(value) {
     return false;
 }
 
+// Handles owner id from roster.
 function ownerIdFromRoster(value, staff) {
     let wanted = String(value == null ? "" : value).trim();
     if (!wanted) return null;
@@ -92,16 +98,19 @@ function parseTriageJson(text, fallback) {
     };
 }
 
+// Handles message text.
 function messageText(inquiry) {
     return String((inquiry && inquiry.message) || "").trim();
 }
 
+// Handles looks like spam.
 function looksLikeSpam(inquiry) {
     let message = messageText(inquiry).toLowerCase();
     if (!message || message === "no message provided.") return true;
     return strongSpamSignals(inquiry);
 }
 
+// Handles strong spam signals.
 function strongSpamSignals(inquiry) {
     let message = messageText(inquiry).toLowerCase();
     let spamWords = ["crypto", "bitcoin", "viagra", "casino", "seo specialist", "click here", "make money fast"];
@@ -118,18 +127,21 @@ function strongSpamSignals(inquiry) {
     return false;
 }
 
+// Handles spam guess.
 function spamGuess(inquiry, isSpam) {
     if (!isSpam) return null;
     if (strongSpamSignals(inquiry)) return "likely";
     return "potential";
 }
 
+// Handles spam hint label.
 function spamHintLabel(guess, isSpam) {
     if (guess === "likely") return "spam likely";
     if (guess === "potential" || isSpam) return "potential spam";
     return "";
 }
 
+// Handles type from keywords.
 function typeFromKeywords(inquiry) {
     let submitted = String((inquiry && inquiry.inquiry_type) || "").trim().toLowerCase();
     if (INQUIRY_TYPES.indexOf(submitted) !== -1) return submitted;
@@ -146,6 +158,7 @@ function typeFromKeywords(inquiry) {
     return "other";
 }
 
+// Handles pillar from keywords.
 function pillarFromKeywords(inquiry) {
     let selected = String((inquiry && inquiry.pillars) || "").split(",")[0];
     if (PILLARS.indexOf(selected.trim()) !== -1) return selected.trim();
@@ -156,6 +169,7 @@ function pillarFromKeywords(inquiry) {
     return "Education";
 }
 
+// Handles value from facts.
 function valueFromFacts(inquiry) {
     let amount = Number(inquiry && inquiry.amount);
     if (!Number.isFinite(amount)) {
@@ -170,6 +184,7 @@ function valueFromFacts(inquiry) {
     return "medium";
 }
 
+// Handles sort by load.
 function sortByLoad(list) {
     list.sort(function (a, b) {
         let loadA = Number(a.open_count || 0);
@@ -180,6 +195,7 @@ function sortByLoad(list) {
     return list;
 }
 
+// Handles least loaded owner.
 function leastLoadedOwner(staff) {
     let all = Array.isArray(staff) ? staff.filter(function (row) {
         return row && row.staff_id;
@@ -193,6 +209,7 @@ function leastLoadedOwner(staff) {
     return Number(list[0].staff_id);
 }
 
+// Handles owner name from roster.
 function ownerNameFromRoster(staffId, staff) {
     let list = Array.isArray(staff) ? staff : [];
     for (let i = 0; i < list.length; i += 1) {
@@ -218,6 +235,7 @@ function classifyByRules(inquiry, staff) {
     };
 }
 
+// Builds triage prompt.
 function buildTriagePrompt(inquiry, staff) {
     inquiry = inquiry || {};
     let roster = Array.isArray(staff) ? staff : [];
@@ -262,6 +280,7 @@ function buildTriagePrompt(inquiry, staff) {
     ].join("\n");
 }
 
+// Handles model url.
 function modelUrl(model, apiKey) {
     return "https://generativelanguage.googleapis.com/v1beta/models/"
         + encodeURIComponent(model)
@@ -269,6 +288,7 @@ function modelUrl(model, apiKey) {
         + encodeURIComponent(apiKey);
 }
 
+// Requests body.
 function requestBody(prompt) {
     return {
         contents: [{ role: "user", parts: [{ text: prompt }] }],
@@ -278,10 +298,12 @@ function requestBody(prompt) {
     };
 }
 
+// Waits for.
 function wait(ms) {
     return new Promise(function (resolve) { setTimeout(resolve, ms); });
 }
 
+// Sends gemini.
 async function postGemini(fetchImpl, url, prompt) {
     let controller = new AbortController();
     let timer = setTimeout(function () { controller.abort(); }, FETCH_TIMEOUT_MS);
@@ -297,6 +319,7 @@ async function postGemini(fetchImpl, url, prompt) {
     }
 }
 
+// Checks whether fallback.
 function shouldFallback(res, modelName, allowFallback) {
     let status = res && res.status;
     return Boolean(
@@ -307,11 +330,13 @@ function shouldFallback(res, modelName, allowFallback) {
     );
 }
 
+// Handles classify from response.
 async function classifyFromResponse(res, fallback) {
     let data = await res.json();
     return parseTriageJson(partners.extractText(data), fallback);
 }
 
+// Requests triage.
 async function requestTriage(fetchImpl, modelName, apiKey, prompt, fallback, staff, allowFallback, allowRetry, retryWaitMs) {
     let url = modelUrl(modelName, apiKey);
     let res = await postGemini(fetchImpl, url, prompt);
@@ -331,6 +356,7 @@ async function requestTriage(fetchImpl, modelName, apiKey, prompt, fallback, sta
     return result;
 }
 
+// Handles classify inquiry.
 async function classifyInquiry(options) {
     options = options || {};
     let inquiry = options.inquiry || {};

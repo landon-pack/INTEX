@@ -10,6 +10,7 @@ function escapeHtml(value) {
         .replace(/'/g, "&#39;");
 }
 
+// Chooses the prospect's saved name, or builds one from the contact name fields.
 function prospectName(prospect) {
     if (prospect.prospect_name || prospect.name) {
         return String(prospect.prospect_name || prospect.name).trim();
@@ -20,6 +21,7 @@ function prospectName(prospect) {
         || String(prospect.organization_name || prospect.organization || "New prospect").trim();
 }
 
+// Converts the stored inquiry type into a readable label for the email.
 function inquiryLabel(value) {
     let labels = {
         donor: "Donor inquiry",
@@ -33,6 +35,7 @@ function inquiryLabel(value) {
     return labels[kind] || "General inquiry";
 }
 
+// Records link.
 function recordLink(baseUrl, prospectId) {
     let base = String(baseUrl || "").trim();
     let id = String(prospectId == null ? "" : prospectId).trim();
@@ -49,6 +52,7 @@ function recordLink(baseUrl, prospectId) {
     return url.toString();
 }
 
+// Creates the staff assignment email with prospect details and a direct record link.
 function buildAssignedProspectEmail(prospect, baseUrl) {
     prospect = prospect || {};
     let name = prospectName(prospect) || "New prospect";

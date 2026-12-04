@@ -2,6 +2,7 @@
 const express = require('express');
 const crypto = require('node:crypto');
 
+// Defines the label, type, and validation settings for one form field.
 const field = (name, label, type = 'text', required = false, extra = {}) => ({ name, label, type, required, ...extra });
 const definitions = {
     entries: {
@@ -44,8 +45,10 @@ const definitions = {
             field('subject', 'Subject', 'text', true, { max: 200 }), field('body', 'Message', 'textarea', true, { max: 12000 })]
     }
 };
+// Stops the request with a clear status code and message when validation fails.
 function fail(message, status = 400) { const error = new Error(message); error.status = status; throw error; }
 
+// Handles form fields.
 async function formFields(db, def) {
     return Promise.all(def.fields.map(async f => {
         let options = (f.values || []).map(value => ({ value, label: value.replaceAll('_', ' ') }));
@@ -111,6 +114,7 @@ async function savePhotoCrops(db, entryId, crops) {
         if (!updated) fail('This photo is no longer attached to the entry.');
     }
 }
+// Prepares.
 async function prepare(db, kind, values, previous, staffId) {
     if (kind === 'entries') {
         if (values.community_id && !(await db('project_community').where({ project_id: values.project_id, community_id: values.community_id }).first())) fail('Choose a place assigned to this project.');
@@ -135,6 +139,7 @@ async function prepare(db, kind, values, previous, staffId) {
         else Object.assign(values, { status: 'draft', error_message: null });
     }
 }
+// Removes.
 async function remove(db, kind, def, id) {
     if (kind === 'entries') {
         const photos = db('entry_photo').where({ entry_id: id }).select('photo_id');
@@ -162,6 +167,7 @@ function router(getDb, requireStaff) {
         if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) return res.status(404).send('Record not found.');
         next();
     });
+    // Renders the record form with the current values and any validation message.
     const render = async (req, res, error = '', status = 200) => {
         const def = req.definition, db = getDb(), kind = req.params.kind;
         const row = req.params.id ? await db(def.table).where({ [def.key]: req.params.id }).first() : null;

@@ -5,6 +5,7 @@ document.querySelectorAll('.photo-crop-editor').forEach(function (editor) {
     const x = editor.querySelector('[data-control="crop_x"]');
     const y = editor.querySelector('[data-control="crop_y"]');
     const zoom = editor.querySelector('[data-control="crop_zoom"]');
+    // Handles preview.
     function preview() {
         frame.style.setProperty('--crop-x', x.value + '%');
         frame.style.setProperty('--crop-y', y.value + '%');

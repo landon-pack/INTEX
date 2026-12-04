@@ -31,6 +31,7 @@ if not eb.describe_application_versions(ApplicationName='INTEX', VersionLabels=[
     eb.create_application_version(ApplicationName='INTEX', VersionLabel=version,
         SourceBundle={'S3Bucket': out['ArtifactBucket'], 'S3Key': key})
 options = []
+# Adds one named configuration parameter to the generated environment template.
 def option(namespace, name, value):
     options.append({'Namespace': namespace, 'OptionName': name, 'Value': str(value)})
 option('aws:elasticbeanstalk:environment', 'EnvironmentType', 'LoadBalanced')

@@ -18,6 +18,7 @@ parser.add_argument('--ca', required=True)
 args = parser.parse_args()
 sm = boto3.client('secretsmanager', region_name='us-east-2')
 
+# Reads a secret value from AWS Secrets Manager for database setup.
 def secret(arn):
     return json.loads(sm.get_secret_value(SecretId=arn)['SecretString'])
 

@@ -9,10 +9,12 @@ att = lambda name, attr: {'Fn::GetAtt': [name, attr]}
 resources = {}
 outputs = {}
 
+# Adds a named AWS resource to the CloudFormation template with its supplied properties.
 def add(name, kind, **props):
     resources[name] = {'Type': 'AWS::' + kind, 'Properties': props}
     return ref(name)
 
+# Returns the standard project and environment tags for AWS resources.
 def tags(name):
     return [{'Key': 'Name', 'Value': name}, {'Key': 'Project', 'Value': 'INTEX'}]
 
@@ -57,6 +59,7 @@ add('DatabaseSecurityGroup', 'EC2::SecurityGroup', VpcId=vpc,
     GroupDescription='Reserved INTEX database group; no database or inbound access provisioned',
     Tags=tags('intex-data-sg'))
 
+# Builds the IAM trust policy that lets the selected AWS service assume a role.
 def trust(service):
     return {'Version': '2012-10-17', 'Statement': [{'Effect': 'Allow',
             'Principal': {'Service': service}, 'Action': 'sts:AssumeRole'}]}

@@ -11,6 +11,7 @@ const TEMPLATES = [
     { id: "landing", label: "Landing", blurb: "A title, two buttons, then three photo cards.", wire: "landing" }
 ];
 
+// Handles block.
 function block(type, fields) {
     return Object.assign({
         block_type: type,
@@ -24,6 +25,7 @@ function block(type, fields) {
     }, fields || {});
 }
 
+// Handles blocks for template.
 function blocksForTemplate(id, page) {
     let name = (page && page.name) || "New page";
     if (id === "columns") {
@@ -112,16 +114,19 @@ function groupBlocks(blocks) {
     return groups;
 }
 
+// Checks whether block type.
 function isBlockType(type) {
     return BLOCK_TYPES.indexOf(type) !== -1;
 }
 
+// Handles slug from name.
 function slugFromName(name) {
     let slug = String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
     if (slug.length > 80) slug = slug.slice(0, 80).replace(/-+$/g, "");
     return slug || "page";
 }
 
+// Escapes html.
 function escapeHtml(value) {
     return String(value == null ? "" : value)
         .replace(/&/g, "&amp;")
@@ -130,6 +135,7 @@ function escapeHtml(value) {
         .replace(/"/g, "&quot;");
 }
 
+// Handles menu anchor html.
 function menuAnchorHtml(pages, currentPath) {
     let html = "";
     (pages || []).forEach(function (item) {
@@ -139,6 +145,7 @@ function menuAnchorHtml(pages, currentPath) {
     return html;
 }
 
+// Applies public chrome.
 function applyPublicChrome(html, menuPages, currentPath, previewSlug) {
     if (!html || typeof html !== "string") return html;
     let extra = menuAnchorHtml(menuPages, currentPath);

@@ -4,6 +4,7 @@ const path = require("node:path");
 const { getDb, closeDb } = require("../src/db");
 const pageMedia = require("../src/page-media");
 
+// Moves legacy page images into the shared S3 location and updates page references.
 async function migratePagePhotos() {
     const storage = pageMedia.sharedStorage();
     if (!storage || !process.env.DB_HOST) {
