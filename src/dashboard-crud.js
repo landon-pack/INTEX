@@ -1,4 +1,4 @@
-// Shares form handling across staff record types while keeping each type?s roles, fields, and rules.
+// Reuse the same staff form for several kinds of records. Each kind has its own fields and permissions.
 const express = require('express');
 const crypto = require('node:crypto');
 
@@ -82,7 +82,7 @@ async function valuesFor(db, def, body) {
     }
     return values;
 }
-// Check the record?s current state before allowing it to be edited or deleted.
+// Protect completed conflict decisions and newsletter deliveries from later edits.
 async function assertMutable(db, kind, row) {
     if (!row) return;
     if (kind === 'conflicts' && row.status !== 'open') fail('Resolved conflicts are read-only history.', 409);
@@ -93,8 +93,7 @@ async function assertMutable(db, kind, row) {
     }
 }
 
-// Save only photos belonging to the entry being edited, in the same transaction.
-// Store crop settings only for photos attached to the entry being edited.
+// Save the crops with the report edit. Check that each photo belongs to this report.
 async function savePhotoCrops(db, entryId, crops) {
     if (!crops) return;
     for (const [key, crop] of Object.entries(crops)) {
@@ -147,7 +146,8 @@ async function remove(db, kind, def, id) {
     }
     await db(def.table).where({ [def.key]: id }).del();
 }
-// Check the permissions for each record type before using the shared record forms.
+// These addresses start with /admin/records. The kind names the category, such as
+// entries. The ID selects one record. Both are checked before a form opens.
 function router(getDb, requireStaff) {
     const routes = express.Router();
     routes.use(requireStaff);
@@ -182,9 +182,11 @@ function router(getDb, requireStaff) {
         };
         res.status(status).render('admin-record-form', { staff: req.staff, def, kind, row, values, photos, fields: await formFields(db, def), error, deleting, photoAdded: req.query.photoAdded === '1', photoUploadError: photoUploadErrors[req.query.photoError] || '', photoDeleted: req.query.photoDeleted === '1', photoDeleteWarning: req.query.photoDeleteWarning === '1', photoDeleteError: req.query.photoDeleteError === '1' });
     };
+    // GET opens a blank form, a filled edit form, or a delete confirmation.
     routes.get('/:kind/new', (req, res) => render(req, res));
     routes.get('/:kind/:id/edit', (req, res) => render(req, res));
     routes.get('/:kind/:id/delete', (req, res) => render(req, res));
+    // Save the record change and activity log together so neither is left half finished.
     const mutate = async (req, res) => {
         const db = getDb(), def = req.definition, kind = req.params.kind, id = req.params.id;
         const deleting = req.path.endsWith('/delete');
@@ -214,6 +216,7 @@ function router(getDb, requireStaff) {
             return render(req, res, 'The record could not be saved. Check the values and try again.', 503);
         }
     };
+    // POST applies the submitted change and takes staff back to the record list.
     routes.post('/:kind/new', mutate);
     routes.post('/:kind/:id/edit', mutate);
     routes.post('/:kind/:id/delete', mutate);

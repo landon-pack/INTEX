@@ -1,4 +1,4 @@
-// Builds newsletter drafts from approved field data and tracks the latest recipient opt-in.
+// Builds newsletter drafts from approved reports and checks who most recently agreed to receive them.
 // Builds newsletters from approved field records and the contacts' latest newsletter choice.
 let partners = require("./partners");
 

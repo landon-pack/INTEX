@@ -1,4 +1,4 @@
-// Keeps draft blocks in memory while staff edit the canvas and serializes them when the form is saved.
+// Tracks the sections staff edit and sends them to the server when they save a draft.
 (function () {
     let dataEl = document.getElementById("builder-data");
     let mediaEl = document.getElementById("media-data");

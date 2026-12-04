@@ -1,4 +1,4 @@
-// Defines the file types, storage names, and URL rules used by the Pages editor.
+// Decides which images the Pages editor accepts and where the site stores and reads them.
 const crypto = require("crypto");
 const { S3Client, PutObjectCommand, GetObjectCommand } = require("@aws-sdk/client-s3");
 
@@ -52,7 +52,8 @@ function sharedStorage() {
     const bucket = process.env.FIELD_PHOTO_BUCKET;
     if (!bucket) return null;
     const s3 = new S3Client({ region: process.env.AWS_REGION || "us-east-2" });
-    // Keep page images beside Field app photos so the same bucket access applies.
+    // Store new page photos beside field photos so the server can use the same bucket permissions.
+    // Keep the previous folder address available when reading photos uploaded before this change.
     const objectKey = (fileKey) => "uploads/field/" + fileKey.slice("/uploads/pages/".length);
     const legacyObjectKey = (fileKey) => "uploads/field/page-media/" + fileKey.slice("/uploads/pages/".length);
     return {

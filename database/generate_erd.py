@@ -1,4 +1,4 @@
-# Builds the ERD export with table attributes, keys, and relationship markers.
+# Draws the database diagram, including which fields identify records and how tables connect.
 """Draw the SRCA ERD with crow's-foot connectors, matching the film-rental style."""
 
 from math import hypot

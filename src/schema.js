@@ -1,4 +1,4 @@
-// Creates application tables and applies incremental changes to existing databases.
+// Sets up the database tables and adds new fields to older installations when the app starts.
 // Tables match database.sql as closely as sqlite will allow.
 // Postgres already loaded from that script skips createTable.
 

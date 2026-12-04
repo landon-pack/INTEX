@@ -1,4 +1,4 @@
-# Builds the database normalization workbook from sample records and shows how each form separates dependencies.
+# Builds the workbook showing how sample information is split into tables to avoid repeating facts.
 """Build the SRCA normalization workbook in the IS 402 tab layout.
 
 Edit the lists in this file, then run:

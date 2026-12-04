@@ -1,4 +1,4 @@
-# Prepares the PostgreSQL deployment and looks up the required connection settings.
+# Prepares the live database so the website can sign in using its own database account.
 """Run once on the INTEX instance via SSM with temporary admin-secret read access.
 
 Requires boto3 and psycopg[binary]. Arguments contain only resource identifiers,

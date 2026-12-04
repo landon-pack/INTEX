@@ -1,4 +1,4 @@
-// Keeps one Knex connection per process. Local development uses SQLite and deployment uses PostgreSQL.
+// Connects the app to its database. Local demos use a SQLite file. The live site uses PostgreSQL.
 const fs = require('node:fs');
 const path = require('node:path');
 const knex = require('knex');

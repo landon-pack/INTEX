@@ -1,4 +1,4 @@
-# Packages the app files into a release archive for deployment.
+# Makes the ZIP that GitHub sends to AWS. Include the files the live site needs.
 """Package runtime files only; extend ALLOWED_DIRS as the app grows."""
 from pathlib import Path
 import zipfile
