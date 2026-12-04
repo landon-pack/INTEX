@@ -66,10 +66,14 @@ test('dashboard forms enforce roles, validate values, and create/edit/delete ent
     const [photo] = await db('entry_photo').insert({ entry_id: row.entry_id, photo_file_key: 'photo.jpg' });
     await db('photo_consent').insert({ photo_id: photo, person_first_name: 'Person', consent_date: '2026-12-03' });
     await db('story_consent').insert({ entry_id: row.entry_id, person_first_name: 'Person', consent_date: '2026-12-03' });
-    const confirm = await request(`/entries/${row.entry_id}/delete`);
+    const returnTo = '/admin/entries?status=pending&page=2';
+    const confirm = await request(`/entries/${row.entry_id}/delete?returnTo=${encodeURIComponent(returnTo)}`);
     assert.equal(confirm.status, 200);
+    assert.match(await confirm.text(), /name="returnTo"/);
     assert.ok(await db('field_entry').first());
-    assert.equal((await request(`/entries/${row.entry_id}/delete`, {})).status, 302);
+    const deleted = await request(`/entries/${row.entry_id}/delete`, { returnTo });
+    assert.equal(deleted.status, 302);
+    assert.equal(deleted.headers.get('location'), returnTo);
     assert.equal((await db('entry_photo')).length, 0);
     assert.equal((await db('photo_consent')).length, 0);
     assert.equal((await db('field_entry')).length, 0);

@@ -45,6 +45,23 @@ const definitions = {
     }
 };
 function fail(message, status = 400) { const error = new Error(message); error.status = status; throw error; }
+function entriesReturnTo(value) {
+    const fallback = '/admin/entries';
+    if (typeof value !== 'string' || value.length > 500) return fallback;
+    try {
+        const target = new URL(value, 'https://intex.invalid');
+        if (target.origin !== 'https://intex.invalid' || target.pathname !== fallback) return fallback;
+        const params = new URLSearchParams();
+        const status = target.searchParams.get('status');
+        if (['pending', 'approved', 'rejected'].includes(status)) params.set('status', status);
+        const page = target.searchParams.get('page');
+        if (page && /^\d{1,5}$/.test(page)) params.set('page', page);
+        const query = params.toString();
+        return fallback + (query ? `?${query}` : '');
+    } catch (_) {
+        return fallback;
+    }
+}
 
 async function formFields(db, def) {
     return Promise.all(def.fields.map(async f => {
@@ -180,7 +197,7 @@ function router(getDb, requireStaff) {
             people: 'Choose whether people are shown in the photo.',
             upload: 'The photo could not be saved. Check the server storage and try again.'
         };
-        res.status(status).render('admin-record-form', { staff: req.staff, def, kind, row, values, photos, fields: await formFields(db, def), error, deleting, photoAdded: req.query.photoAdded === '1', photoUploadError: photoUploadErrors[req.query.photoError] || '', photoDeleted: req.query.photoDeleted === '1', photoDeleteWarning: req.query.photoDeleteWarning === '1', photoDeleteError: req.query.photoDeleteError === '1' });
+        res.status(status).render('admin-record-form', { staff: req.staff, def, kind, row, values, photos, fields: await formFields(db, def), error, deleting, returnTo: kind === 'entries' ? entriesReturnTo(req.query.returnTo) : `/admin/${kind}`, photoAdded: req.query.photoAdded === '1', photoUploadError: photoUploadErrors[req.query.photoError] || '', photoDeleted: req.query.photoDeleted === '1', photoDeleteWarning: req.query.photoDeleteWarning === '1', photoDeleteError: req.query.photoDeleteError === '1' });
     };
     // GET opens a blank form, a filled edit form, or a delete confirmation.
     routes.get('/:kind/new', (req, res) => render(req, res));
@@ -208,7 +225,7 @@ function router(getDb, requireStaff) {
                 }
                 await trx('audit_log').insert({ staff_id: req.staff.staff_id, action_name: `${deleting ? 'Deleted' : id ? 'Updated' : 'Created'} ${def.title}`, record_type: def.recordType, record_id: recordId });
             });
-            res.redirect(`/admin/${kind}`);
+            res.redirect(kind === 'entries' && deleting ? entriesReturnTo(req.body.returnTo || req.query.returnTo) : `/admin/${kind}`);
         } catch (error) {
             if (error.status === 400) return render(req, res, error.message, 400);
             if (error.status) return res.status(error.status).send(error.message);
