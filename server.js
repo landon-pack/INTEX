@@ -146,6 +146,11 @@ app.use(session({
     }
 }));
 
+app.use(function exposeRequestPath(req, res, next) {
+    res.locals.requestPath = req.path;
+    next();
+});
+
 app.use(async function publicChrome(req, res, next) {
     res.locals.menuPages = [];
     try {

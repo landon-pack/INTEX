@@ -1,0 +1,61 @@
+<%
+    var adminRequestPath = requestPath || "";
+    var adminNavCurrent = function (section) {
+        if (section === "home") return adminRequestPath === "/";
+        if (section === "inquiries") return adminRequestPath.indexOf("/admin/prospects") === 0;
+        if (section === "newsletters") return adminRequestPath.indexOf("/admin/newsletters") === 0 || adminRequestPath.indexOf("/admin/records/newsletters") === 0;
+        if (section === "pages") return adminRequestPath.indexOf("/admin/pages") === 0;
+        if (section === "entries") return adminRequestPath.indexOf("/admin/entries") === 0 || adminRequestPath.indexOf("/admin/records/entries") === 0;
+        if (section === "conflicts") return adminRequestPath.indexOf("/admin/conflicts") === 0;
+        if (section === "staff") return adminRequestPath.indexOf("/admin/staff") === 0 || adminRequestPath.indexOf("/admin/records/staff") === 0;
+        if (section === "partners") return adminRequestPath.indexOf("/admin/partners") === 0;
+        if (section === "audit") return adminRequestPath.indexOf("/admin/audit") === 0;
+        return false;
+    };
+    var adminCurrentAttr = function (section) { return adminNavCurrent(section) ? 'aria-current="page"' : ''; };
+%>
+<nav class="sf-appnav" aria-label="Staff">
+    <a href="/" <%- adminCurrentAttr("home") %>>Home</a>
+    <a href="/admin/prospects" <%- adminCurrentAttr("inquiries") %>>Inquiries</a>
+    <a href="/admin/newsletters" <%- adminCurrentAttr("newsletters") %>>Newsletters<% if (typeof unsentNewsletterCount !== "undefined" && unsentNewsletterCount) { %><span class="newsletter-bell" aria-label="<%= unsentNewsletterCount %> draft newsletter ready">&#128276;</span><% } %></a>
+    <% if (staff.role === "admin") { %><a href="/admin/pages" <%- adminCurrentAttr("pages") %>>Pages</a><% } %>
+    <% if (staff.role === "admin" || staff.role === "editor") { %><a href="/admin/entries" <%- adminCurrentAttr("entries") %>>Entries</a><a href="/admin/conflicts" <%- adminCurrentAttr("conflicts") %>>Conflicts</a><% } %>
+    <% if (staff.role === "admin") { %><a href="/admin/staff" <%- adminCurrentAttr("staff") %>>Staff</a><a href="/admin/partners" <%- adminCurrentAttr("partners") %>>Potential partners</a><a href="/admin/audit" <%- adminCurrentAttr("audit") %>>Audit log</a><% } %>
+</nav>
+
+<dialog class="sf-drawer" id="staff-menu" aria-labelledby="sf-drawer-title">
+    <div class="sf-drawer-head">
+        <div>
+            <p class="sf-drawer-kicker">Staff workspace</p>
+            <h2 id="sf-drawer-title">Menu</h2>
+        </div>
+        <button class="sf-drawer-close" type="button" data-menu-close aria-label="Close menu">&times;</button>
+    </div>
+    <p class="sf-drawer-user"><%= staff.name %></p>
+    <nav class="sf-drawer-nav" aria-label="Staff pages">
+        <div class="sf-drawer-group">
+            <p>Workspace</p>
+            <a href="/" <%- adminCurrentAttr("home") %>>Home</a>
+            <a href="/admin/prospects" <%- adminCurrentAttr("inquiries") %>>Inquiries</a>
+            <a href="/admin/newsletters" <%- adminCurrentAttr("newsletters") %>>Newsletters<% if (typeof unsentNewsletterCount !== "undefined" && unsentNewsletterCount) { %><span class="sf-drawer-badge"><%= unsentNewsletterCount %> ready</span><% } %></a>
+            <% if (staff.role === "admin" || staff.role === "editor") { %><a href="/admin/entries" <%- adminCurrentAttr("entries") %>>Entries</a><a href="/admin/conflicts" <%- adminCurrentAttr("conflicts") %>>Conflicts</a><% } %>
+        </div>
+        <% if (staff.role === "admin") { %>
+        <div class="sf-drawer-group">
+            <p>Manage</p>
+            <a href="/admin/pages" <%- adminCurrentAttr("pages") %>>Pages</a>
+            <a href="/admin/partners" <%- adminCurrentAttr("partners") %>>Potential partners</a>
+        </div>
+        <div class="sf-drawer-group">
+            <p>Administration</p>
+            <a href="/admin/staff" <%- adminCurrentAttr("staff") %>>Staff</a>
+            <a href="/admin/audit" <%- adminCurrentAttr("audit") %>>Audit log</a>
+        </div>
+        <% } %>
+    </nav>
+    <div class="sf-drawer-actions">
+        <a href="/field">Launch field app</a>
+        <a href="/admin/logout">Log out</a>
+    </div>
+</dialog>
+<script src="/js/admin-mobile.js?v=drawer-1" defer></script>

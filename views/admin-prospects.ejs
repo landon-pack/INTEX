@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Inquiries</title>
-    <link rel="stylesheet" href="/css/staff.css?v=shave-ice">
+    <link rel="stylesheet" href="/css/staff.css?v=mobile-admin-drawer-1">
     <link rel="icon" type="image/png" href="/images/shave-ice-mark.png">
 </head>
 <body>
@@ -23,15 +23,12 @@
             </div>
             <a class="sf-logout" href="/admin/logout">Log out</a>
         </div>
+        <button class="sf-menu-toggle" type="button" id="staff-menu-toggle" aria-controls="staff-menu" aria-expanded="false" aria-label="Open staff menu">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+            <span>Menu</span>
+        </button>
     </header>
-    <nav class="sf-appnav" aria-label="Staff">
-        <a href="/">Home</a>
-        <a href="/admin/prospects" aria-current="page">Inquiries</a>
-        <a href="/admin/newsletters">Newsletters<% if (typeof unsentNewsletterCount !== "undefined" && unsentNewsletterCount) { %><span class="newsletter-bell" aria-label="<%= unsentNewsletterCount %> draft newsletter ready">&#128276;</span><% } %></a>
-        <% if (staff.role === "admin") { %><a href="/admin/pages">Pages</a><% } %>
-        <% if (staff.role === "admin" || staff.role === "editor") { %><a href="/admin/entries">Entries</a><a href="/admin/conflicts">Conflicts</a><% } %>
-        <% if (staff.role === "admin") { %><a href="/admin/staff">Staff</a><a href="/admin/partners">Potential partners</a><a href="/admin/audit">Audit log</a><% } %>
-    </nav>
+    <%- include("partials/admin-navigation") %>
     <main class="sf-workspace">
         <div class="sf-page-layout sf-inquiries-layout">
             <div class="sf-page-content">
@@ -53,6 +50,8 @@
                     <% if (query.deleted === "1") { %><p class="sf-flash">Inquiry deleted.</p><% } %>
                     <p class="sf-meta"><%= total %> records</p>
                 </div>
+                <details class="sf-filter-disclosure">
+                    <summary>Filters</summary>
                 <form class="filter-bar" action="/admin/prospects" method="get">
                     <% if (query.owner === "me") { %><input type="hidden" name="owner" value="me"><% } %>
                     <% if (query.q) { %><input type="hidden" name="q" value="<%= query.q %>"><% } %>
@@ -117,6 +116,7 @@
                         <a class="sf-btn" href="/admin/prospects">Clear</a>
                     </p>
                 </form>
+                </details>
             </div>
         </section>
 
