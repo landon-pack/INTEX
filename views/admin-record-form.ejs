@@ -90,8 +90,9 @@
                 <% } %>
                 <p class="sf-toolbar">
                     <button class="sf-btn <%= deleting ? 'sf-btn-danger' : 'sf-btn-brand' %>" type="submit"><%= deleting ? 'Delete' : 'Save' %> <%= def.title %></button>
-                    <a class="sf-btn" href="/admin/<%= kind %>">Cancel</a>
+                    <a class="sf-btn" href="<%= deleting && kind === 'entries' ? returnTo : '/admin/' + kind %>">Cancel</a>
                 </p>
+                <% if (deleting && kind === 'entries') { %><input type="hidden" name="returnTo" value="<%= returnTo %>"><% } %>
             </form>
             <% if (kind === 'entries' && row && !deleting) { photos.forEach(function (photo) { %>
             <form id="delete-entry-photo-<%= photo.photo_id %>" method="post" action="/admin/records/entries/<%= row.entry_id %>/photos/<%= photo.photo_id %>/delete" onsubmit="return confirm('Delete this photo and its saved consent details?');"></form>

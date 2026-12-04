@@ -49,6 +49,8 @@
             <h1>Entries</h1>
             <p><a class="sf-btn" href="/admin/records/entries/new">New entry</a></p>
             <% let status = query && query.status ? query.status : ""; %>
+            <% let returnParams = new URLSearchParams(query || {}).toString(); %>
+            <% let entriesReturnTo = "/admin/entries" + (returnParams ? "?" + returnParams : ""); %>
             <div class="sf-toolbar">
                 <a class="sf-btn<%= status === "" ? " sf-btn-brand" : "" %>" href="/admin/entries">All</a>
                 <a class="sf-btn<%= status === "pending" ? " sf-btn-brand" : "" %>" href="/admin/entries?status=pending">Pending</a>
@@ -100,7 +102,7 @@
                         <td><%= row.people_served != null && row.people_served !== "" ? row.people_served : "—" %></td>
                         <td><%= row.hours_worked != null && row.hours_worked !== "" ? row.hours_worked : "—" %></td>
                         <td><%= row.review_status || "—" %></td>
-                        <td><a href="/admin/entries/<%= row.entry_id %>">Open</a> · <a href="/admin/records/entries/<%= row.entry_id %>/edit">Edit</a> · <a href="/admin/records/entries/<%= row.entry_id %>/delete">Delete</a></td>
+                        <td><a href="/admin/entries/<%= row.entry_id %>">Open</a> · <a href="/admin/records/entries/<%= row.entry_id %>/edit">Edit</a> · <a href="/admin/records/entries/<%= row.entry_id %>/delete?returnTo=<%= encodeURIComponent(entriesReturnTo) %>">Delete</a></td>
                     </tr>
                     <% }); %>
                 </tbody>
