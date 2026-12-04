@@ -264,11 +264,7 @@ async function showGoogleImpactMap() {
         google.maps.OverlayView.preventMapHitsAndGesturesFrom(cardControl);
         cardControl.appendChild(projectCard);
         staticMap.hidden = true;
-        if (mapCaption) {
-            mapCaption.textContent = entries.length
-                ? "Markers use approved field app coordinates. Select a marker for visit details."
-                : "No approved field visits with map coordinates yet. The map will update as entries are approved.";
-        }
+        if (mapCaption) mapCaption.textContent = "";
     } catch (error) {
         // Keep the illustrated map and the visit list if the external map cannot load.
         mapElement.hidden = true;

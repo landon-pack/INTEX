@@ -1603,7 +1603,7 @@ function starterBlocks(slug) {
     }
     if (slug === "impact") {
         return [
-            { block_type: "hero", heading: "Impact", text: "Numbers below come from approved field visits. The map itself will come later." },
+            { block_type: "hero", heading: "Impact", text: "" },
             { block_type: "heading", heading: "Results" },
             { block_type: "body", text: "No approved field entries yet. Public totals stay at zero until an admin accepts a visit." }
         ];
@@ -1826,6 +1826,10 @@ async function seedManagedPages() {
     });
     await db("block").where("body_text", "like", "%SRCA%").update({
         body_text: db.raw("replace(body_text, 'SRCA', 'SR&C')")
+    });
+    // Remove outdated Impact page copy from versions saved before the map was added.
+    await db("block").where("body_text", "like", "%The map itself will come later.%").update({
+        body_text: db.raw("replace(body_text, 'Numbers below come from approved field visits. The map itself will come later.', 'Numbers below come from approved field visits.')")
     });
 }
 

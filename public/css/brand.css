@@ -1076,6 +1076,57 @@ img {
     }
 }
 
+/* Impact page overview: explanation and results beside the interactive map. */
+.impact-overview-grid {
+    display: grid;
+    gap: 2rem;
+    align-items: start;
+}
+
+.impact-summary-column > h1 {
+    margin-top: 0.35rem;
+}
+
+.impact-summary-intro,
+.impact-results-section {
+    margin-top: 1.75rem;
+}
+
+.impact-summary-intro h2 {
+    font-size: clamp(1.8rem, 3.2vw, 2.5rem);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+}
+
+.impact-summary-column .stats {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+}
+
+.impact-map-section {
+    min-width: 0;
+}
+
+@media (min-width: 56.1rem) {
+    .impact-overview-grid {
+        grid-template-columns: minmax(17rem, 0.78fr) minmax(0, 1.22fr);
+        gap: clamp(2rem, 4vw, 4rem);
+    }
+
+    .impact-overview-grid > .impact-summary-column,
+    .impact-overview-grid > .impact-map-section {
+        margin-top: 1.5rem;
+    }
+
+    .impact-map-section .impact-map {
+        aspect-ratio: 1.45 / 1;
+        min-height: 30rem;
+    }
+
+    .impact-map-section .impact-google-map {
+        height: clamp(30rem, 44vw, 42rem);
+    }
+}
 /* Approved field visits on the public impact map. */
 .impact-page > section {
     margin-top: 2rem;
