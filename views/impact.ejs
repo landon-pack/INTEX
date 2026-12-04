@@ -22,15 +22,10 @@ mapEntries.forEach(function (entry) {
     }
     group.count += 1;
 });
-let projectHighlights = [];
-let projectCardIds = {};
+// Show the six latest approved field visits; a project can have more than one useful update.
+let projectHighlights = entries.slice(0, 6);
 entries.forEach(function (entry, index) {
-    let projectKey = String(entry.project_id || entry.project_name || "project-" + index);
-    if (!projectCardIds[projectKey] && projectHighlights.length < 6) {
-        projectCardIds[projectKey] = "impact-project-" + (entry.project_id || index);
-        projectHighlights.push(entry);
-    }
-    entry.highlight_card_id = projectCardIds[projectKey] || "";
+    entry.highlight_card_id = index < 6 ? "impact-project-" + (entry.entry_id || index) : "";
 });
 %>
 <!DOCTYPE html>
