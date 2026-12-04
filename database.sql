@@ -240,6 +240,7 @@ CREATE TABLE site_media (
     original_name TEXT NOT NULL,
     mime_type VARCHAR(80) NOT NULL,
     byte_size INTEGER NOT NULL,
+    file_data BYTEA,
     uploaded_by INTEGER NOT NULL REFERENCES staff(staff_id),
     uploaded_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

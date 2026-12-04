@@ -1,0 +1,17 @@
+<%# Show editor uploads that have no dedicated image slot in a built-in template. -%>
+<%
+let displayed = typeof displayedBlocks === "undefined" ? [] : displayedBlocks;
+let photos = (typeof blocks === "undefined" ? [] : blocks).filter(function (block) {
+    return block.photo_file && block.photo_file.startsWith("/uploads/pages/") && !displayed.includes(block);
+});
+%>
+<% if (photos.length) { %>
+    <div class="wrap">
+        <% photos.forEach(function (block) { %>
+            <figure class="photo">
+                <img src="<%= block.photo_file %>" alt="<%= block.caption || block.heading || '' %>" loading="lazy" decoding="async">
+                <% if (block.caption) { %><figcaption><%= block.caption %></figcaption><% } %>
+            </figure>
+        <% }); %>
+    </div>
+<% } %>

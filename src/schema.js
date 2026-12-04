@@ -255,6 +255,7 @@ async function createAppTables(db) {
         table.text("original_name").notNullable();
         table.string("mime_type", 80).notNullable();
         table.integer("byte_size").notNullable();
+        table.binary("file_data");
         table.integer("uploaded_by").notNullable().references("staff_id").inTable("staff");
         table.timestamp("uploaded_at").defaultTo(db.fn.now());
     });
@@ -478,6 +479,9 @@ async function addColumnIfMissing(db, tableName, column, build) {
 
 // Apply changes that older installations need before the current app can use their data.
 async function migrateFieldColumns(db) {
+    await addColumnIfMissing(db, "site_media", "file_data", function (table) {
+        table.binary("file_data");
+    });
     await addColumnIfMissing(db, "block", "photo_layout", function (table) {
         table.text("photo_layout");
     });

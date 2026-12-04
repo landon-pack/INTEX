@@ -1395,13 +1395,8 @@ test('admins can build pages from templates, drafts, photos, and publish', async
   assert.equal(uploaded.status, 200);
   const uploadedJson = await uploaded.json();
   assert.match(uploadedJson.file_key, /^\/uploads\/pages\//);
-  const diskFile = path.join(__dirname, '..', 'public', uploadedJson.file_key);
-  t.after(() => {
-    try { fs.unlinkSync(diskFile); } catch {}
-  });
-  assert.equal(fs.existsSync(diskFile), true);
   const mediaRow = await getDb()('site_media').where({ file_key: uploadedJson.file_key }).first();
-  assert.ok(mediaRow);
+  assert.deepEqual(mediaRow.file_data, jpeg);
 
   const notImage = new FormData();
   notImage.append('file', new Blob(['hello'], { type: 'text/plain' }), 'notes.txt');
@@ -1453,6 +1448,32 @@ test('admins can build pages from templates, drafts, photos, and publish', async
   assert.equal(published.status, 302);
   const live = await fetch(`${base}/${slug}`);
   const liveHtml = await live.text();
+  const livePhoto = await fetch(base + uploadedJson.file_key);
+  assert.equal(livePhoto.status, 200);
+  assert.equal(livePhoto.headers.get('content-type'), 'image/jpeg');
+  assert.deepEqual(Buffer.from(await livePhoto.arrayBuffer()), jpeg);
+  assert.equal((await fetch(`${base}/uploads/pages/missing.jpg`)).status, 404);
+
+  const workDraft = await fetch(`${base}/admin/pages/work`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: admin.cookie },
+    body: new URLSearchParams({
+      blocks_json: JSON.stringify([
+        { block_type: 'hero', heading: 'Our work', photo_file: uploadedJson.file_key }
+      ])
+    }),
+    redirect: 'manual'
+  });
+  assert.equal(workDraft.status, 302);
+  const workPublish = await fetch(`${base}/admin/pages/work/publish`, {
+    method: 'POST',
+    headers: { cookie: admin.cookie },
+    redirect: 'manual'
+  });
+  assert.equal(workPublish.status, 302);
+  const workPage = await fetch(`${base}/work`);
+  assert.ok((await workPage.text()).includes(`src="${uploadedJson.file_key}"`));
+
   assert.match(liveHtml, new RegExp(draftHeading));
   assert.match(liveHtml, new RegExp(uploadedJson.file_key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
   assert.match(liveHtml, /class="page-cards"/);
