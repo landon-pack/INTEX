@@ -1,5 +1,5 @@
 <%
-    var adminRequestPath = requestPath || "";
+    var adminRequestPath = typeof requestPath === "undefined" ? "" : requestPath;
     var adminNavCurrent = function (section) {
         if (section === "home") return adminRequestPath === "/";
         if (section === "inquiries") return adminRequestPath.indexOf("/admin/prospects") === 0;
@@ -55,7 +55,7 @@
     </nav>
     <div class="sf-drawer-actions">
         <a href="/field">Launch field app</a>
-        <a href="/admin/logout">Log out</a>
+        <a href="/admin/logout">Sign out</a>
     </div>
 </dialog>
 <script src="/js/admin-mobile.js?v=drawer-1" defer></script>
