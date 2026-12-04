@@ -1636,7 +1636,7 @@ function starterBlocks(slug) {
             { block_type: "cta", button_label: "Our work", button_link: "/work" },
             { block_type: "heading", heading: "How a family is included" },
             { block_type: "body", text: "Needs are found by local Church leaders, Relief Society sisters, and ministering visits. A local team in Honiara, including field officers, runs the work. Funding has come mainly from Corey and Janis Lindley in the United States, with other donors and potential Church grants. The association is widening that donor base." },
-            { block_type: "cta", button_label: "About the association", button_link: "/about" }
+            { block_type: "cta", button_label: "About Us", button_link: "/about" }
         ];
     }
     if (slug === "about") {

@@ -49,7 +49,11 @@ test('deployment endpoints respond over HTTP', async (t) => {
   assert.deepEqual(await ready.json(), { status: 'not ready' });
   const page = await fetch(base);
   assert.equal(page.status, 200);
-  assert.match(await page.text(), /Solomon Rise/);
+  const homeHtml = await page.text();
+  assert.match(homeHtml, /Solomon Rise/);
+  assert.match(homeHtml, />About Us<\/a>/);
+  assert.doesNotMatch(homeHtml, /home-programs[\s\S]*?<p class="actions">[\s\S]*?>Our work<\/a>/);
+  assert.doesNotMatch(homeHtml, /home-invitation[\s\S]*?<a class="btn"/);
 });
 
 test('staff login is shown to anonymous visitors', async (t) => {
