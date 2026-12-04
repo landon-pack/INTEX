@@ -1,3 +1,4 @@
+// Copy older page images to the private S3 bucket while keeping their existing addresses.
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { getDb, closeDb } = require("../src/db");
@@ -33,6 +34,7 @@ async function migratePagePhotos() {
                 continue;
             }
         }
+        // Keep the original available until S3 confirms it received the copy.
         await storage.put(photo.file_key, bytes, photo.mime_type);
         await db("site_media").where(where).update({ stored_in_s3: true, file_data: null });
         console.log("Copied " + photo.file_key);

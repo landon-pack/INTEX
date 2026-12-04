@@ -1,4 +1,5 @@
-// Uses local rules when Gemini is unavailable and validates AI suggestions against the staff roster.
+// Helps staff sort incoming inquiries. It checks suggested owners against the staff list
+// and uses built-in rules if Gemini is unavailable.
 // Gemini classifies a CRM inquiry. Network stays on the server.
 
 let partners = require("./partners");

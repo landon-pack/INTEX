@@ -1,4 +1,5 @@
-// Handles field entry sync, conflict detection, public results, and approved payroll hours.
+// Saves reports sent by field phones, flags competing edits, and calculates public
+// results and payroll hours from approved reports.
 let PLACE_COORDS = {
     honiara: { latitude: -9.445638, longitude: 159.97272 },
     auki: { latitude: -8.76755, longitude: 160.69745 },

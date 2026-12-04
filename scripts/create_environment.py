@@ -1,4 +1,4 @@
-# Creates the Beanstalk environment using the specified configuration and infrastructure references.
+# Creates the AWS environment that runs the website, using the project's existing network and AWS roles.
 """Run in Ohio CloudShell after the foundation succeeds and intex.zip is uploaded.
 
 This explicitly creates paid infrastructure. CI intentionally cannot run it.

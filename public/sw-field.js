@@ -1,4 +1,5 @@
-// Keeps the field interface available offline and lets API requests reach the server.
+// Runs in the browser. It saves the field screens so workers can reopen them offline.
+// Requests that need the server still use the internet when available.
 // This cache holds pages and assets. Visit drafts are stored separately in IndexedDB.
 var CACHE = "src-field-v17";
 var PRECACHE = [

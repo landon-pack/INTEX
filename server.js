@@ -1,5 +1,10 @@
-// Express entry point for public pages, staff tools, and the field app.
-// Every database call goes through Knex (getDb). We do not use the pg client directly.
+// The website starts here. It sends browser requests to the public pages, dashboard,
+// or field app. The database helper supplies saved data.
+//
+// A route matches a web address and a request type. GET usually opens a page or
+// downloads data. POST usually submits a form or saves a change.
+// In an address, :id stands for a record number and :slug stands for a page name,
+// such as "our-story". requireStaff checks sign-in and requireRole checks permissions.
 let express = require("express");
 let app = express();
 let path = require("path");
@@ -76,18 +81,18 @@ let LOGIN_LOCK_MINUTES = 15;
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
 
-// Read form submissions and JSON request bodies so route handlers can use req.body.
+// Read data sent by forms and phone apps so each route can check and use it.
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use(bodyParser.json());
 
-// EJS renders the page templates, and the views folder tells Express where to find them.
+// EJS fills the page templates in views/ with information the server loaded.
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 app.locals.groupPageBlocks = pageTemplates.groupBlocks;
 app.locals.pagePhotoLayout = pageTemplates.photoLayout;
 app.locals.localEmployeeCount = 110;
 
-// One local stylesheet. Cache it so a return visit does not download it again.
+// Field photos must be requested through a route that checks who may see them.
 app.use(function (req, res, next) {
     // Field photos must go through the consent-checked route or the staff preview.
     let pathname;
@@ -105,7 +110,7 @@ app.use(function (req, res, next) {
 });
 app.use(express.static(path.join(__dirname, "public"), { maxAge: "7d" }));
 
-// Keep published URLs stable for both S3 uploads and earlier database uploads.
+// Looks up an editor upload by filename and returns the image from its saved storage.
 app.get("/uploads/pages/:filename", async (req, res) => {
     let fileKey = "/uploads/pages/" + req.params.filename;
     if (!pageMedia.isAllowedPhotoKey(fileKey)) return res.sendStatus(404);
@@ -1981,8 +1986,9 @@ function canEditPages(staff) {
     return staff && (staff.role === "admin" || staff.role === "editor");
 }
 
-// Beanstalk health checks. /ready uses Knex so we know Postgres is reachable.
+// Answers as soon as the web server is running. AWS can use this to tell whether it should send traffic here.
 app.get("/health/live", (_req, res) => res.json({ status: "live" }));
+// Checks whether the deployed server can also reach PostgreSQL.
 app.get("/health/ready", async (_req, res) => {
     res.set("Cache-Control", "no-store");
     // Beanstalk "ready" means Postgres is up. Local sqlite does not count.
@@ -1997,6 +2003,7 @@ app.get("/health/ready", async (_req, res) => {
     }
 });
 
+// Shows the public homepage and loads totals from approved field reports.
 app.get("/", async (req, res) => {
     console.log(req.hostname);
     console.log(req.url);
@@ -2009,10 +2016,12 @@ app.get("/", async (req, res) => {
     await renderManagedPage("home", res, { impactTotals: impactTotals });
 });
 
+// Shows SRCA's published About page.
 app.get("/about", async (req, res) => {
     await renderManagedPage("about", res);
 });
 
+// Shows SRCA's programs on the published Our Work page.
 app.get("/work", async (req, res) => {
     await renderManagedPage("work", res);
 });
@@ -2024,6 +2033,7 @@ function sendLocalFieldPhoto(res, key) {
     res.sendFile(match[1], { root: FIELD_UPLOAD_DIR, cacheControl: false });
 }
 
+// Returns a field photo only if its report is approved and the required photo consent is active.
 app.get("/impact/photo/:photoId", async (req, res) => {
     res.set("Cache-Control", "no-store");
     if (!/^[1-9]\d{0,9}$/.test(req.params.photoId) || Number(req.params.photoId) > 2147483647) {
@@ -2051,6 +2061,7 @@ app.get("/impact/photo/:photoId", async (req, res) => {
     }
 });
 
+// Loads approved field visits for the public impact map and visit list.
 app.get("/impact", async (req, res) => {
     res.set("Cache-Control", "no-store");
     // Treat localhost as a preview even when it connects to a configured database.
@@ -2097,23 +2108,27 @@ app.get("/impact", async (req, res) => {
     });
 });
 
+// Shows SRCA's published business information.
 app.get("/businesses", async (req, res) => {
     await renderManagedPage("businesses", res);
 });
 
+// Shows the public stewardship and governance page.
 app.get("/accountability", async (req, res) => {
     await renderManagedPage("accountability", res);
 });
 
+// Shows the public donation information page.
 app.get("/donate", async (req, res) => {
     await renderManagedPage("donate", res);
 });
 
+// Shows the public paths for donors and potential partners.
 app.get("/get-involved", async (req, res) => {
     await renderManagedPage("get-involved", res);
 });
 
-// Public inquiry form. POST inserts a prospect row; that is the inquiry table in the CRM.
+// Opens the public inquiry form and fills in the inquiry type when a visitor follows a matching link.
 app.get("/contact", async (req, res) => {
     // Keep only inquiry types that the contact form recognizes, then pass the selection to its template.
     let inquiryTypes = ["donor", "funder", "university", "business", "volunteer", "other"];
@@ -2136,6 +2151,7 @@ app.get("/contact", async (req, res) => {
     });
 });
 
+// Checks the submitted form, saves the message, and links repeat inquiries by email.
 app.post("/contact", async (req, res) => {
     if (req.body.company_url) {
         req.session.contactSent = true;
@@ -2230,13 +2246,14 @@ function finishFieldLogin(req, res, staff) {
     res.redirect("/field");
 }
 
-// Serve the worker under the field path so it controls the field app pages.
+// Sends the browser script that keeps the field app available when the phone goes offline.
 app.get("/field/sw.js", (req, res) => {
     res.set("Service-Worker-Allowed", "/field");
     res.type("js");
     res.sendFile(path.join(__dirname, "public", "sw-field.js"));
 });
 
+// Shows the field sign-in form.
 app.get("/field/login", (req, res) => {
     if (req.session.staffId) {
         return res.redirect("/field");
@@ -2244,6 +2261,7 @@ app.get("/field/login", (req, res) => {
     res.render("field-login", { error: req.query.error === "1" });
 });
 
+// Checks the field worker's password and starts the authenticator step when required.
 app.post("/field/login", async (req, res) => {
     let email = (req.body.email || "").trim().toLowerCase();
     let password = req.body.password || "";
@@ -2267,6 +2285,7 @@ app.post("/field/login", async (req, res) => {
     }
 });
 
+// Shows the field worker the authenticator setup or code entry screen.
 app.get("/field/mfa", async (req, res) => {
     if (!req.session.pendingStaffId) {
         return res.redirect("/field/login");
@@ -2280,6 +2299,7 @@ app.get("/field/mfa", async (req, res) => {
     res.render("field-mfa", { error: req.query.error === "1", testCode: testCode });
 });
 
+// Checks the authenticator code before signing the field worker in.
 app.post("/field/mfa", async (req, res) => {
     let code = (req.body.code || "").trim();
     let ip = clientIp(req);
@@ -2311,14 +2331,17 @@ app.post("/field/mfa", async (req, res) => {
     }
 });
 
+// Ends the field session and returns the worker to sign-in.
 app.get("/field/logout", (req, res) => {
     destroyStaffSession(req, res, "/field/login");
 });
 
+// Opens the field app for a signed-in worker.
 app.get("/field", requireFieldStaff, (req, res) => {
     res.render("field", { staff: req.staff });
 });
 
+// Shows the form for recording a visit, its results, and photos.
 app.get("/field/record", requireFieldStaff, async (req, res) => {
     let lists = await fieldLists();
     res.render("field-record", {
@@ -2329,6 +2352,7 @@ app.get("/field/record", requireFieldStaff, async (req, res) => {
     });
 });
 
+// Gives the phone current project and location choices plus review statuses for the worker's synced reports.
 app.get("/field/api/bootstrap", requireFieldStaff, async (req, res) => {
     res.set("Cache-Control", "no-store");
     let lists = await fieldLists();
@@ -2344,6 +2368,7 @@ app.get("/field/api/bootstrap", requireFieldStaff, async (req, res) => {
     });
 });
 
+// Receives reports saved on the phone. Repeated sends reuse the same report, and conflicting edits go to staff review.
 app.post("/field/api/sync", requireFieldStaff, async (req, res) => {
     try {
         let items = Array.isArray(req.body && req.body.entries) ? req.body.entries : [];
@@ -2382,6 +2407,7 @@ app.post("/field/api/sync", requireFieldStaff, async (req, res) => {
     }
 });
 
+// Accepts a report photo from the field app and checks the related report and consent details.
 app.post("/field/api/photos", requireFieldStaff, function (req, res, next) {
     fieldPhotos.single("file")(req, res, function (err) {
         if (err && err.code === "LIMIT_FILE_SIZE") {
@@ -2494,7 +2520,7 @@ app.post("/field/api/photos", requireFieldStaff, function (req, res, next) {
     }
 });
 
-// Staff login: email + password, then authenticator app code.
+// Shows staff sign-in or directs someone already signed in to the dashboard or field app for their role.
 app.get("/admin", async (req, res) => {
     if (req.session.staffId) {
         let staff = await loadStaff(req.session.staffId);
@@ -2508,6 +2534,7 @@ app.get("/admin", async (req, res) => {
     res.render("admin", { error: req.query.error === "1", localDemo: isLocalDemo() });
 });
 
+// Checks the staff email and password before the authenticator step.
 app.post("/admin/login", async (req, res) => {
     let email = (req.body.email || "").trim().toLowerCase();
     let password = req.body.password || "";
@@ -2536,7 +2563,7 @@ app.post("/admin/login", async (req, res) => {
     }
 });
 
-// First visit: if they have not set up an app yet, make a secret and show it.
+// Shows a setup key for first-time enrollment or prompts for an authenticator code.
 app.get("/admin/mfa", async (req, res) => {
     if (!req.session.pendingStaffId) {
         return res.redirect("/admin");
@@ -2569,6 +2596,7 @@ app.get("/admin/mfa", async (req, res) => {
     }
 });
 
+// Verifies the authenticator code before opening the staff dashboard.
 app.post("/admin/mfa", async (req, res) => {
     let code = (req.body.code || "").trim();
     let ip = clientIp(req);
@@ -2603,6 +2631,7 @@ app.post("/admin/mfa", async (req, res) => {
     }
 });
 
+// Ends the dashboard session and returns to staff sign-in.
 app.get("/admin/logout", (req, res) => {
     destroyStaffSession(req, res, "/admin");
 });
@@ -2634,7 +2663,9 @@ async function loadEntry(id) {
     return entry;
 }
 
+// Send /admin/records addresses to the shared forms for entries, conflicts, partners, and newsletters.
 app.use("/admin/records", require("./src/dashboard-crud").router(getDb, requireStaff));
+// Lets authorized staff add a photo to an existing field report from the edit form.
 app.post("/admin/records/entries/:id/photos", requireStaff, requireRole("admin", "editor"), function (req, res, next) {
     if (!/^[1-9]\d{0,9}$/.test(req.params.id) || Number(req.params.id) > 2147483647) return res.sendStatus(404);
     fieldPhotos.single("file")(req, res, function (err) {
@@ -2699,6 +2730,7 @@ app.post("/admin/records/entries/:id/photos", requireStaff, requireRole("admin",
     }
 });
 
+// Removes the selected photo from the report and tries to clean up its stored file.
 app.post("/admin/records/entries/:id/photos/:photoId/delete", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     let entryId = req.params.id;
     let photoId = req.params.photoId;
@@ -2747,6 +2779,7 @@ app.post("/admin/records/entries/:id/photos/:photoId/delete", requireStaff, requ
         res.redirect(303, editUrl + "?photoDeleteError=1#photo-crops");
     }
 });
+// Lists field reports for administrators and editors, with review filters.
 app.get("/admin/entries", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     let db = getDb();
     let query = db("field_entry as e")
@@ -2783,6 +2816,7 @@ app.get("/admin/entries", requireStaff, requireRole("admin", "editor"), async (r
     res.render("admin-entries", { staff: req.staff, entries: entries, query: req.query, done: done });
 });
 
+// Shows one field report with its photos and review information.
 app.get("/admin/entries/:id", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     let entry = await loadEntry(req.params.id);
     if (!entry) return res.status(404).send("Entry not found.");
@@ -2815,6 +2849,7 @@ function validConsentDate(value) {
         && value <= fieldWork.asDate(new Date()) && value >= "0001-01-01";
 }
 
+// Records or withdraws permission to use a photo or story publicly.
 app.post("/admin/entries/:id/consent", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     if (!req.session.consentToken || req.body.consent_token !== req.session.consentToken) return res.sendStatus(403);
     let db = getDb();
@@ -2880,6 +2915,7 @@ function highlightFactsFromEntry(entry) {
     };
 }
 
+// Asks Gemini for draft public copy based on one field report for staff review.
 app.post("/admin/entries/:id/draft-highlight", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     let entry = await loadEntry(req.params.id);
     if (!entry) return res.status(404).send("Entry not found.");
@@ -2908,6 +2944,7 @@ app.post("/admin/entries/:id/draft-highlight", requireStaff, requireRole("admin"
     }
 });
 
+// Saves the highlight text staff have reviewed.
 app.post("/admin/entries/:id/save-highlight", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     let entry = await loadEntry(req.params.id);
     if (!entry) return res.status(404).send("Entry not found.");
@@ -2924,6 +2961,7 @@ app.post("/admin/entries/:id/save-highlight", requireStaff, requireRole("admin",
     res.redirect("/admin/entries/" + req.params.id);
 });
 
+// Lets authorized staff preview a photo attached to this report.
 app.get("/admin/entries/:id/photos/:photoId", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     try {
         let photo = await getDb()("entry_photo")
@@ -2941,6 +2979,7 @@ app.get("/admin/entries/:id/photos/:photoId", requireStaff, requireRole("admin",
     }
 });
 
+// Records the review decision and determines whether the report can count toward public results.
 app.post("/admin/entries/:id/review", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     let status = req.body.review_status;
     if (status !== "approved" && status !== "rejected") {
@@ -2969,6 +3008,7 @@ app.post("/admin/entries/:id/review", requireStaff, requireRole("admin", "editor
     res.redirect("/admin/entries");
 });
 
+// Lists field reports whose competing edits need staff attention.
 app.get("/admin/conflicts", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     let rows = await getDb()("field_conflict as f")
         .leftJoin("project as p", "p.project_id", "f.project_id")
@@ -2979,6 +3019,7 @@ app.get("/admin/conflicts", requireStaff, requireRole("admin", "editor"), async 
     res.render("admin-conflicts", { staff: req.staff, conflicts: rows });
 });
 
+// Shows the two saved versions for comparison.
 app.get("/admin/conflicts/:id", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     let conflict = await getDb()("field_conflict as f")
         .leftJoin("project as p", "p.project_id", "f.project_id")
@@ -2999,6 +3040,7 @@ app.get("/admin/conflicts/:id", requireStaff, requireRole("admin", "editor"), as
     });
 });
 
+// Applies the staff member's decision and records which version was kept.
 app.post("/admin/conflicts/:id/resolve", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     let db = getDb();
     let conflict = await db("field_conflict").where({ conflict_id: req.params.id }).first();
@@ -3058,6 +3100,7 @@ app.post("/admin/conflicts/:id/resolve", requireStaff, requireRole("admin", "edi
     res.redirect("/admin/entries/" + keepId);
 });
 
+// Lets administrators upload an image and returns the address the editor saves with the page.
 app.post("/admin/media", requireStaff, requireRole("admin"), handlePagePhoto, async (req, res) => {
     try {
         if (!req.file) {
@@ -3085,6 +3128,7 @@ app.post("/admin/media", requireStaff, requireRole("admin"), handlePagePhoto, as
     }
 });
 
+// Lists public pages and their publishing status for administrators.
 app.get("/admin/pages", requireStaff, requireRole("admin"), async (req, res) => {
     try {
         let rows = await getDb()("page").orderBy("page_name");
@@ -3108,6 +3152,7 @@ app.get("/admin/pages", requireStaff, requireRole("admin"), async (req, res) => 
     }
 });
 
+// Shows the form for naming a page and picking its starter layout.
 app.get("/admin/pages/new", requireStaff, requireRole("admin"), (req, res) => {
     res.render("admin-page-new", {
         staff: req.staff,
@@ -3119,6 +3164,7 @@ app.get("/admin/pages/new", requireStaff, requireRole("admin"), (req, res) => {
     });
 });
 
+// Creates a page and publishes its starter content.
 app.post("/admin/pages/new", requireStaff, requireRole("admin"), async (req, res) => {
     let name = (req.body.name || "").trim();
     let template = (req.body.template || "blank").trim();
@@ -3171,6 +3217,7 @@ app.post("/admin/pages/new", requireStaff, requireRole("admin"), async (req, res
     }
 });
 
+// Shows a saved version to an administrator before it goes live.
 app.get("/admin/pages/:slug/preview", requireStaff, requireRole("admin"), async (req, res) => {
     let builtin = managedPage(req.params.slug);
     let meta = builtin || await pageMeta(req.params.slug);
@@ -3196,6 +3243,7 @@ app.get("/admin/pages/:slug/preview", requireStaff, requireRole("admin"), async 
     }
 });
 
+// Opens the page editor with saved content, media choices, and version history.
 app.get("/admin/pages/:slug", requireStaff, requireRole("admin"), async (req, res) => {
     let meta = await pageMeta(req.params.slug);
     if (!meta) return res.status(404).send("Page not found.");
@@ -3234,6 +3282,7 @@ app.get("/admin/pages/:slug", requireStaff, requireRole("admin"), async (req, re
     }
 });
 
+// Saves the edited content as a new draft version. Custom pages can also update their name and menu setting here.
 app.post("/admin/pages/:slug", requireStaff, requireRole("admin"), async (req, res) => {
     let meta = await pageMeta(req.params.slug);
     if (!meta) return res.status(404).send("Page not found.");
@@ -3282,6 +3331,7 @@ app.post("/admin/pages/:slug", requireStaff, requireRole("admin"), async (req, r
     }
 });
 
+// Makes the latest saved version the one visitors see and records who published it.
 app.post("/admin/pages/:slug/publish", requireStaff, requireRole("admin"), async (req, res) => {
     let meta = await pageMeta(req.params.slug);
     if (!meta) return res.status(404).send("Page not found.");
@@ -3309,6 +3359,7 @@ app.post("/admin/pages/:slug/publish", requireStaff, requireRole("admin"), async
     }
 });
 
+// Copies an older version into a new draft for review and publishing.
 app.post("/admin/pages/:slug/restore", requireStaff, requireRole("admin"), async (req, res) => {
     let meta = await pageMeta(req.params.slug);
     if (!meta) return res.status(404).send("Page not found.");
@@ -3345,6 +3396,7 @@ app.post("/admin/pages/:slug/restore", requireStaff, requireRole("admin"), async
     }
 });
 
+// Asks an administrator to confirm removal of a custom page.
 app.get("/admin/pages/:slug/delete", requireStaff, requireRole("admin"), async (req, res) => {
     if (managedPage(req.params.slug)) {
         return res.status(400).send("That page cannot be deleted.");
@@ -3354,6 +3406,7 @@ app.get("/admin/pages/:slug/delete", requireStaff, requireRole("admin"), async (
     res.render("admin-page-delete", { staff: req.staff, meta: meta });
 });
 
+// Removes the confirmed custom page and its saved versions.
 app.post("/admin/pages/:slug/delete", requireStaff, requireRole("admin"), async (req, res) => {
     if (managedPage(req.params.slug)) {
         return res.status(400).send("That page cannot be deleted.");
@@ -3388,7 +3441,7 @@ app.post("/admin/pages/:slug/delete", requireStaff, requireRole("admin"), async 
     }
 });
 
-// Prospects list = Salesforce "opportunities" list, backed by the prospect table.
+// Shows the staff inquiry and relationship list with the requested filters.
 app.get("/admin/prospects", requireStaff, async (req, res) => {
     try {
         let list = await listProspects(req.query, req.staff.staff_id);
@@ -3417,6 +3470,7 @@ app.get("/admin/prospects", requireStaff, async (req, res) => {
     }
 });
 
+// Lets administrators download the filtered list as a spreadsheet-friendly CSV and records the export.
 app.get("/admin/prospects.csv", requireStaff, requireRole("admin"), async (req, res) => {
     try {
         req.query.page = "1";
@@ -3449,6 +3503,7 @@ app.get("/admin/prospects.csv", requireStaff, requireRole("admin"), async (req, 
     }
 });
 
+// Shows the form for adding an inquiry or relationship manually.
 app.get("/admin/prospects/new", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     let owners = await staffChoices();
     res.render("admin-prospect-edit", {
@@ -3466,6 +3521,7 @@ app.get("/admin/prospects/new", requireStaff, requireRole("admin", "editor"), as
     });
 });
 
+// Saves a record entered by a staff member.
 app.post("/admin/prospects/new", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     try {
         let person = namesFromBody(req.body, "first_name", "last_name", "prospect_name");
@@ -3510,6 +3566,7 @@ app.post("/admin/prospects/new", requireStaff, requireRole("admin", "editor"), a
     }
 });
 
+// Shows one record with its contact details, notes, history, and available staff actions.
 app.get("/admin/prospects/:id", requireStaff, async (req, res) => {
     try {
         let db = getDb();
@@ -3615,6 +3672,7 @@ app.get("/admin/prospects/:id", requireStaff, async (req, res) => {
     }
 });
 
+// Shows each form submission saved under this inquiry.
 app.get("/admin/prospects/:id/submissions", requireStaff, async (req, res) => {
     try {
         let db = getDb();
@@ -3652,12 +3710,14 @@ app.get("/admin/prospects/:id/submissions", requireStaff, async (req, res) => {
     }
 });
 
+// Shows the confirmation page before an authorized staff member deletes the record.
 app.get("/admin/prospects/:id/delete", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     const prospect = await loadProspectRecord(req.params.id);
     if (!prospect) return res.status(404).send("Inquiry not found.");
     res.render("admin-prospect-delete", { staff: req.staff, prospect: prospect });
 });
 
+// Removes the inquiry and its own history while preserving contact records used elsewhere.
 app.post("/admin/prospects/:id/delete", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     try {
         const deleted = await require("./src/delete-prospect")(getDb(), req.params.id, req.staff.staff_id);
@@ -3669,12 +3729,14 @@ app.post("/admin/prospects/:id/delete", requireStaff, requireRole("admin", "edit
     }
 });
 
+// Shows the form for editing the inquiry and contact details.
 app.get("/admin/prospects/:id/edit", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     let prospect = await loadProspectRecord(req.params.id);
     if (!prospect) return res.status(404).send("Inquiry not found.");
     res.redirect("/admin/prospects/" + prospect.prospect_id + "?edit=details");
 });
 
+// Checks and saves the submitted changes to the record.
 app.post("/admin/prospects/:id/edit", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     try {
         let db = getDb();
@@ -3741,6 +3803,7 @@ app.post("/admin/prospects/:id/edit", requireStaff, requireRole("admin", "editor
     }
 });
 
+// Saves staff decisions on suggested classifications and records where they differ.
 app.post("/admin/prospects/:id/triage", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     try {
         let db = getDb();
@@ -3789,6 +3852,7 @@ app.post("/admin/prospects/:id/triage", requireStaff, requireRole("admin", "edit
     }
 });
 
+// Moves the record to a new status and records the change.
 app.post("/admin/prospects/:id/status", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     if (PROSPECT_STATUSES.indexOf(req.body.status_name) === -1) {
         return res.status(400).send("Unknown status.");
@@ -3815,6 +3879,7 @@ app.post("/admin/prospects/:id/status", requireStaff, requireRole("admin", "edit
     res.redirect("/admin/prospects/" + req.params.id + (closed ? "?celebrate=1" : ""));
 });
 
+// Changes the assigned staff member and triggers an assignment notice when applicable.
 app.post("/admin/prospects/:id/owner", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     let db = getDb();
     let previous = await loadProspectRecord(req.params.id);
@@ -3843,7 +3908,7 @@ app.post("/admin/prospects/:id/owner", requireStaff, requireRole("admin", "edito
     res.redirect("/admin/prospects/" + req.params.id);
 });
 
-// Staff review, editing, and delivery controls for AI drafted newsletters.
+// Shows newsletter drafts and their delivery status.
 app.get("/admin/newsletters", requireStaff, async (req, res) => {
     try {
         let db = getDb();
@@ -3872,6 +3937,7 @@ app.get("/admin/newsletters", requireStaff, async (req, res) => {
     }
 });
 
+// Builds an editable newsletter draft from approved field data in the selected dates.
 app.post("/admin/newsletters/draft", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     if (!process.env.GEMINI_API_KEY) return res.redirect("/admin/newsletters?error=nokey");
     try {
@@ -3893,6 +3959,7 @@ app.post("/admin/newsletters/draft", requireStaff, requireRole("admin", "editor"
     }
 });
 
+// Saves the draft subject and text entered by staff.
 app.post("/admin/newsletters/:id/save", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     let subject = String(req.body.subject || "").trim().slice(0, 200);
     let body = String(req.body.body || "").trim().slice(0, 12000);
@@ -3903,6 +3970,7 @@ app.post("/admin/newsletters/:id/save", requireStaff, requireRole("admin", "edit
     res.redirect("/admin/newsletters?id=" + encodeURIComponent(req.params.id) + "&saved=1");
 });
 
+// Sends the reviewed newsletter to opted-in recipients and tracks deliveries so retries skip people already sent it.
 app.post("/admin/newsletters/:id/send", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     let db = getDb();
     let draft = await newsletters.getDraft(db, req.params.id);
@@ -3976,6 +4044,7 @@ app.post("/admin/newsletters/:id/send", requireStaff, requireRole("admin", "edit
     }
 });
 
+// Adds a staff note to this inquiry.
 app.post("/admin/prospects/:id/notes", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     if (!(req.body.note_text || "").trim()) {
         return res.redirect("/admin/prospects/" + req.params.id);
@@ -3994,6 +4063,7 @@ app.post("/admin/prospects/:id/notes", requireStaff, requireRole("admin", "edito
     res.redirect("/admin/prospects/" + req.params.id);
 });
 
+// Asks Gemini for an editable email reply for staff to review.
 app.post("/admin/prospects/:id/draft-email", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     let prospect = await loadProspectRecord(req.params.id);
     if (!prospect) return res.status(404).send("Inquiry not found.");
@@ -4026,6 +4096,7 @@ app.post("/admin/prospects/:id/draft-email", requireStaff, requireRole("admin", 
     }
 });
 
+// Sends the reply staff chose to send and records the response.
 app.post("/admin/prospects/:id/send-email", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     let prospect = await loadProspectRecord(req.params.id);
     if (!prospect) return res.status(404).send("Inquiry not found.");
@@ -4072,6 +4143,7 @@ app.post("/admin/prospects/:id/send-email", requireStaff, requireRole("admin", "
     }
 });
 
+// Shows administrators the activity log, including record changes and exports.
 app.get("/admin/audit", requireStaff, requireRole("admin"), async (req, res) => {
     try {
         let recordType = String(req.query.type || "");
@@ -4093,6 +4165,7 @@ app.get("/admin/audit", requireStaff, requireRole("admin"), async (req, res) => 
     }
 });
 
+// Shows administrators saved potential partner suggestions.
 app.get("/admin/partners", requireStaff, requireRole("admin"), async (req, res) => {
     let rows = await getDb()("partner_suggestion").orderBy("generated_at", "desc").orderBy("suggestion_id", "desc");
     res.render("admin-partners", {
@@ -4107,6 +4180,7 @@ app.get("/admin/partners", requireStaff, requireRole("admin"), async (req, res) 
     });
 });
 
+// Asks Gemini for potential partners and saves the suggestions for review.
 app.post("/admin/partners", requireStaff, requireRole("admin"), async (req, res) => {
     let focus = String(req.body.focus || "").trim().slice(0, 500);
     if (!process.env.GEMINI_API_KEY) {
@@ -4164,6 +4238,7 @@ app.post("/admin/partners", requireStaff, requireRole("admin"), async (req, res)
     }
 });
 
+// Clears saved potential partner suggestions.
 app.post("/admin/partners/clear", requireStaff, requireRole("admin"), async (req, res) => {
     try {
         await getDb()("partner_suggestion").del();
@@ -4179,7 +4254,7 @@ app.post("/admin/partners/clear", requireStaff, requireRole("admin"), async (req
     }
 });
 
-// Users tab. Matches the staff table on the ERD.
+// Shows administrators the staff account list.
 app.get("/admin/staff", requireStaff, requireRole("admin"), async (req, res) => {
     let people = await getDb()("staff").orderBy("last_name").orderBy("first_name");
     for (let i = 0; i < people.length; i += 1) {
@@ -4197,6 +4272,7 @@ app.get("/admin/staff", requireStaff, requireRole("admin"), async (req, res) => 
     });
 });
 
+// Shows the form for adding a staff account.
 app.get("/admin/staff/new", requireStaff, requireRole("admin"), (req, res) => {
     res.render("admin-staff-edit", {
         staff: req.staff,
@@ -4208,6 +4284,7 @@ app.get("/admin/staff/new", requireStaff, requireRole("admin"), (req, res) => {
     });
 });
 
+// Validates the form and creates the staff account with its assigned role.
 app.post("/admin/staff/new", requireStaff, requireRole("admin"), async (req, res) => {
     try {
         let passwordHash = null;
@@ -4243,6 +4320,7 @@ app.post("/admin/staff/new", requireStaff, requireRole("admin"), async (req, res
     }
 });
 
+// Saves a staff invoice adjustment for the chosen period.
 app.post("/admin/staff/invoice/adjustment", requireStaff, requireRole("admin"), async (req, res) => {
     let start = fieldWork.asDate(req.body.start);
     let end = fieldWork.asDate(req.body.end);
@@ -4261,6 +4339,7 @@ app.post("/admin/staff/invoice/adjustment", requireStaff, requireRole("admin"), 
     res.redirect("/admin/staff/invoice?start=" + encodeURIComponent(start) + "&end=" + encodeURIComponent(end));
 });
 
+// Downloads invoice calculations for the selected dates as a CSV.
 app.get("/admin/staff/invoice.csv", requireStaff, requireRole("admin"), async (req, res) => {
     let start = fieldWork.asDate(req.query.start), end = fieldWork.asDate(req.query.end);
     if (!start || !end || start > end) return res.status(400).send("Choose a valid invoice period.");
@@ -4288,6 +4367,7 @@ app.get("/admin/staff/invoice.csv", requireStaff, requireRole("admin"), async (r
     res.set('Content-Type','text/csv; charset=utf-8').set('Content-Disposition','attachment; filename="staff-invoice-' + start + '-to-' + end + '.csv"').send(csv.map(row => row.map(escapeCsv).join(',')).join('\r\n') + '\r\n');
 });
 
+// Shows pay-period hours, wage information, and adjustments for review.
 app.get("/admin/staff/invoice", requireStaff, requireRole("admin"), async (req, res) => {
     let start = fieldWork.asDate(req.query.start);
     let end = fieldWork.asDate(req.query.end);
@@ -4362,6 +4442,7 @@ app.get("/admin/staff/invoice", requireStaff, requireRole("admin"), async (req, 
     });
 });
 
+// Shows the selected staff account and its access settings.
 app.get("/admin/staff/:id/edit", requireStaff, requireRole("admin"), async (req, res) => {
     let person = withDisplayName(await getDb()("staff").where({ staff_id: req.params.id }).first());
     if (!person) return res.status(404).send("Staff member not found.");
@@ -4376,6 +4457,7 @@ app.get("/admin/staff/:id/edit", requireStaff, requireRole("admin"), async (req,
     });
 });
 
+// Saves the account changes supplied by an administrator.
 app.post("/admin/staff/:id/edit", requireStaff, requireRole("admin"), async (req, res) => {
     try {
         let person = namesFromBody(req.body, "first_name", "last_name", "name");
@@ -4411,6 +4493,7 @@ app.post("/admin/staff/:id/edit", requireStaff, requireRole("admin"), async (req
     }
 });
 
+// Marks a selected week as paid for this worker.
 app.post("/admin/staff/:id/pay-week", requireStaff, requireRole("admin"), async (req, res) => {
     let weekStart = fieldWork.asDate(req.body.week_start);
     if (!weekStart) return res.redirect("/admin/staff/" + req.params.id + "/edit");
@@ -4455,12 +4538,14 @@ async function reassignStaffWork(db, fromId, toId) {
     await db("page_version").where({ saved_by: fromId }).update({ saved_by: toId });
 }
 
+// Shows the account before an administrator confirms removal.
 app.get("/admin/staff/:id/delete", requireStaff, requireRole("admin"), async (req, res) => {
     let person = withDisplayName(await getDb()("staff").where({ staff_id: req.params.id }).first());
     if (!person) return res.status(404).send("Staff member not found.");
     res.render("admin-staff-delete", { staff: req.staff, person: person });
 });
 
+// Removes the staff account after handling database records that still refer to it.
 app.post("/admin/staff/:id/delete", requireStaff, requireRole("admin"), async (req, res) => {
     try {
         let db = getDb();
@@ -4491,6 +4576,7 @@ app.post("/admin/staff/:id/delete", requireStaff, requireRole("admin"), async (r
     }
 });
 
+// Looks up a custom page by its address and shows the published version. Unknown addresses continue to the missing-page handler.
 app.get("/:slug", async (req, res, next) => {
     let slug = req.params.slug || "";
     if (!slug || slug.indexOf(".") !== -1 || RESERVED_SLUGS.indexOf(slug) !== -1) return next();

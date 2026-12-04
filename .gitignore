@@ -1,12 +1,16 @@
+# Local databases and user uploads stay on the machine that created them.
 local.sqlite
 public/uploads/field/*
 !public/uploads/field/.gitkeep
 public/uploads/pages/*
 !public/uploads/pages/.gitkeep
+# Keep empty upload folders using their .gitkeep markers. The setup and build commands
+# recreate the folders below, so they do not belong in the repository.
 node_modules/
 node_modules.nosync/
 dist/
 ~$*
+# Keep credentials and local settings out of Git. The example settings file can be shared.
 .env
 .env.*
 !.env.example

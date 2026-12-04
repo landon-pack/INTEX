@@ -1,4 +1,6 @@
-# Builds the deployment bundle, publishes it to Beanstalk, and checks the public health endpoint.
+# A commit saves a set of changes locally. A push sends commits to a branch on GitHub.
+# A pull request asks teammates to review that branch before merging it into main.
+# GitHub Actions tests pull requests. Successful runs on main can also update the live website.
 name: Test and deploy INTEX
 on:
   push:
@@ -7,10 +9,12 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Most steps only need permission to download the repository.
 permissions:
   contents: read
 
 concurrency:
+  # Queue runs for the same branch so two releases do not compete.
   group: intex-${{ github.ref }}
   cancel-in-progress: false
 
@@ -18,18 +22,21 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
+      # Download the exact revision that triggered this run and select the site's Node version.
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
           cache: npm
       - run: npm ci --ignore-scripts
-      # sqlite3 is local-demo only. CI skips its install scripts, so rebuild the driver for tests.
+      # Build the SQLite driver. Automated tests use SQLite instead of the live database.
       - run: npm rebuild sqlite3
+      # Check the app, then confirm it can be packaged into the ZIP file AWS expects.
       - run: npm test
       - run: npm run bundle
 
   deploy:
+    # Only main can deploy. GitHub waits for the test job to pass before starting.
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: test
     runs-on: ubuntu-latest
@@ -50,12 +57,14 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run bundle
+      # Exchange a short-lived GitHub identity token for permission to deploy to AWS.
       - uses: aws-actions/configure-aws-credentials@v6.3.0
         with:
           role-to-assume: arn:aws:iam::246504784148:role/intex-github-deploy
           aws-region: us-east-2
           role-session-name: intex-${{ github.run_id }}
       - name: Verify the environment is running
+        # Check the existing Beanstalk environment before uploading a release.
         run: |
           status=$(aws elasticbeanstalk describe-environments --application-name "$EB_APPLICATION" --environment-names "$EB_ENVIRONMENT" --query 'Environments[0].Status' --output text)
           if [ "$status" != Ready ]; then
@@ -64,12 +73,15 @@ jobs:
           fi
       - name: Upload and deploy this commit
         run: |
+          # Give each release a unique name that can be traced back to GitHub.
           version="git-${GITHUB_SHA:0:12}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           key="releases/$version.zip"
+          # S3 stores the ZIP. Beanstalk registers it as a version and uses it to update the site.
           aws s3 cp dist/intex.zip "s3://$ARTIFACT_BUCKET/$key" --only-show-errors
           aws elasticbeanstalk create-application-version --application-name "$EB_APPLICATION" --version-label "$version" --source-bundle "S3Bucket=$ARTIFACT_BUCKET,S3Key=$key" --description "GitHub commit $GITHUB_SHA"
           aws elasticbeanstalk update-environment --environment-name "$EB_ENVIRONMENT" --version-label "$version"
           aws elasticbeanstalk wait environment-updated --environment-names "$EB_ENVIRONMENT"
+          # Confirm AWS is running this release, then check that the public HTTPS address responds.
           deployed=$(aws elasticbeanstalk describe-environments --environment-names "$EB_ENVIRONMENT" --query 'Environments[0].VersionLabel' --output text)
           if [ "$deployed" != "$version" ]; then
             echo "::error::Beanstalk did not deploy $version; current version is $deployed."
