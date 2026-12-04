@@ -8,7 +8,7 @@
     <title>SRC Field</title>
     <link rel="manifest" href="/manifest-field.json">
     <link rel="apple-touch-icon" href="/icons/field-180.png">
-    <link rel="stylesheet" href="/css/field.css?v=connectivity-1">
+    <link rel="stylesheet" href="/css/field.css?v=connectivity-2">
     <link rel="icon" type="image/png" href="/images/shave-ice-mark.png">
 </head>
 <body>
@@ -25,8 +25,8 @@
         <% } %>
         <form action="/field/login" method="post">
             <p>
-                <label for="email">Email</label>
-                <input type="email" id="email" name="email" autocomplete="username" required>
+                <label for="email">Email or username</label>
+                <input type="text" id="email" name="email" autocomplete="username" autocapitalize="none" required>
             </p>
             <p>
                 <label for="password">Password</label>
@@ -57,6 +57,6 @@
         </ol>
         <p><button class="fl-btn fl-btn-main" type="button" id="install-help-ok">Got it</button></p>
     </dialog>
-    <script src="/js/field.js?v=connectivity-1"></script>
+    <script src="/js/field.js?v=connectivity-2"></script>
 </body>
 </html>

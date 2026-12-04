@@ -96,6 +96,24 @@ test('explicit test administrator can sign in without MFA', async (t) => {
     redirect: 'manual'
   });
   assert.equal(prospects.status, 200);
+
+  const fieldLoginPage = await fetch(`${base}/field/login`);
+  const fieldLoginHtml = await fieldLoginPage.text();
+  assert.match(fieldLoginHtml, /Email or username/);
+  assert.match(fieldLoginHtml, /type="text" id="email"/);
+  const fieldLogin = await fetch(`${base}/field/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ email: 'admin', password: 'admintester12' }),
+    redirect: 'manual'
+  });
+  assert.equal(fieldLogin.status, 302);
+  assert.equal(fieldLogin.headers.get('location'), '/field');
+  const fieldHome = await fetch(`${base}/field`, {
+    headers: { cookie: cookieHeader(fieldLogin) },
+    redirect: 'manual'
+  });
+  assert.equal(fieldHome.status, 200);
 });
 
 test('staff CRM routes redirect when there is no session', async (t) => {
@@ -360,8 +378,8 @@ test('field login, idempotent sync, conflicts, and approved totals', async (t) =
   assert.match(fieldHtml, />New Log</);
   assert.match(fieldHtml, />Sync</);
   assert.match(fieldHtml, /id="connection-status"/);
-  assert.match(fieldHtml, /field\.css\?v=connectivity-1/);
-  assert.match(fieldHtml, /field\.js\?v=connectivity-1/);
+  assert.match(fieldHtml, /field\.css\?v=connectivity-2/);
+  assert.match(fieldHtml, /field\.js\?v=connectivity-2/);
   assert.match(fieldHtml, /Log out/);
   assert.match(fieldHtml, /id="install-help"/);
   assert.match(fieldHtml, /Put this app on your phone/);
@@ -382,7 +400,7 @@ test('field login, idempotent sync, conflicts, and approved totals', async (t) =
   assert.doesNotMatch(fieldHtml, /href="\/admin"/);
   assert.doesNotMatch(fieldHtml, /href="\/"/);
 
-  const fieldScript = await (await fetch(`${base}/js/field.js?v=connectivity-1`)).text();
+  const fieldScript = await (await fetch(`${base}/js/field.js?v=connectivity-2`)).text();
   assert.match(fieldScript, /\/health\/live\?field=/);
   assert.match(fieldScript, /syncBtn\.disabled = serverOnline !== true \|\| syncing/);
   assert.match(fieldScript, /Offline\. This visit is saved here and will sync when connected\./);

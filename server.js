@@ -2290,6 +2290,7 @@ function finishFieldLogin(req, res, staff) {
 // Sends the browser script that keeps the field app available when the phone goes offline.
 app.get("/field/sw.js", (req, res) => {
     res.set("Service-Worker-Allowed", "/field");
+    res.set("Cache-Control", "no-cache");
     res.type("js");
     res.sendFile(path.join(__dirname, "public", "sw-field.js"));
 });
@@ -2318,6 +2319,11 @@ app.post("/field/login", async (req, res) => {
             return res.redirect("/field/login?error=1");
         }
         setRememberFlag(req);
+        if (isTestAdmin(staff)) {
+            await recordLogin(staff.staff_id, "success", ip, staff.email);
+            finishFieldLogin(req, res, staff);
+            return;
+        }
         req.session.pendingStaffId = staff.staff_id;
         return res.redirect(staff.mfa_enrolled && staff.mfa_secret ? "/field/mfa" : "/admin/mfa");
     } catch (err) {

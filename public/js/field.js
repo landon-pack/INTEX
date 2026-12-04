@@ -398,6 +398,7 @@
     function checkConnection() {
         var controller;
         var timeout;
+        var settled = false;
         if (!navigator.onLine) {
             setConnectionState(false);
             return Promise.resolve(false);
@@ -406,20 +407,31 @@
         if (serverOnline !== true) setConnectionState(null);
         if (typeof AbortController !== "undefined") {
             controller = new AbortController();
-            timeout = window.setTimeout(function () { controller.abort(); }, 5000);
         }
-        connectionCheck = fetch("/health/live?field=" + Date.now(), {
-            credentials: "same-origin",
-            cache: "no-store",
-            signal: controller ? controller.signal : undefined
-        }).then(function (response) {
-            return response.ok;
-        }).catch(function () {
-            return false;
+        connectionCheck = new Promise(function (resolve) {
+            function finish(online) {
+                if (settled) return;
+                settled = true;
+                if (timeout) window.clearTimeout(timeout);
+                setConnectionState(online);
+                resolve(online);
+            }
+            timeout = window.setTimeout(function () {
+                if (controller) controller.abort();
+                finish(false);
+            }, 5000);
+            var options = {
+                credentials: "same-origin",
+                cache: "no-store"
+            };
+            if (controller) options.signal = controller.signal;
+            fetch("/health/live?field=" + Date.now(), options).then(function (response) {
+                finish(response.ok);
+            }).catch(function () {
+                finish(false);
+            });
         }).then(function (online) {
-            if (timeout) window.clearTimeout(timeout);
             connectionCheck = null;
-            setConnectionState(online);
             return online;
         });
         return connectionCheck;
@@ -1580,7 +1592,12 @@
     }
 
     if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.register("/field/sw.js", { scope: "/field" });
+        navigator.serviceWorker.register("/field/sw.js", {
+            scope: "/field",
+            updateViaCache: "none"
+        }).then(function (registration) {
+            return registration.update();
+        }).catch(function () {});
     }
 
     drawSaves();
