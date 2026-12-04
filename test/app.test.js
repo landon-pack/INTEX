@@ -375,17 +375,18 @@ test('field login, idempotent sync, conflicts, and approved totals', async (t) =
   const fieldHome = await fetch(`${base}/field`, { headers: { cookie: first.cookie } });
   assert.equal(fieldHome.status, 200);
   const fieldHtml = await fieldHome.text();
-  assert.match(fieldHtml, />New Log</);
+  assert.match(fieldHtml, />New log</);
   assert.match(fieldHtml, />Sync</);
-  assert.match(fieldHtml, /id="connection-status"/);
-  assert.match(fieldHtml, /field\.css\?v=connectivity-2/);
-  assert.match(fieldHtml, /field\.js\?v=connectivity-2/);
+  assert.doesNotMatch(fieldHtml, /connection-status|Checking…/);
+  assert.match(fieldHtml, /View past 10 logs/);
+  assert.match(fieldHtml, /field\.css\?v=field-actions-1/);
+  assert.match(fieldHtml, /field\.js\?v=field-actions-1/);
   assert.match(fieldHtml, /Log out/);
   assert.match(fieldHtml, /id="install-help"/);
   assert.match(fieldHtml, /Put this app on your phone/);
   const recordPage = await fetch(`${base}/field/record`, { headers: { cookie: first.cookie } });
   const recordHtml = await recordPage.text();
-  assert.match(recordHtml, /id="connection-status"/);
+  assert.doesNotMatch(recordHtml, /connection-status|Checking…/);
   assert.match(recordHtml, /People helped/);
   assert.match(recordHtml, /Hours at this visit/);
   assert.match(recordHtml, /Money was collected/);
@@ -400,10 +401,10 @@ test('field login, idempotent sync, conflicts, and approved totals', async (t) =
   assert.doesNotMatch(fieldHtml, /href="\/admin"/);
   assert.doesNotMatch(fieldHtml, /href="\/"/);
 
-  const fieldScript = await (await fetch(`${base}/js/field.js?v=connectivity-2`)).text();
-  assert.match(fieldScript, /\/health\/live\?field=/);
-  assert.match(fieldScript, /syncBtn\.disabled = serverOnline !== true \|\| syncing/);
-  assert.match(fieldScript, /Offline\. This visit is saved here and will sync when connected\./);
+  const fieldScript = await (await fetch(`${base}/js/field.js?v=field-actions-1`)).text();
+  assert.match(fieldScript, /view-past-logs/);
+  assert.match(fieldScript, /rows = rows\.slice\(0, 10\)/);
+  assert.match(fieldScript, /Sync successful\./);
 
   const crm = await fetch(`${base}/admin/prospects`, {
     headers: { cookie: first.cookie },

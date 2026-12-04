@@ -8,26 +8,30 @@
     <title>SRC Field</title>
     <link rel="manifest" href="/manifest-field.json">
     <link rel="apple-touch-icon" href="/icons/field-180.png">
-    <link rel="stylesheet" href="/css/field.css?v=connectivity-2">
+    <link rel="stylesheet" href="/css/field.css?v=field-actions-1">
     <link rel="icon" type="image/png" href="/images/shave-ice-mark.png">
 </head>
 <body>
     <div class="fl-phone">
     <header class="fl-bar">
         <p class="fl-mark"><img class="fl-badge" src="/images/shave-ice-mark.png" width="40" height="40" alt=""> SRC Field</p>
-        <p class="fl-connection is-checking" id="connection-status" role="status" aria-live="polite">Checking…</p>
         <% if (typeof staff !== "undefined" && staff && staff.name) { %>
         <p class="fl-who"><%= staff.name %></p>
         <% } %>
     </header>
     <main class="fl-wrap fl-home">
-        <p><a class="fl-btn fl-btn-giant" href="/field/record">New Log</a></p>
-        <p><button class="fl-btn" type="button" id="sync-now">Sync</button></p>
-        <p id="sync-status" class="fl-hint" role="status"></p>
-        <p class="fl-kicker">On this phone</p>
-        <h1>Saves</h1>
-        <p class="fl-hint">You can save many visits on this phone. Sync when you have a signal.</p>
-        <div id="saves"></div>
+        <h1>Field app</h1>
+        <div class="fl-home-actions">
+            <a class="fl-btn fl-btn-giant" href="/field/record">New log</a>
+            <button class="fl-btn" type="button" id="sync-now">Sync</button>
+            <button class="fl-btn" type="button" id="view-past-logs" aria-expanded="false" aria-controls="saves">View past 10 logs</button>
+        </div>
+        <p id="sync-status" class="fl-hint" role="status" aria-live="polite"></p>
+        <section id="past-logs-panel" hidden aria-labelledby="past-logs-heading">
+            <h2 id="past-logs-heading">Past 10 logs</h2>
+            <p class="fl-hint">Logs stay here until approved. Pending logs can be edited.</p>
+            <div id="saves"></div>
+        </section>
         <p class="fl-out"><a class="fl-btn fl-btn-logout" href="/field/logout">Log out</a></p>
     </main>
     </div>
@@ -46,6 +50,6 @@
         </ol>
         <p><button class="fl-btn fl-btn-main" type="button" id="install-help-ok">Got it</button></p>
     </dialog>
-    <script src="/js/field.js?v=connectivity-2"></script>
+    <script src="/js/field.js?v=field-actions-1"></script>
 </body>
 </html>
