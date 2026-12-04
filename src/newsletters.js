@@ -7,6 +7,7 @@ let FALLBACK_MODEL = partners.FALLBACK_MODEL || "gemini-3.1-flash-lite";
 let FETCH_TIMEOUT_MS = 20000;
 let RETRY_WAIT_MS = 2000;
 
+// Checks whether date.
 function isDate(value) {
     let text = String(value || "");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
@@ -14,6 +15,7 @@ function isDate(value) {
     return !isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === text;
 }
 
+// Validates range.
 function validateRange(startDate, endDate) {
     if (!isDate(startDate) || !isDate(endDate) || startDate > endDate) {
         let err = new Error("invalid_date_range");
@@ -22,11 +24,13 @@ function validateRange(startDate, endDate) {
     }
 }
 
+// Handles number or zero.
 function numberOrZero(value) {
     let number = Number(value);
     return Number.isFinite(number) ? number : 0;
 }
 
+// Handles sum.
 function sum(rows, field) {
     return rows.reduce(function (total, row) {
         return total + numberOrZero(row[field]);
@@ -49,6 +53,7 @@ function latestByProject(rows, field, beforeDate) {
     return latest;
 }
 
+// Handles project metric total.
 function projectMetricTotal(rowsByProject, field) {
     let values = Object.keys(rowsByProject).map(function (key) { return rowsByProject[key]; });
     let totals = {};
@@ -59,6 +64,7 @@ function projectMetricTotal(rowsByProject, field) {
     return totals;
 }
 
+// Handles differences.
 function differences(current, previous) {
     let result = {};
     let keys = Object.keys(current).concat(Object.keys(previous).filter(function (key) {
@@ -70,6 +76,7 @@ function differences(current, previous) {
     return result;
 }
 
+// Converts entry fact.
 function asEntryFact(row) {
     return {
         date: String(row.entry_date).slice(0, 10),
@@ -137,6 +144,7 @@ async function collectPeriodFacts(db, startDate, endDate) {
     };
 }
 
+// Builds newsletter prompt.
 function buildNewsletterPrompt(facts) {
     return [
         "Write a clear, warm, concise email newsletter for Solomon Rise & Care supporters.",
@@ -152,6 +160,7 @@ function buildNewsletterPrompt(facts) {
     ].join("\n");
 }
 
+// Parses newsletter json.
 function parseNewsletterJson(text) {
     let raw = String(text || "").trim();
     let fence = raw.match(/```(?:json)?\s*([\s\S]*?)```/);
@@ -180,11 +189,13 @@ function parseNewsletterJson(text) {
     return { subject: subject, body: body };
 }
 
+// Handles model url.
 function modelUrl(model, apiKey) {
     return "https://generativelanguage.googleapis.com/v1beta/models/"
         + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(apiKey);
 }
 
+// Requests gemini.
 async function requestGemini(options, model, fallbackAllowed, retryAllowed) {
     let controller = new AbortController();
     let timer = setTimeout(function () { controller.abort(); }, FETCH_TIMEOUT_MS);
@@ -219,6 +230,7 @@ async function requestGemini(options, model, fallbackAllowed, retryAllowed) {
     return parseNewsletterJson(partners.extractText(data));
 }
 
+// Builds a newsletter draft from the approved activity in the selected date range.
 async function draftNewsletter(options) {
     options = options || {};
     if (!options.db) throw new Error("database_required");
@@ -241,6 +253,7 @@ async function draftNewsletter(options) {
     return { subject: draft.subject, body: draft.body, facts: facts };
 }
 
+// Handles duplicate error.
 function duplicateError(err) {
     return Boolean(err && (err.code === "23505" || String(err.message || "").toUpperCase().indexOf("UNIQUE") !== -1));
 }
@@ -312,6 +325,7 @@ async function createWeeklyDraftIfNeeded(db, options) {
     }
 }
 
+// Creates a newsletter draft for the date range chosen by staff.
 async function createManualDraft(db, options) {
     options = options || {};
     validateRange(options.startDate, options.endDate);
@@ -354,10 +368,12 @@ async function createManualDraft(db, options) {
     }
 }
 
+// Lists drafts.
 async function listDrafts(db) {
     return db("newsletter").orderBy("generated_at", "desc").orderBy("newsletter_id", "desc");
 }
 
+// Returns draft.
 async function getDraft(db, newsletterId) {
     return db("newsletter").where({ newsletter_id: newsletterId }).first();
 }

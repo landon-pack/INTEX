@@ -5,6 +5,7 @@ let staticMap = document.getElementById("impact-static-map");
 let mapCaption = document.querySelector(".impact-map-caption");
 let mapRows = Array.from(document.querySelectorAll(".impact-map-entry"));
 
+// Handles map entries.
 function mapEntries() {
     return mapRows.map(function (row) {
         return {
@@ -94,6 +95,7 @@ function loadGoogleMaps(apiKey) {
     });
 }
 
+// Creates project details.
 function makeProjectDetails(entry) {
     // Use textContent so names and stories are displayed as text, never as HTML.
     let content = document.createElement("div");
@@ -140,6 +142,7 @@ function makeProjectDetails(entry) {
     return content;
 }
 
+// Creates the marker popup with navigation when several visits share one location.
 function makeInfoWindowContent(projectEntries) {
     let content = document.createElement("div");
     content.className = "impact-info-window";
@@ -169,6 +172,7 @@ function makeInfoWindowContent(projectEntries) {
 
     content.appendChild(details);
 
+    // Updates the open map popup to the selected project in its location group.
     function showSelectedProject() {
         details.replaceChildren(makeProjectDetails(projectEntries[selectedIndex]));
         if (status) {
@@ -193,6 +197,7 @@ function makeInfoWindowContent(projectEntries) {
     return content;
 }
 
+// Shows google impact map.
 async function showGoogleImpactMap() {
     if (!mapElement || !staticMap || !mapElement.dataset.apiKey ||
         !mapElement.dataset.mapId) return;
@@ -221,6 +226,7 @@ async function showGoogleImpactMap() {
         let activeMarkers = [];
         let lastClusterZoom;
 
+        // Shows map clusters.
         function showMapClusters() {
             let zoom = map.getZoom();
             // Panning doesn't change which pins are close enough to group.
@@ -280,6 +286,7 @@ let cardContent = document.getElementById("impact-static-popup-content");
 let closeCard = document.getElementById("impact-static-popup-close");
 let selectedMarker;
 
+// Opens the project detail card for the selected marker or cluster.
 function openProjectCard(entries, marker) {
     selectedMarker = marker;
     cardContent.replaceChildren(makeInfoWindowContent(entries));
@@ -288,6 +295,7 @@ function openProjectCard(entries, marker) {
     closeCard.focus({ preventScroll: true });
 }
 
+// Closes the selected project detail card and restores map focus.
 function closeProjectCard() {
     projectCard.hidden = true;
     if (selectedMarker && selectedMarker.isConnected) selectedMarker.focus({ preventScroll: true });

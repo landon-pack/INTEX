@@ -5,6 +5,7 @@ let path = require("path");
 let { S3Client, PutObjectCommand } = require("@aws-sdk/client-s3");
 let { getDb, closeDb } = require("../src/db");
 
+// Moves legacy field photos into the shared S3 location and updates their stored references.
 async function migratePhotos() {
     let bucket = process.env.FIELD_PHOTO_BUCKET;
     let dbValues = ["DB_HOST", "DB_NAME", "DB_USER", "DB_PASSWORD"];

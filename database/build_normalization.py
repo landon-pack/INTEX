@@ -463,6 +463,7 @@ THIN = Border(
 WRAP = Alignment(vertical="center", wrap_text=True)
 
 
+# Finds the staff record that matches the supplied email address.
 def staff_by_email(email):
     if not email:
         return None
@@ -472,6 +473,7 @@ def staff_by_email(email):
     raise KeyError(email)
 
 
+# Finds the project record that matches the supplied project name.
 def project_by_name(name):
     for project in PROJECTS:
         if project["name"] == name:
@@ -479,6 +481,7 @@ def project_by_name(name):
     raise KeyError(name)
 
 
+# Formats staff details as one readable spreadsheet cell.
 def person_cell(email):
     person = staff_by_email(email)
     if not person:
@@ -486,6 +489,7 @@ def person_cell(email):
     return f"{person['name']} | {person['email']} | {person['role']}"
 
 
+# Formats photo and consent details as one spreadsheet cell.
 def photo_cell(photo):
     child = "child" if photo["is_child"] else "not a child"
     guardian = photo["guardian"] or ""
@@ -592,6 +596,7 @@ def first_nf_rows():
     return rows
 
 
+# Handles unique projects.
 def unique_projects():
     rows = []
     seen = set()
@@ -604,6 +609,7 @@ def unique_projects():
     return rows
 
 
+# Handles unique communities.
 def unique_communities():
     rows = []
     seen = set()
@@ -615,16 +621,19 @@ def unique_communities():
     return rows
 
 
+# Handles style title.
 def style_title(ws, cell):
     ws[cell] = TITLE
     ws[cell].font = TITLE_FONT
 
 
+# Applies widths.
 def apply_widths(ws, widths, start=1):
     for index, width in enumerate(widths, start=start):
         ws.column_dimensions[get_column_letter(index)].width = width
 
 
+# Handles paint.
 def paint(cell, header=False, pk=False):
     cell.alignment = WRAP
     cell.border = THIN
@@ -633,6 +642,7 @@ def paint(cell, header=False, pk=False):
         cell.fill = PK_FILL if pk else HEADER_FILL
 
 
+# Handles write grid.
 def write_grid(ws, row, col, headers, data, pk_headers):
     for offset, header in enumerate(headers):
         cell = ws.cell(row, col + offset, header)
@@ -650,6 +660,7 @@ def write_grid(ws, row, col, headers, data, pk_headers):
     return row + 1 + len(data)
 
 
+# Handles write stacked table.
 def write_stacked_table(ws, row, title, headers, data, pk_headers, id_header=None):
     """Write a table starting at column B, matching the class sheets.
 
@@ -667,6 +678,7 @@ def write_stacked_table(ws, row, title, headers, data, pk_headers, id_header=Non
     return header_row + 1 + len(data) + 2
 
 
+# Handles write note.
 def write_note(ws, row, label, lines):
     ws.cell(row, 1, label).font = LABEL_FONT
     for offset, line in enumerate(lines):
@@ -676,10 +688,12 @@ def write_note(ws, row, label, lines):
     return row + 1 + len(lines)
 
 
+# Handles stamp.
 def stamp(value):
     return value.strftime("%Y-%m-%d %H:%M")
 
 
+# Handles two slots.
 def two_slots(items, fmt):
     if len(items) > 2:
         raise ValueError("This pass shows at most two repeating values")
@@ -688,22 +702,26 @@ def two_slots(items, fmt):
     return first, second
 
 
+# Handles section grid.
 def section_grid(ws, row, title, headers, data, pk_headers):
     ws.cell(row, 1, title).font = SECTION_FONT
     return write_grid(ws, row + 1, 1, headers, data, pk_headers)
 
 
+# Handles note blocks.
 def note_blocks(ws, row, blocks):
     for label, lines in blocks:
         row = write_note(ws, row, label, lines) + 1
     return row
 
 
+# Groups heading.
 def group_heading(ws, row, text):
     ws.cell(row, 2, text).font = TITLE_FONT
     return row + 2
 
 
+# Handles prospect single.
 def prospect_single(include_owner):
     headers = [
         "Email", "Prospect Name", "Prospect Kind", "Contact Name", "Relationship", "Source",
@@ -730,6 +748,7 @@ def prospect_single(include_owner):
     return headers, rows
 
 
+# Handles prospect unf rows.
 def prospect_unf_rows():
     rows = []
     for prospect in PROSPECTS:
@@ -765,14 +784,17 @@ PROSPECT_UNF_HEADERS = [
 ]
 
 
+# Handles pillar rows.
 def pillar_rows():
     return [[prospect["email"], pillar] for prospect in PROSPECTS for pillar in prospect["pillars"]]
 
 
+# Handles support rows.
 def support_rows():
     return [[prospect["email"], support] for prospect in PROSPECTS for support in prospect["supports"]]
 
 
+# Handles note rows.
 def note_rows():
     return [
         [prospect["email"], note["at"], note["author"], note["text"]]
@@ -780,6 +802,7 @@ def note_rows():
     ]
 
 
+# Handles status rows.
 def status_rows():
     return [
         [prospect["email"], status["at"], status["name"]]
@@ -787,6 +810,7 @@ def status_rows():
     ]
 
 
+# Handles login unf rows.
 def login_unf_rows():
     rows = []
     for email, attempts in LOGINS:
@@ -807,6 +831,7 @@ LOGIN_UNF_HEADERS = [
 ]
 
 
+# Handles login nf rows.
 def login_nf_rows():
     rows = []
     for email, attempts in LOGINS:
@@ -825,6 +850,7 @@ LOGIN_NF_HEADERS = [
 ]
 
 
+# Handles staff account rows.
 def staff_account_rows():
     return [[
         person["email"], person["name"], person["role"], person["active"],
@@ -835,10 +861,12 @@ def staff_account_rows():
 STAFF_HEADERS = ["Email", "Name", "Role", "Active", "Password Set", "MFA Enrolled"]
 
 
+# Handles login attempt rows.
 def login_attempt_rows():
     return [[email, when, result, ip] for email, attempts in LOGINS for when, result, ip in attempts]
 
 
+# Handles block cell.
 def block_cell(block):
     parts = [str(block["order"]), block["type"]]
     for key in ("heading", "text", "photo", "caption", "button_label", "button_link", "record_type"):
@@ -847,11 +875,13 @@ def block_cell(block):
     return " | ".join(parts)
 
 
+# Handles version cell.
 def version_cell(version):
     blocks = "; ".join(block_cell(block) for block in version["blocks"])
     return f"{version['n']} | {version['by']} | {stamp(version['at'])} | {version['note']} | {blocks}"
 
 
+# Handles page unf rows.
 def page_unf_rows():
     rows = []
     for page in PAGES:
@@ -871,10 +901,12 @@ BLOCK_HEADERS = [
 ]
 
 
+# Handles page rows.
 def page_rows():
     return [[page["slug"], page["name"], page["kind"], page["published"]] for page in PAGES]
 
 
+# Handles page version rows.
 def page_version_rows():
     return [
         [page["slug"], version["n"], version["by"], version["at"], version["note"]]
@@ -882,6 +914,7 @@ def page_version_rows():
     ]
 
 
+# Handles block rows.
 def block_rows():
     rows = []
     for page in PAGES:
@@ -895,6 +928,7 @@ def block_rows():
     return rows
 
 
+# Handles widen.
 def widen(ws, count=36, width=24):
     for index in range(1, count + 1):
         ws.column_dimensions[get_column_letter(index)].width = width

@@ -8,12 +8,14 @@ let FALLBACK_MODEL = partners.FALLBACK_MODEL || "gemini-3.1-flash-lite";
 let FETCH_TIMEOUT_MS = 20000;
 let RETRY_WAIT_MS = 2000;
 
+// Formats one inquiry detail as a labeled line, skipping blank values.
 function factLine(label, value) {
     let text = String(value == null ? "" : value).trim();
     if (!text) return "";
     return label + ": " + text;
 }
 
+// Builds draft prompt.
 function buildDraftPrompt(inquiry) {
     inquiry = inquiry || {};
     let notes = Array.isArray(inquiry.notes) ? inquiry.notes : [];
@@ -57,6 +59,7 @@ function buildDraftPrompt(inquiry) {
     return lines.join("\n");
 }
 
+// Parses draft json.
 function parseDraftJson(text) {
     if (!text) return { subject: "", body: "" };
     let raw = String(text).trim();
@@ -77,6 +80,7 @@ function parseDraftJson(text) {
     return { subject: subject, body: body };
 }
 
+// Handles model url.
 function modelUrl(model, apiKey) {
     return "https://generativelanguage.googleapis.com/v1beta/models/"
         + encodeURIComponent(model)
@@ -84,6 +88,7 @@ function modelUrl(model, apiKey) {
         + encodeURIComponent(apiKey);
 }
 
+// Requests body.
 function requestBody(prompt) {
     return {
         contents: [{ role: "user", parts: [{ text: prompt }] }],
@@ -93,10 +98,12 @@ function requestBody(prompt) {
     };
 }
 
+// Waits for.
 function wait(ms) {
     return new Promise(function (resolve) { setTimeout(resolve, ms); });
 }
 
+// Sends gemini.
 async function postGemini(fetchImpl, url, prompt) {
     let controller = new AbortController();
     let timer = setTimeout(function () { controller.abort(); }, FETCH_TIMEOUT_MS);
@@ -112,6 +119,7 @@ async function postGemini(fetchImpl, url, prompt) {
     }
 }
 
+// Handles http error.
 async function httpError(res) {
     let err = new Error("gemini_http");
     err.code = "gemini_http";
@@ -124,18 +132,21 @@ async function httpError(res) {
     return err;
 }
 
+// Handles empty error.
 function emptyError() {
     let err = new Error("empty_draft");
     err.code = "empty_draft";
     return err;
 }
 
+// Handles missing key error.
 function missingKeyError() {
     let err = new Error("missing_key");
     err.code = "missing_key";
     throw err;
 }
 
+// Checks whether fallback.
 function shouldFallback(res, modelName, allowFallback) {
     let status = res && res.status;
     return Boolean(
@@ -146,6 +157,7 @@ function shouldFallback(res, modelName, allowFallback) {
     );
 }
 
+// Handles draft from response.
 async function draftFromResponse(res) {
     try {
         let data = await res.json();
@@ -155,6 +167,7 @@ async function draftFromResponse(res) {
     }
 }
 
+// Requests draft.
 async function requestDraft(fetchImpl, modelName, apiKey, prompt, allowFallback, allowRetry, retryWaitMs) {
     let url = modelUrl(modelName, apiKey);
     let res = await postGemini(fetchImpl, url, prompt);
@@ -172,6 +185,7 @@ async function requestDraft(fetchImpl, modelName, apiKey, prompt, allowFallback,
     return draft;
 }
 
+// Requests and validates an AI draft for the staff member's prospect email.
 async function draftInquiryEmail(options) {
     options = options || {};
     let apiKey = options.apiKey || process.env.GEMINI_API_KEY;

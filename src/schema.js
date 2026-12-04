@@ -8,11 +8,13 @@ async function dropIfExists(db, name) {
     }
 }
 
+// Checks whether legacy prospect table.
 async function isLegacyProspectTable(db) {
     if (!(await db.schema.hasTable("prospect"))) return false;
     return db.schema.hasColumn("prospect", "email");
 }
 
+// Handles reset legacy app tables.
 async function resetLegacyAppTables(db) {
     if (!(await isLegacyProspectTable(db))) return false;
     let tables = [
@@ -53,11 +55,13 @@ async function resetLegacyAppTables(db) {
     return true;
 }
 
+// Creates table.
 async function createTable(db, name, build) {
     if (await db.schema.hasTable(name)) return;
     await db.schema.createTable(name, build);
 }
 
+// Creates app tables.
 async function createAppTables(db) {
     await createTable(db, "staff", function (table) {
         table.increments("staff_id");
@@ -576,6 +580,7 @@ async function migrateFieldColumns(db) {
     });
 }
 
+// Handles seed field catalog.
 async function seedFieldCatalog(db) {
     let fieldWork = require("./field-work");
     let education = await db("pillar").where({ pillar_name: "Education" }).first();
@@ -652,6 +657,7 @@ async function seedFieldCatalog(db) {
     }
 }
 
+// Handles seed lookups.
 async function seedLookups(db) {
     let pillars = ["Education", "Basic human needs", "Job creation"];
     for (let name of pillars) {

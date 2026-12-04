@@ -8,6 +8,7 @@ const schema = require('../src/schema');
 const crud = require('../src/dashboard-crud');
 const deleteProspect = require('../src/delete-prospect');
 
+// Creates the temporary database and application instance needed by a test.
 async function setup(t) {
     const db = knex({ client: 'sqlite3', connection: { filename: ':memory:' }, useNullAsDefault: true, pool: { min: 1, max: 1 } });
     t.after(() => db.destroy());
@@ -20,6 +21,7 @@ async function setup(t) {
     await db('project_community').insert({ project_id: 1, community_id: 1 });
     return db;
 }
+// Handles web.
 async function web(t, db) {
     const app = express();
     app.set('view engine', 'ejs');

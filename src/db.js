@@ -5,6 +5,7 @@ const knex = require('knex');
 
 let database;
 
+// Checks whether the SQLite driver can be loaded for local development.
 function sqliteDriverAvailable() {
   try {
     require('sqlite3');
@@ -14,6 +15,7 @@ function sqliteDriverAvailable() {
   }
 }
 
+// Creates the Knex connection using the configured SQLite or PostgreSQL settings.
 function getDb() {
   if (database) return database;
   const required = ['DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASSWORD'];
@@ -51,6 +53,7 @@ function getDb() {
   return database;
 }
 
+// Closes the Knex connection cleanly when the app shuts down.
 async function closeDb() {
   if (database) {
     await database.destroy();

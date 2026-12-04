@@ -2,6 +2,7 @@
 (function () {
     var PAGE_SIZE = 10;
 
+    // Handles paginate.
     function paginate(table, tableIndex) {
         var body = table.tBodies && table.tBodies[0];
         if (!body) return;
@@ -28,6 +29,7 @@
         next.className = "sf-btn";
         next.textContent = "Next";
 
+        // Renders the record form with the current values and any validation message.
         function render() {
             rows.forEach(function (row, index) {
                 row.hidden = index < (page - 1) * PAGE_SIZE || index >= page * PAGE_SIZE;
@@ -56,6 +58,7 @@
         render();
     }
 
+    // Creates the temporary database and application instance needed by a test.
     function setup() {
         Array.prototype.forEach.call(document.querySelectorAll("table.sf-grid"), paginate);
     }

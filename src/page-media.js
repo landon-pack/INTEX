@@ -12,10 +12,12 @@ const MIME_EXT = {
 const MAX_BLOCKS = 40;
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
+// Checks whether allowed mime.
 function isAllowedMime(mime) {
     return Object.prototype.hasOwnProperty.call(MIME_EXT, mime);
 }
 
+// Handles stored name.
 function storedName(mime) {
     let ext = MIME_EXT[mime];
     if (!ext) return null;
@@ -28,6 +30,7 @@ function isAllowedPhotoKey(key) {
     return /^\/uploads\/pages\/[A-Za-z0-9._-]+$/.test(key) || /^\/images\/[A-Za-z0-9._-]+$/.test(key);
 }
 
+// Checks whether allowed extra link.
 function isAllowedExtraLink(value) {
     if (!value) return true;
     if (value.length > 300) return false;
@@ -36,11 +39,13 @@ function isAllowedExtraLink(value) {
     return /^https?:\/\//i.test(value);
 }
 
+// Checks whether photo url.
 function isPhotoUrl(key) {
     if (!key) return false;
     return key.indexOf("/uploads/pages/") === 0 || key.indexOf("/images/") === 0;
 }
 
+// Checks whether missing object.
 function isMissingObject(err) {
     return Boolean(err && (
         err.name === "NoSuchKey" || err.name === "NotFound" ||
@@ -48,6 +53,7 @@ function isMissingObject(err) {
     ));
 }
 
+// Handles shared storage.
 function sharedStorage() {
     const bucket = process.env.FIELD_PHOTO_BUCKET;
     if (!bucket) return null;
@@ -55,6 +61,7 @@ function sharedStorage() {
     // Store new page photos beside field photos so the server can use the same bucket permissions.
     // Keep the previous folder address available when reading photos uploaded before this change.
     const objectKey = (fileKey) => "uploads/field/" + fileKey.slice("/uploads/pages/".length);
+    // Handles legacy object key.
     const legacyObjectKey = (fileKey) => "uploads/field/page-media/" + fileKey.slice("/uploads/pages/".length);
     return {
         put(fileKey, body, mime) {

@@ -7,6 +7,7 @@
         var closeButtons = menu.querySelectorAll("[data-menu-close]");
         var previousFocus = null;
 
+        // Handles open menu.
         function openMenu() {
             previousFocus = document.activeElement;
             if (typeof menu.showModal === "function") {
@@ -20,6 +21,7 @@
             if (firstLink) firstLink.focus();
         }
 
+        // Closes menu.
         function closeMenu() {
             if (typeof menu.close === "function" && menu.open) {
                 menu.close();

@@ -6,6 +6,7 @@
     var total = Number(watch.getAttribute("data-total")) || 0;
     var latestEntryId = Number(watch.getAttribute("data-latest-entry-id")) || 0;
 
+    // Checks for entries.
     function checkForEntries() {
         if (document.visibilityState === "hidden") return;
         var url = new URL(window.location.href);

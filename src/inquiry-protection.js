@@ -3,10 +3,12 @@ const crypto = require("crypto");
 
 const RATE_LIMIT_TABLE = "inquiry_rate_limit";
 
+// Normalizes email.
 function normalizeEmail(email) {
     return String(email || "").trim().toLowerCase();
 }
 
+// Normalizes ip.
 function normalizeIp(ip) {
     let value = String(ip || "").trim().split(",")[0].trim().toLowerCase();
     if (value.indexOf("::ffff:") === 0) {
@@ -25,6 +27,7 @@ function hashClientIp(ip, secret) {
     return crypto.createHash("sha256").update(normalized).digest("hex");
 }
 
+// Handles utc day key.
 function utcDayKey(date) {
     let value = date instanceof Date ? date : new Date(date || Date.now());
     if (isNaN(value.getTime())) {

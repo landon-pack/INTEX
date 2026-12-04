@@ -27,6 +27,7 @@
         return "id-" + Date.now() + "-" + Math.random().toString(16).slice(2);
     }
 
+    // Handles today str.
     function todayStr() {
         var d = new Date();
         var m = String(d.getMonth() + 1);
@@ -82,6 +83,7 @@
         });
     }
 
+    // Handles put entry.
     function putEntry(entry) {
         if (STAFF_SCOPE) entry.owner_staff_id = STAFF_SCOPE;
         return withStore("readwrite", function (store) {
@@ -89,13 +91,15 @@
         });
     }
 
+    // Deletes entry.
     function deleteEntry(clientId) {
         return withStore("readwrite", function (store) {
             store.delete(clientId);
         });
     }
 
-    function isFinalReview(row) {
+    // Checks whether cleared from log.
+    function isClearedFromLog(row) {
         var status = row && row.review_status;
         return status === "approved" || status === "rejected" || (row && row.send_status === "locked");
     }
@@ -117,12 +121,14 @@
         });
     }
 
+    // Handles all entries.
     function allEntries() {
         return allEntriesFrom(DB_NAME).then(function (rows) {
             return rows.filter(function (row) { return String(row.owner_staff_id || "") === String(STAFF_SCOPE); });
         });
     }
 
+    // Returns entry.
     function getEntry(clientId) {
         return openDb().then(function (db) {
             return new Promise(function (resolve, reject) {
@@ -138,6 +144,7 @@
         });
     }
 
+    // Reads catalog.
     function readCatalog(listId) {
         var list = document.getElementById(listId);
         var items = [];
@@ -158,6 +165,7 @@
         return items;
     }
 
+    // Finds catalog choices that match the text entered by the field worker.
     function matchCatalog(items, typed) {
         var name = String(typed || "").trim().toLowerCase();
         var i;
@@ -172,6 +180,7 @@
         return null;
     }
 
+    // Finds the closest known place to the supplied coordinates.
     function nearestPlace(items, latitude, longitude, maxDistanceKm) {
         var best = null;
         var bestDistance = Infinity;
@@ -200,6 +209,7 @@
         return bestDistance <= (maxDistanceKm == null ? 30 : maxDistanceKm) ? best : null;
     }
 
+    // Loads google maps.
     function loadGoogleMaps() {
         if (window.google && window.google.maps && window.google.maps.Geocoder) {
             return Promise.resolve();
@@ -236,6 +246,7 @@
         return googleMapsLoader;
     }
 
+    // Extracts the city name from a geocoding address.
     function cityFromAddress(results) {
         var wanted = ["locality", "postal_town", "sublocality_level_1", "administrative_area_level_3", "administrative_area_level_2", "administrative_area_level_1"];
         var i;
@@ -259,6 +270,7 @@
         return "";
     }
 
+    // Handles reverse geocode city.
     function reverseGeocodeCity(latitude, longitude) {
         return loadGoogleMaps().then(function () {
             return new Promise(function (resolve, reject) {
@@ -280,6 +292,7 @@
         });
     }
 
+    // Scores a catalog choice against the entered search text.
     function rankMatch(name, query) {
         var n = name.toLowerCase();
         var q = String(query || "").trim().toLowerCase();
@@ -295,10 +308,12 @@
         return -1;
     }
 
+    // Connects a catalog-backed text field to its suggestion list and selection behavior.
     function setupCombo(inputId, catalogId, suggestId) {
         var input = document.getElementById(inputId);
         var suggest = document.getElementById(suggestId);
         var catalog = readCatalog(catalogId);
+        // Hides.
         function hide() {
             if (!suggest) {
                 return;
@@ -306,6 +321,7 @@
             suggest.hidden = true;
             suggest.innerHTML = "";
         }
+        // Shows.
         function show(filter) {
             var ranked = [];
             var i;
@@ -368,6 +384,7 @@
         return catalog;
     }
 
+    // Detects a slow or metered connection so the field app can limit network work.
     function isSlowLink() {
         var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
         var kind;
@@ -381,6 +398,7 @@
         return kind === "slow-2g" || kind === "2g" || kind === "3g";
     }
 
+    // Sets sync status.
     function setSyncStatus(message) {
         var el = document.getElementById("sync-status");
         if (el) {
@@ -405,6 +423,7 @@
         });
     }
 
+    // Updates connection ui.
     function updateConnectionUi() {
         var syncBtn = document.getElementById("sync-now");
         if (syncBtn) {
@@ -415,6 +434,7 @@
 
     window.addEventListener("online", updateConnectionUi);
 
+    // Handles num or null.
     function numOrNull(value) {
         if (value === "" || value === null || value === undefined) {
             return null;
@@ -466,6 +486,7 @@
         };
     }
 
+    // Handles result list.
     function resultList(data) {
         if (!data) {
             return [];
@@ -482,6 +503,7 @@
         return [];
     }
 
+    // Finds the sync result for one local entry by its client ID.
     function resultFor(list, clientId) {
         var i;
         var row;
@@ -494,6 +516,7 @@
         return null;
     }
 
+    // Checks whether a saved entry or photo still needs to sync to the server.
     function needsSync(row) {
         if (!row) {
             return false;
@@ -508,6 +531,7 @@
         return true;
     }
 
+    // Handles photo sync error.
     function photoSyncError(error) {
         var message = String(error && error.message || "");
         if (message === "photo_missing") {
@@ -830,15 +854,18 @@
         });
     }
 
+    // Handles refresh history if visible.
     function refreshHistoryIfVisible() {
         if (!document.getElementById("saves") || document.visibilityState === "hidden") return;
         if (navigator.onLine) refreshFromOffice();
     }
 
+    // Checks whether accepted.
     function isAccepted(row) {
-        return !!isFinalReview(row);
+        return !!isClearedFromLog(row);
     }
 
+    // Handles status words.
     function statusWords(row) {
         if (row.review_status === "approved") {
             return "Approved";
@@ -855,6 +882,7 @@
         return "Saved on this phone";
     }
 
+    // Handles place line.
     function placeLine(row) {
         var project = String(row.project_name || "").trim();
         var place = String(row.place_name || "").trim();
@@ -864,6 +892,7 @@
         return project || place;
     }
 
+    // Refreshes the saved-entry list shown in the field app.
     function drawSaves() {
         var root = document.getElementById("saves");
         if (!root) {
@@ -927,6 +956,7 @@
         var img = new Image();
         var url = URL.createObjectURL(file);
         var finished = false;
+        // Handles finish.
         function finish(blob) {
             if (finished) return;
             finished = true;
@@ -975,11 +1005,13 @@
         img.src = url;
     }
 
+    // Reads one value from the current page URL.
     function queryValue(name) {
         var params = new URLSearchParams(window.location.search);
         return params.get(name) || "";
     }
 
+    // Sets num field.
     function setNumField(input, value) {
         if (!input) {
             return;
@@ -990,10 +1022,12 @@
         input.value = String(value);
     }
 
+    // Checks whether coord.
     function hasCoord(value) {
         return value !== null && value !== undefined && value !== "" && !isNaN(Number(value));
     }
 
+    // Handles next photo order.
     function nextPhotoOrder() {
         var max = 0;
         var i;
@@ -1013,6 +1047,7 @@
         return max + 1;
     }
 
+    // Shows the consent confirmation when the required photo-consent choices are complete.
     function updateConsentConfirmation() {
         var wrap = document.getElementById("photo-consent-confirm-wrap");
         var check = document.getElementById("photo-consent-confirm");
@@ -1030,10 +1065,12 @@
         }
     }
 
+    // Handles same label.
     function sameLabel(a, b) {
         return String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
     }
 
+    // Handles catalog id.
     function catalogId(catalog, typed, previousName, previousId) {
         var matched = matchCatalog(catalog, typed);
         if (matched) {
@@ -1045,6 +1082,7 @@
         return null;
     }
 
+    // Handles fill entry.
     function fillEntry(form, row) {
         var dateField = document.getElementById("entry_date");
         var moneyBox = document.getElementById("money_collected");
@@ -1093,6 +1131,7 @@
         }
     }
 
+    // Disables record fields when the entry cannot be edited in its current state.
     function lockRecord(form) {
         var note = document.createElement("p");
         var fields;
@@ -1258,6 +1297,7 @@
             });
         }
 
+        // Builds the consent list and controls for people shown in entry photos.
         function renderConsentRecords() {
             recordsBox.innerHTML = "";
             if (!consentRecords.length) {
@@ -1367,6 +1407,7 @@
         updateConsentConfirmation();
     }
 
+    // Connects the field record form to saving, photo, consent, and location behavior.
     function setupRecord() {
         var form = document.getElementById("record-form");
         var dateField = document.getElementById("entry_date");
@@ -1636,6 +1677,7 @@
         });
     }
 
+    // Checks whether field phone.
     function isFieldPhone() {
         var ua = navigator.userAgent || "";
         if (/iPhone|iPod|Android.+Mobile|webOS|BlackBerry|IEMobile|Opera Mini/i.test(ua)) {
@@ -1650,6 +1692,7 @@
         return false;
     }
 
+    // Checks whether standalone app.
     function isStandaloneApp() {
         return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
             navigator.standalone === true;
@@ -1713,6 +1756,7 @@
         });
     }
 
+    // Retries pending field data sync when the device reconnects.
     function syncWhenConnected() {
         updateConnectionUi();
         if (navigator.onLine) return sendPending(false);

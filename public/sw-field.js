@@ -43,6 +43,7 @@ self.addEventListener("activate", function (event) {
     );
 });
 
+// Checks whether handle.
 function shouldHandle(url) {
     return url.pathname.indexOf("/field") === 0 ||
         url.pathname === "/css/field.css" ||

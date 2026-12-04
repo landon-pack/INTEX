@@ -13,12 +13,14 @@ let PLACE_COORDS = {
     noro: { latitude: -8.242, longitude: 157.199 }
 };
 
+// Converts a submitted value to a finite number or returns null when it is invalid.
 function asNumber(value) {
     if (value === "" || value === null || value === undefined) return null;
     let n = Number(value);
     return isNaN(n) ? null : n;
 }
 
+// Looks up the known coordinates for a named Solomon Islands location.
 function coordsForName(name) {
     let raw = String(name || "").trim().toLowerCase();
     if (!raw) return null;
@@ -44,6 +46,7 @@ function mapCoordsForEntry(entry) {
     return null;
 }
 
+// Converts date.
 function asDate(value) {
     if (!value) return null;
     if (value instanceof Date && !isNaN(value.getTime())) {
@@ -53,6 +56,7 @@ function asDate(value) {
     return match ? match[1] : null;
 }
 
+// Handles entry snapshot.
 function entrySnapshot(row) {
     return {
         entry_id: row.entry_id || null,
@@ -72,6 +76,7 @@ function entrySnapshot(row) {
     };
 }
 
+// Handles values differ.
 function valuesDiffer(left, right) {
     let keys = ["people_served", "employees", "hours_worked", "monthly_revenue", "note", "currency"];
     for (let key of keys) {
@@ -82,6 +87,7 @@ function valuesDiffer(left, right) {
     return false;
 }
 
+// Handles monday of.
 function mondayOf(dateValue) {
     let raw = asDate(dateValue) || asDate(new Date().toISOString());
     let parts = raw.split("-");
@@ -92,6 +98,7 @@ function mondayOf(dateValue) {
     return day.toISOString().slice(0, 10);
 }
 
+// Reads the builder's JSON data safely and uses a fallback when it is missing or invalid.
 function parseJson(text, fallback) {
     if (!text) return fallback;
     try {
@@ -101,6 +108,7 @@ function parseJson(text, fallback) {
     }
 }
 
+// Converts the field app's request body into a normalized database entry.
 function payloadFromBody(body, staffId) {
     let revenue = asNumber(body.monthly_revenue);
     let lat = asNumber(body.latitude);
@@ -131,10 +139,12 @@ function payloadFromBody(body, staffId) {
     };
 }
 
+// Handles same name.
 function sameName(left, right) {
     return String(left || "").trim().toLowerCase() === String(right || "").trim().toLowerCase();
 }
 
+// Finds or creates project.
 async function findOrCreateProject(db, insertAndId, name, id) {
     if (id) {
         let byId = await db("project").where({ project_id: id }).first();
@@ -156,6 +166,7 @@ async function findOrCreateProject(db, insertAndId, name, id) {
     }, "project_id");
 }
 
+// Finds or creates community.
 async function findOrCreateCommunity(db, insertAndId, name, id) {
     if (id) {
         let byId = await db("community").where({ community_id: id }).first();
@@ -186,6 +197,7 @@ async function findOrCreateCommunity(db, insertAndId, name, id) {
     }, "community_id");
 }
 
+// Ensures project place.
 async function ensureProjectPlace(db, projectId, communityId) {
     if (!projectId || !communityId) return;
     let link = await db("project_community").where({
@@ -322,6 +334,7 @@ async function syncOneEntry(db, insertAndId, staff, body) {
     return { client_id: payload.client_id, entry_id: entryId, status: "saved", created: true };
 }
 
+// Calculates the public impact totals from approved field entries.
 async function publicImpactTotals(db) {
     // Field app records have a client ID; seed rows without one are not public impact data.
     let rows = await db("field_entry").where({ review_status: "approved" }).whereNotNull("client_id");
@@ -404,6 +417,7 @@ async function publicImpactEntries(db) {
     return entries;
 }
 
+// Handles approved hours by week.
 async function approvedHoursByWeek(db, staffId) {
     let rows = await db("field_entry").where({ recorded_by: staffId, review_status: "approved" });
     let weeks = {};
@@ -418,6 +432,7 @@ async function approvedHoursByWeek(db, staffId) {
     return weeks;
 }
 
+// Handles staff week summaries.
 async function staffWeekSummaries(db, person) {
     let weeks = await approvedHoursByWeek(db, person.staff_id);
     let paidRows = await db("staff_pay_week").where({ staff_id: person.staff_id });
@@ -438,6 +453,7 @@ async function staffWeekSummaries(db, person) {
     });
 }
 
+// Handles hours by staff in range.
 async function hoursByStaffInRange(db, start, end) {
     let startDate = asDate(start);
     let endDate = asDate(end);
@@ -460,6 +476,7 @@ async function hoursByStaffInRange(db, start, end) {
     });
 }
 
+// Handles this week hours.
 function thisWeekHours(weeks) {
     let start = mondayOf(new Date().toISOString());
     for (let week of weeks) {
