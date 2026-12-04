@@ -385,7 +385,7 @@ test('field login, idempotent sync, conflicts, and approved totals', async (t) =
   assert.doesNotMatch(fieldHtml, /connection-status|Checking…/);
   assert.match(fieldHtml, /View past 10 logs/);
   assert.match(fieldHtml, /field\.css\?v=field-actions-2/);
-  assert.match(fieldHtml, /field\.js\?v=field-account-scope-1/);
+  assert.match(fieldHtml, /field\.js\?v=field-instant-sync-1/);
   assert.match(fieldHtml, /data-field-staff-id="2"/);
   assert.match(fieldHtml, /<details id="past-logs-panel">/);
   assert.match(fieldHtml, /Log out/);
@@ -408,7 +408,7 @@ test('field login, idempotent sync, conflicts, and approved totals', async (t) =
   assert.doesNotMatch(fieldHtml, /href="\/admin"/);
   assert.doesNotMatch(fieldHtml, /href="\/"/);
 
-  const fieldScript = await (await fetch(`${base}/js/field.js?v=field-account-scope-1`)).text();
+  const fieldScript = await (await fetch(`${base}/js/field.js?v=field-instant-sync-1`)).text();
   assert.match(fieldScript, /saved_at/);
   assert.match(fieldScript, /rows = rows\.slice\(0, 10\)/);
   assert.match(fieldScript, /Sync successful\./);
@@ -440,6 +440,19 @@ test('field login, idempotent sync, conflicts, and approved totals', async (t) =
       note: 'first visit'
     }]
   };
+  const streamAdmin = await loginAdmin(base, 'demo@solomonrise.org', 'demo123');
+  const deniedStream = await fetch(`${base}/admin/entries/events`, {
+    headers: { cookie: first.cookie }, redirect: 'manual'
+  });
+  assert.equal(deniedStream.status, 302);
+  const streamController = new AbortController();
+  const streamTimeout = setTimeout(() => streamController.abort(), 5000);
+  const stream = await fetch(`${base}/admin/entries/events`, {
+    headers: { cookie: streamAdmin.cookie }, signal: streamController.signal
+  });
+  assert.match(stream.headers.get('content-type'), /^text\/event-stream/);
+  const streamReader = stream.body.getReader();
+  assert.match(new TextDecoder().decode((await streamReader.read()).value), /event: ready/);
   const syncOnce = await fetch(`${base}/field/api/sync`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', cookie: first.cookie },
@@ -447,6 +460,10 @@ test('field login, idempotent sync, conflicts, and approved totals', async (t) =
   });
   assert.equal(syncOnce.status, 200);
   const onceBody = await syncOnce.json();
+  assert.match(new TextDecoder().decode((await streamReader.read()).value), /event: entries/);
+  await streamReader.cancel();
+  streamController.abort();
+  clearTimeout(streamTimeout);
   assert.equal(onceBody.results[0].status, 'saved');
   const entryId = onceBody.results[0].entry_id;
 
@@ -635,7 +652,7 @@ test('field login, idempotent sync, conflicts, and approved totals', async (t) =
   const entriesHtml = await entriesPage.text();
   assert.equal((entriesHtml.match(/data-entry-id=/g) || []).length, 10);
   assert.match(entriesHtml, /Page 1 of [2-9]/);
-  assert.match(entriesHtml, /admin-entries\.js\?v=live-entry-list-1/);
+  assert.match(entriesHtml, /admin-entries\.js\?v=live-entry-list-2/);
   const entryCheck = await fetch(`${base}/admin/entries?status=pending&check=1`, {
     headers: { cookie: staffCookie, accept: 'application/json' }
   });

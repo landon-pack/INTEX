@@ -7,6 +7,7 @@
 // such as "our-story". requireStaff checks sign-in and requireRole checks permissions.
 let express = require("express");
 let app = express();
+const entryStreams = new Set();
 let path = require("path");
 let bodyParser = require("body-parser");
 let session = require("express-session");
@@ -2491,6 +2492,9 @@ app.post("/field/api/sync", requireFieldStaff, async (req, res) => {
             try {
                 let synced = await fieldWork.syncOneEntry(getDb(), insertAndId, req.staff, items[i]);
                 results.push(synced);
+                if (synced && synced.status === "saved") {
+                    for (const stream of entryStreams) stream.write("event: entries\ndata: {}\n\n");
+                }
                 if (synced && synced.status === "saved" && synced.entry_id) {
                     await audit.recordAudit(getDb(), {
                         staffId: req.staff.staff_id,
@@ -2902,6 +2906,26 @@ app.post("/admin/records/entries/:id/photos/:photoId/delete", requireStaff, requ
     }
 });
 // Lists field reports for administrators and editors, with review filters.
+// Push committed field changes to open admin lists; polling also covers other instances.
+app.get("/admin/entries/events", requireStaff, requireRole("admin", "editor"), (req, res) => {
+    res.set({
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-store",
+        "X-Accel-Buffering": "no"
+    });
+    res.flushHeaders();
+    entryStreams.add(res);
+    res.write("event: ready\ndata: {}\n\n");
+    const heartbeat = setInterval(() => res.write(": keepalive\n\n"), 25000);
+    // Reconnect periodically so role/session checks run again.
+    const expiry = setTimeout(() => res.end(), 60000);
+    res.on("close", () => {
+        clearInterval(heartbeat);
+        clearTimeout(expiry);
+        entryStreams.delete(res);
+    });
+});
+
 app.get("/admin/entries", requireStaff, requireRole("admin", "editor"), async (req, res) => {
     let db = getDb();
     let query = db("field_entry as e")

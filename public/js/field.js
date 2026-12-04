@@ -10,6 +10,7 @@
     var geoSelected = false;
     var gpsPlaceName = null;
     var syncing = false;
+    var syncPromise = Promise.resolve();
     var officeRefreshInProgress = false;
     var officeRefreshPromise = null;
     var editingId = "";
@@ -607,6 +608,7 @@
                     photo.uploaded = true;
                     photo.blob = null;
                     completed += 1;
+                    return putEntry(entry).then(drawSaves);
                 }).catch(function (error) {
                     if (error && error.name === "AbortError") {
                         throw new Error("photo_timed_out");
@@ -629,7 +631,7 @@
             return Promise.resolve();
         }
         if (syncing) {
-            return Promise.resolve();
+            return syncPromise.then(function () { return sendPending(fromButton); });
         }
         syncing = true;
         updateConnectionUi();
@@ -641,13 +643,13 @@
         var ready = document.getElementById("saves")
             ? allEntries().then(function (rows) {
                 var needsReviewCheck = rows.some(function (row) {
-                    return row.visit_synced === true || row.send_status === "sent"
-                        || row.send_status === "failed" || !!row.review_status;
+                    return needsSync(row) && (row.visit_synced === true
+                        || row.send_status === "failed" || !!row.review_status);
                 });
                 return needsReviewCheck ? refreshFromOffice() : null;
             })
             : Promise.resolve();
-        return ready.then(function () {
+        syncPromise = ready.then(function () {
             return allEntries();
         }).then(function (rows) {
             var pending = rows.filter(needsSync);
@@ -687,33 +689,36 @@
                             row.sync_error = "";
                             if (row.review_status === "rejected") {
                                 (row.photos || []).forEach(function (photo) { photo.blob = null; });
-                                return putEntry(row);
+                                return putEntry(row).then(drawSaves);
                             }
                             return sendPhotos(row).then(function () {
-                                return putEntry(row);
+                                return putEntry(row).then(drawSaves);
                             }).catch(function (error) {
                                 failed = true;
                                 row.send_status = "failed";
                                 row.sync_error = photoSyncError(error);
-                                return putEntry(row);
+                                return putEntry(row).then(drawSaves);
                             });
                         }
                         if (!ok) {
                             failed = true;
                             row.send_status = "failed";
-                            return putEntry(row);
+                            return putEntry(row).then(drawSaves);
                         }
                         // Keep a visit eligible for retry if its photo upload fails.
                         row.visit_synced = true;
-                        return sendPhotos(row).then(function () {
+                        row.review_status = review || "pending";
+                        row.send_status = (row.photos || []).some(function (photo) { return photo.uploaded !== true; }) ? "saved" : "sent";
+                        row.sync_error = "";
+                        return putEntry(row).then(drawSaves).then(function () { return sendPhotos(row); }).then(function () {
                             row.send_status = "sent";
                             row.sync_error = "";
-                            return putEntry(row);
+                            return putEntry(row).then(drawSaves);
                         }).catch(function (error) {
                             failed = true;
                             row.send_status = "failed";
                             row.sync_error = photoSyncError(error);
-                            return putEntry(row);
+                            return putEntry(row).then(drawSaves);
                         });
                     });
                 });
@@ -725,7 +730,7 @@
                 pending.forEach(function (row) {
                     fails = fails.then(function () {
                         row.send_status = "failed";
-                        return putEntry(row);
+                        return putEntry(row).then(drawSaves);
                     });
                 });
                 if (fromButton) {
@@ -756,6 +761,7 @@
             syncing = false;
             updateConnectionUi();
         });
+        return syncPromise;
     }
 
     // Check for review changes that the office made after a visit synced.
@@ -830,6 +836,12 @@
                             }
                             return putEntry(row);
                         });
+                    } else if (found && found.review_status === "pending" && !row.server_received) {
+                        chain = chain.then(function () {
+                            // Existence alone does not acknowledge newer local edits or photos.
+                            row.server_received = true;
+                            return putEntry(row);
+                        });
                     } else if (!found && (row.visit_synced === true || row.send_status === "sent")) {
                         // A sent visit absent from the server has been deleted in the admin app.
                         chain = chain.then(function () {
@@ -857,7 +869,7 @@
     // Handles refresh history if visible.
     function refreshHistoryIfVisible() {
         if (!document.getElementById("saves") || document.visibilityState === "hidden") return;
-        if (navigator.onLine) refreshFromOffice();
+        if (navigator.onLine) sendPending(false);
     }
 
     // Checks whether accepted.
@@ -877,7 +889,16 @@
             return "Synced to office. Waiting for review.";
         }
         if (row.send_status === "failed") {
-            return row.sync_error || "Waiting to sync. Your visit is still saved on this phone.";
+            return (row.visit_synced === true ? "Visit synced to office. " : "")
+                + (row.sync_error || "Waiting to sync. Your visit is still saved on this phone.");
+        }
+        if (row.visit_synced === true) {
+            return (row.photos || []).some(function (photo) { return photo.uploaded !== true; })
+                ? "Visit synced to office. Photos waiting to upload."
+                : "Synced to office. Waiting for review.";
+        }
+        if (row.server_received === true) {
+            return "Office has this visit. Local changes are waiting to sync.";
         }
         return "Saved on this phone";
     }
@@ -898,7 +919,7 @@
         if (!root) {
             return;
         }
-        allEntries().then(function (rows) {
+        return allEntries().then(function (rows) {
             rows.sort(function (a, b) {
                 return String(b.saved_at || b.entry_date || "").localeCompare(String(a.saved_at || a.entry_date || ""));
             });
@@ -1625,7 +1646,7 @@
                 send_status: "saved",
                 photos: photos
             };
-            // Wait for the local write before leaving the form. Sync can happen later.
+            // Persist locally, then upload immediately before navigation can cancel the request.
             formLocked = true;
             if (saveBtn) {
                 saveBtn.disabled = true;
@@ -1633,6 +1654,12 @@
             }
             if (formStatus) formStatus.textContent = "Saving this visit on the phone…";
             putEntry(entry).then(function () {
+                if (navigator.onLine) {
+                    if (saveBtn) saveBtn.textContent = "Syncing…";
+                    if (formStatus) formStatus.textContent = "Saved on this phone. Sending to the office…";
+                    return sendPending(false);
+                }
+            }).then(function () {
                 location.assign("/field");
             }).catch(function () {
                 formLocked = false;
@@ -1759,7 +1786,7 @@
     // Retries pending field data sync when the device reconnects.
     function syncWhenConnected() {
         updateConnectionUi();
-        if (navigator.onLine) return sendPending(false);
+        if (navigator.onLine && !document.getElementById("record-form")) return sendPending(false);
     }
 
     window.addEventListener("online", syncWhenConnected);
@@ -1777,12 +1804,10 @@
                     if (rows.some(needsSync)) sendPending(false);
                 }).catch(function () {});
             }
-        }, 30000);
+        }, 5000);
         // Warm the record page for offline use without prefetching on slow links.
         if (!isSlowLink()) {
             fetch("/field/record", { credentials: "same-origin" }).catch(function () {});
         }
-    } else if (document.getElementById("record-form") && !editingId) {
-        syncWhenConnected();
     }
 })();
