@@ -1,12 +1,12 @@
 // Runs in the browser. It saves the field screens so workers can reopen them offline.
 // Requests that need the server still use the internet when available.
 // This cache holds pages and assets. Visit drafts are stored separately in IndexedDB.
-var CACHE = "src-field-v20";
+var CACHE = "src-field-v21";
 var PRECACHE = [
     "/field/login",
-    "/css/field.css?v=field-actions-1",
+    "/css/field.css?v=field-actions-2",
     "/images/shave-ice-mark.png",
-    "/js/field.js?v=field-actions-1",
+    "/js/field.js?v=field-actions-2",
     "/manifest-field.json",
     "/icons/field-192.png",
     "/icons/field-512.png",

@@ -91,30 +91,52 @@ summary:focus-visible {
 }
 
 .fl-home {
-    min-height: calc(100vh - 3.5rem);
+    min-height: calc(100svh - 4rem - env(safe-area-inset-top, 0px));
     display: flex;
     flex-direction: column;
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+}
+
+.fl-home h1 {
+    margin-bottom: 0.45rem;
+    font-size: 1.7rem;
 }
 
 .fl-home-actions {
     display: grid;
-    gap: 0.8rem;
-    margin: 1rem 0;
+    gap: 0.55rem;
+    margin: 0.35rem 0;
 }
 
 .fl-home-actions .fl-btn {
     width: 100%;
-    min-height: 3.5rem;
+    min-height: 3rem;
     justify-content: center;
+    padding: 0.45rem 0.75rem;
+    font-size: 1.1rem;
 }
 
-#past-logs-panel[hidden] {
+.fl-home-actions .fl-btn-giant {
+    min-height: 3rem;
+    margin-bottom: 0;
+    font-size: 1.1rem;
+}
+
+#past-logs-panel > summary {
+    list-style: none;
+}
+
+#past-logs-panel > summary::-webkit-details-marker {
     display: none;
 }
 
 #past-logs-heading {
     margin: 1rem 0 0.35rem;
     font-size: 1.35rem;
+}
+
+.fl-home #sync-status:empty {
+    display: none;
 }
 
 .fl-suggest {
@@ -344,7 +366,7 @@ textarea {
 
 .fl-out {
     margin-top: auto;
-    padding-top: 2rem;
+    padding-top: 0.6rem;
 }
 
 .fl-btn-logout {
