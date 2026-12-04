@@ -705,7 +705,7 @@
             });
         }).then(function (rows) {
             rows.sort(function (a, b) {
-                return String(b.entry_date || "").localeCompare(String(a.entry_date || ""));
+                return String(b.saved_at || b.entry_date || "").localeCompare(String(a.saved_at || a.entry_date || ""));
             });
             rows = rows.slice(0, 10);
             if (!rows.length) {
@@ -1396,6 +1396,7 @@
             var placeName = form.place_name.value.trim();
             var entry = {
                 client_id: editingId || newId(),
+                saved_at: new Date().toISOString(),
                 project_name: projectName,
                 place_name: placeName,
                 project_id: catalogId(projects, projectName, loadedEntry && loadedEntry.project_name, loadedEntry && loadedEntry.project_id),
@@ -1536,16 +1537,6 @@
     setupInstallHelp();
 
     var syncBtn = document.getElementById("sync-now");
-    var pastLogsBtn = document.getElementById("view-past-logs");
-    var pastLogsPanel = document.getElementById("past-logs-panel");
-    if (pastLogsBtn && pastLogsPanel) {
-        pastLogsBtn.addEventListener("click", function () {
-            var show = pastLogsPanel.hidden;
-            pastLogsPanel.hidden = !show;
-            pastLogsBtn.setAttribute("aria-expanded", show ? "true" : "false");
-            if (show) drawSaves();
-        });
-    }
     if (syncBtn) {
         updateConnectionUi();
         syncBtn.addEventListener("click", function () {

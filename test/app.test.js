@@ -379,8 +379,9 @@ test('field login, idempotent sync, conflicts, and approved totals', async (t) =
   assert.match(fieldHtml, />Sync</);
   assert.doesNotMatch(fieldHtml, /connection-status|Checking…/);
   assert.match(fieldHtml, /View past 10 logs/);
-  assert.match(fieldHtml, /field\.css\?v=field-actions-1/);
-  assert.match(fieldHtml, /field\.js\?v=field-actions-1/);
+  assert.match(fieldHtml, /field\.css\?v=field-actions-2/);
+  assert.match(fieldHtml, /field\.js\?v=field-actions-2/);
+  assert.match(fieldHtml, /<details id="past-logs-panel">/);
   assert.match(fieldHtml, /Log out/);
   assert.match(fieldHtml, /id="install-help"/);
   assert.match(fieldHtml, /Put this app on your phone/);
@@ -401,8 +402,8 @@ test('field login, idempotent sync, conflicts, and approved totals', async (t) =
   assert.doesNotMatch(fieldHtml, /href="\/admin"/);
   assert.doesNotMatch(fieldHtml, /href="\/"/);
 
-  const fieldScript = await (await fetch(`${base}/js/field.js?v=field-actions-1`)).text();
-  assert.match(fieldScript, /view-past-logs/);
+  const fieldScript = await (await fetch(`${base}/js/field.js?v=field-actions-2`)).text();
+  assert.match(fieldScript, /saved_at/);
   assert.match(fieldScript, /rows = rows\.slice\(0, 10\)/);
   assert.match(fieldScript, /Sync successful\./);
 
